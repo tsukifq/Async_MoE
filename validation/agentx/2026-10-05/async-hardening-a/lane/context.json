@@ -1,0 +1,20 @@
+{
+  "copy_sources_in_launch_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "copy_order_evidence": {
+    "symbol": "launch_dispatch_streaming_copy",
+    "source": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/DeepEP/csrc/kernels/elastic/dispatch.hpp",
+    "sha256": "8d62662f03d24d98cb3dba16a995afb7c544693bf277e0febb0bf583d8e45605",
+    "build_manifest_sha256": "2f8d3385b3d0bf6ace618a2f50ad0b98f1a67f0aa08ab806b9db4f77e0406cc3"
+  },
+  "arm": "lane",
+  "diagnostic_only": true
+}

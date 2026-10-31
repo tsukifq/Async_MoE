@@ -1,0 +1,225 @@
+{
+  "schema": "async-moe-bench-comparison-v1",
+  "independent_pairs": 2,
+  "threshold_fraction": 0.01,
+  "allowed_differences": {
+    "treatment.environment.SGLANG_DEEPEP_STREAMING_HOPPER_SOURCE_WAVES": {
+      "baseline": "0",
+      "candidate": "1"
+    },
+    "treatment.environment.SGLANG_DEEPEP_STREAMING_WAVE_SIZE": {
+      "baseline": "8",
+      "candidate": "2"
+    }
+  },
+  "confidence_method": "paired_block_percentile_bootstrap_median_ratio_5000_seed0",
+  "cases": {
+    "cold-prefill": {
+      "status": "INCONCLUSIVE",
+      "metric": "one_token_request_latency_median_s",
+      "median_latency_ratio": 1.0096441605810103,
+      "latency_change_percent": 0.9644160581010253,
+      "ratio_ci95": null,
+      "pairs": [
+        {
+          "pair_id": "h20-source-waves-cold-20261004",
+          "repeat_id": "0",
+          "baseline": 12.903185181319714,
+          "candidate": 13.049103505909443,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 78020,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 78152,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 81204,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 78016,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 78340,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 78578,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 81504,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 78336,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "h20-source-waves-cold-20261004",
+          "repeat_id": "1",
+          "baseline": 12.933570817112923,
+          "candidate": 13.03677573800087,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 78020,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 78086,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 81206,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 78016,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 78016,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 78340,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 78578,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 81506,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 78336,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 78336,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        }
+      ],
+      "environment_verified": true,
+      "reference_checked_both_arms": false
+    }
+  }
+}

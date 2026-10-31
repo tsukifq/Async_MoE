@@ -1,0 +1,15 @@
+{
+  "query": "select s.value,k.gridX,k.gridY,k.gridZ,k.blockX,k.blockY,k.blockZ,count(*) from CUPTI_ACTIVITY_KIND_KERNEL k join StringIds s on k.shortName=s.id where s.value='combine_streaming_reduce_impl' group by 1,2,3,4,5,6,7",
+  "rows": [
+    [
+      "combine_streaming_reduce_impl",
+      16,
+      1,
+      1,
+      128,
+      1,
+      1,
+      2752
+    ]
+  ]
+}

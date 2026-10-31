@@ -1,0 +1,25 @@
+{
+  "requests": [
+    {
+      "sequence": 0,
+      "request_id": "46350c0355fa3f1922abb20cf7f5724bd7cd::sa:subagent_014_4d194aa3:0",
+      "body_sha256": "6e57978a0f2cb6acb6aacfc614ac5fa7609b2d9e94aa8624cdf43ef3672df2e3",
+      "input_tokens": 22137,
+      "sent_s": 0.0009178295731544495,
+      "stream_end_s": 3.4389020800590515,
+      "usage": {
+        "prompt_tokens": 22137,
+        "total_tokens": 22138,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "visible_ttft_s": 3.4378701224923134,
+      "done_marker": true,
+      "latency_s": 3.4379720836877823
+    }
+  ],
+  "elapsed_s": 3.4391026496887207,
+  "send_spread_s": 0.0,
+  "timing_qualification": "Diagnostic profiler process; not a profiler-off score"
+}

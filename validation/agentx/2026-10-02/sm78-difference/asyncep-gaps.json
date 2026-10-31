@@ -1,0 +1,217 @@
+{
+  "trace": ".runtime-cache/h20/agentx-chunk-32768-20261002-sm78-stage/asyncep/nsys.1.sqlite",
+  "scope": "Separate expert pipeline elapsed intervals from observed GPU kernel coverage.\n\nSpecific to eight-rank H20 DeepSeek-V4 FP8 traces with layer NVTX markers.\nKernel coverage includes waiting inside persistent kernels, not useful work.\nThe union of all kernels on the device is also reported, so other streams\ncannot be mistakenly counted as device idle time. These are rank-local\nobservations, not an additive attribution of request latency.\n",
+  "common_closed_forwards": 7,
+  "steady_forwards": 6,
+  "matched_layer_rank_pairs": 2064,
+  "first_forward_excluded": true,
+  "frames": [
+    {
+      "index": 1,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 587.355206125,
+        "w13": 27.23859975,
+        "between_w13_w2": 1.669625625,
+        "w2": 14.0531345,
+        "after_w2": 58.395711125
+      }
+    },
+    {
+      "index": 2,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 599.910108875,
+        "w13": 27.109848,
+        "between_w13_w2": 1.667241,
+        "w2": 13.986271625,
+        "after_w2": 57.8780425
+      }
+    },
+    {
+      "index": 3,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 601.501073875,
+        "w13": 27.056693125,
+        "between_w13_w2": 1.6709935,
+        "w2": 13.956178125,
+        "after_w2": 58.0180275
+      }
+    },
+    {
+      "index": 4,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 626.430530875,
+        "w13": 27.201444875,
+        "between_w13_w2": 1.667632625,
+        "w2": 14.0309445,
+        "after_w2": 56.84723475
+      }
+    },
+    {
+      "index": 5,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 618.674122,
+        "w13": 26.97597225,
+        "between_w13_w2": 1.66462175,
+        "w2": 13.916317375,
+        "after_w2": 56.188510125
+      }
+    },
+    {
+      "index": 6,
+      "tokens": 4096,
+      "active_dp_ranks": 1,
+      "pipeline_ms_per_rank": {
+        "before_w13": 636.8595255,
+        "w13": 27.12818425,
+        "between_w13_w2": 1.6659935,
+        "w2": 13.992857125,
+        "after_w2": 56.30887475
+      }
+    }
+  ],
+  "ms_per_rank_forward": {
+    "before_w13": {
+      "elapsed": 611.788427875,
+      "device_kernel_union": 590.059129125,
+      "device_no_kernel": 21.72929875,
+      "expert_kernel_union": 589.7918278125
+    },
+    "w13": {
+      "elapsed": 27.11845704166667,
+      "device_kernel_union": 27.11845704166667,
+      "device_no_kernel": 0.0,
+      "expert_kernel_union": 27.11845704166667
+    },
+    "between_w13_w2": {
+      "elapsed": 1.6676846666666667,
+      "device_kernel_union": 1.549803375,
+      "device_no_kernel": 0.11788129166666667,
+      "expert_kernel_union": 1.549803375
+    },
+    "w2": {
+      "elapsed": 13.989283875,
+      "device_kernel_union": 13.989283875,
+      "device_no_kernel": 0.0,
+      "expert_kernel_union": 13.989283875
+    },
+    "after_w2": {
+      "elapsed": 57.272733458333335,
+      "device_kernel_union": 56.594246479166664,
+      "device_no_kernel": 0.6784869791666667,
+      "expert_kernel_union": 56.568024375
+    }
+  },
+  "expert_kernel_clipped_duration_sum_ms_per_rank_forward": {
+    "before_w13": {
+      "dispatch_streaming_copy_impl": {
+        "ms": 640.5410246041666,
+        "calls": 344.0
+      },
+      "_remap_rank_merged_rows_kernel": {
+        "ms": 2.4929539166666665,
+        "calls": 86.0
+      },
+      "dispatch_impl": {
+        "ms": 1.3317027708333333,
+        "calls": 43.0
+      },
+      "per_token_group_quant_8bit_v2_kernel": {
+        "ms": 0.2078450625,
+        "calls": 5.375
+      },
+      "_build_rank_merged_expert_layo_1...": {
+        "ms": 0.19748141666666666,
+        "calls": 43.0
+      },
+      "dispatch_streaming_publish_impl": {
+        "ms": 0.17378435416666665,
+        "calls": 43.0
+      },
+      "elementwise_kernel": {
+        "ms": 0.059254125,
+        "calls": 43.0
+      },
+      "dispatch_streaming_reuse_wait_impl": {
+        "ms": 0.0516455,
+        "calls": 43.0
+      },
+      "unrolled_elementwise_kernel": {
+        "ms": 0.021223458333333334,
+        "calls": 5.375
+      }
+    },
+    "w13": {
+      "sm90_fp8_gemm_1d2d_impl": {
+        "ms": 27.11845704166667,
+        "calls": 43.0
+      }
+    },
+    "between_w13_w2": {
+      "silu_mul_quant_psum_kernel": {
+        "ms": 1.549803375,
+        "calls": 43.0
+      }
+    },
+    "w2": {
+      "sm90_fp8_gemm_1d2d_impl": {
+        "ms": 13.989283875,
+        "calls": 43.0
+      }
+    },
+    "after_w2": {
+      "combine_streaming_return_impl": {
+        "ms": 30.188804604166666,
+        "calls": 344.0
+      },
+      "combine_streaming_reduce_impl": {
+        "ms": 26.216852666666668,
+        "calls": 43.0
+      },
+      "_remap_rank_merged_rows_kernel": {
+        "ms": 2.2591703125,
+        "calls": 43.0
+      },
+      "dispatch_streaming_lane_ack_impl": {
+        "ms": 2.1175206666666666,
+        "calls": 344.0
+      }
+    }
+  },
+  "copy_ready_timing": {
+    "layer_rank_pairs": 2064,
+    "last_publish_from_nonempty_dp": 2064,
+    "mean_longest_copy_ms": 13.619475543120155,
+    "mean_longest_copy_after_all_publish_ms": 0.8975437761627907,
+    "mean_last_copy_to_w13_ms": 0.5349716841085271
+  },
+  "ms_per_rank_forward_by_dp_input": {
+    "nonempty_dp": {
+      "before_w13": 459.5399806666667,
+      "w13": 26.287424666666666,
+      "between_w13_w2": 1.612478,
+      "w2": 13.571204166666666,
+      "after_w2": 142.94631966666665,
+      "host_expert_module_inclusive": 553.1706738333334
+    },
+    "empty_dp": {
+      "before_w13": 633.5382060476192,
+      "w13": 27.23717595238095,
+      "between_w13_w2": 1.6755713333333333,
+      "w2": 14.049009547619049,
+      "after_w2": 45.033649714285716,
+      "host_expert_module_inclusive": 708.7190946190476
+    }
+  },
+  "copy_timing_scope": "All eight source publish ends are matched by layer name and forward index; no EP rank/GPU ID assumption. After-all-publish kernel time includes packing and possible scheduling stalls, excludes waiting for source publication. Time before the last publication can also include work after an earlier source publication; it is not an exact wait measurement. No useful-work or bandwidth inference.",
+  "trace_sha256": "69dd3bebda8c43b5fe03c08e8cfc2cf87504f50206618d820288f16d0d62bceb"
+}

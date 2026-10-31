@@ -1,0 +1,1014 @@
+{
+  "rank": 3,
+  "gemm_calls": 84,
+  "scales": [
+    {
+      "shape": [
+        37888,
+        32
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        37888,
+        16
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 151552,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 909312,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 454656,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        37888,
+        32
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        37888,
+        16
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 151552,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 909312,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 454656,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        37888,
+        32
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        37888,
+        16
+      ],
+      "stride": [
+        1,
+        37888
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        32
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        18944,
+        16
+      ],
+      "stride": [
+        1,
+        18944
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 151552,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 606208,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 303104,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        32
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 909312,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        9472,
+        16
+      ],
+      "stride": [
+        1,
+        9472
+      ],
+      "offset": 454656,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        32
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        16
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 139264,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 835584,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 417792,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        32
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        16
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 139264,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 835584,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 417792,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        32
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        34816,
+        16
+      ],
+      "stride": [
+        1,
+        34816
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        32
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        17408,
+        16
+      ],
+      "stride": [
+        1,
+        17408
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 0,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 139264,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 557056,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 278528,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        32
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 835584,
+      "pointer_preserved": true
+    },
+    {
+      "shape": [
+        8704,
+        16
+      ],
+      "stride": [
+        1,
+        8704
+      ],
+      "offset": 417792,
+      "pointer_preserved": true
+    }
+  ]
+}

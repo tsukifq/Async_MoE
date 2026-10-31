@@ -1,0 +1,34 @@
+{
+  "runner": "cohort",
+  "pair_id": "h20-public-activation-agentx64-0p5-20261004",
+  "common_args": [
+    "--subset",
+    ".runtime-cache/prefill-agentx64-20261003/subset",
+    "--rates",
+    "0.5",
+    "--arms",
+    "public",
+    "--deepep-config",
+    "benchmarks/configs/deepep-normal-h20.json",
+    "--set-env",
+    "PYTHONPATH=/workspace/.runtime-cache/h20/public-fusion-20261004/sglang/python:/runtime/deps:/cache/agentx-deps"
+  ],
+  "baseline": {
+    "label": "activation-off",
+    "args": [
+      "--set-env",
+      "SGLANG_OPT_FIX_MEGA_MOE_MEMORY=0"
+    ]
+  },
+  "candidate": {
+    "label": "activation-on",
+    "args": [
+      "--set-env",
+      "SGLANG_OPT_FIX_MEGA_MOE_MEMORY=1"
+    ]
+  },
+  "allow_differences": [
+    "treatment.environment.SGLANG_OPT_FIX_MEGA_MOE_MEMORY",
+    "treatment.server_overrides.set_env"
+  ]
+}

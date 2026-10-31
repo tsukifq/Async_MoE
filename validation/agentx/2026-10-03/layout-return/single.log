@@ -1,0 +1,40 @@
+START baseline
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-baseline-a-asyncep
+READY asyncep
+WARMED asyncep 13.99559135735035
+MEASURED asyncep 0 13.99800081551075
+MEASURED asyncep 1 13.97721267491579
+MEASURED asyncep 2 13.992285884916782
+COMPLETE asyncep one-token request latency 13.992378257215023
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-baseline-a-asyncep
+RESULT {'label': 'baseline', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-baseline-a', 'samples_s': [13.998101212084293, 13.977307923138142, 13.992378257215023], 'median_s': 13.992378257215023, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}
+START both
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-both-a-asyncep
+READY asyncep
+WARMED asyncep 14.509355053305626
+MEASURED asyncep 0 14.515439577400684
+MEASURED asyncep 1 14.465133666992188
+MEASURED asyncep 2 14.492263294756413
+COMPLETE asyncep one-token request latency 14.492371089756489
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-both-a-asyncep
+RESULT {'label': 'both', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-both-a', 'samples_s': [14.51555909961462, 14.465241216123104, 14.492371089756489], 'median_s': 14.492371089756489, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}
+START scale
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-scale-a-asyncep
+READY asyncep
+WARMED asyncep None
+MEASURED asyncep 0 None
+MEASURED asyncep 1 13.927627116441727
+MEASURED asyncep 2 13.93737056106329
+COMPLETE asyncep one-token request latency 13.927728585898876
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-scale-a-asyncep
+RESULT {'label': 'scale', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-scale-a', 'samples_s': [13.911032877862453, 13.927728585898876, 13.937519967556], 'median_s': 13.927728585898876, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}
+START return
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-return-a-asyncep
+READY asyncep
+WARMED asyncep 14.555422894656658
+MEASURED asyncep 0 14.557775147259235
+MEASURED asyncep 1 14.526038013398647
+MEASURED asyncep 2 14.570979796350002
+COMPLETE asyncep one-token request latency 14.557870529592037
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-return-a-asyncep
+RESULT {'label': 'return', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-return-a', 'samples_s': [14.557870529592037, 14.526147104799747, 14.571071080863476], 'median_s': 14.557870529592037, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}

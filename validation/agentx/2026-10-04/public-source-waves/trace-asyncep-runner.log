@@ -1,0 +1,15 @@
+usage: profile_service.py [-h] [--source-wave-size {2,4,8}]
+                          [--direct-merged-x] [--x-pack-rows {8,16,32,64}]
+                          [--scale-pack] [--merged-return]
+                          [--combine-return-blocks {1,2,4,8}]
+                          [--skip-streaming-bulk]
+                          [--streaming-buffer-slots {0,1,2}] [--async-gemm]
+                          [--reduce-direct-store] [--reduce-compact-slots]
+                          [--combine-reduce-blocks {4,8,16,32,64}]
+                          [--copy-warps {2,4,8,16}] [--copy-device-wait]
+                          [--deepep-overlay DEEPEP_OVERLAY]
+                          [--deepep-config DEEPEP_CONFIG]
+                          [--shared-experts-fusion] [--two-batch-overlap]
+                          [--set-env KEY=VALUE] [--unset-env KEY] --arm
+                          {public,asyncep} --revision REVISION --name NAME
+profile_service.py: error: unrecognized arguments: --gemm-num-sms 78

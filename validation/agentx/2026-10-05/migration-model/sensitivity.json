@@ -1,0 +1,4 @@
+{
+  "status": "not_run",
+  "reason": "Calibration gate failed; no policy, sensitivity, oracle or direct-return comparisons were run."
+}

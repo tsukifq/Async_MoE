@@ -1,0 +1,27 @@
+{
+  "sglang_revision": "08354b72820df77227a01679a1246309efa9226b",
+  "sglang_worktree_dirty": "",
+  "sources": [
+    {
+      "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/source-waves-20261004/runtime/deps/deep_ep/_C.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "9497ec7c1929deec81fb0cb9e82970275cfad8094eb7851b41c9f97751246b1e"
+    },
+    {
+      "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m0-m1-20261005/sglang/python/sglang/srt/layers/moe/topk.py",
+      "sha256": "8181725ad238ee6f8610044d01ca30267a1306546dfd7ea97b15a7810c5fdef3"
+    },
+    {
+      "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m0-m1-20261005/sglang/python/sglang/srt/layers/moe/hash_topk.py",
+      "sha256": "d13b6f54f1bbb5498dcc50c3b8f8116eb57bb3b70dfdf2cea923f18fed26ddd0"
+    },
+    {
+      "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m0-m1-20261005/sglang/python/sglang/srt/models/deepseek_v4.py",
+      "sha256": "cbf7f358cb173ca07019554a8a37474fd5416c20c493870d9917734b29399870"
+    },
+    {
+      "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m0-m1-20261005/sglang/python/sglang/srt/managers/scheduler.py",
+      "sha256": "159837693ec244d2dfb482d5788b8f4fa934c780505609c90a728939abe89815"
+    }
+  ],
+  "qualification": "Readonly host-visible paths from frozen launch PYTHONPATH. No runtime code patched; root diagnostics are isolated until services stop."
+}

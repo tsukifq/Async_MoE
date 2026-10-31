@@ -1,0 +1,475 @@
+{
+  "schema": "async-moe-prefill-result-v1",
+  "arm": "public",
+  "ffn_variant": "baseline",
+  "ffn_flags": {
+    "SGLANG_DEEPEP_STREAMING_HOPPER_ACTIVE_ACTIVATION": 0,
+    "SGLANG_DEEPEP_STREAMING_HOPPER_SCRATCH_REUSE": 0,
+    "SGLANG_DEEPEP_STREAMING_EXPECTED_M_PER_EXPERT": "off"
+  },
+  "global_chunk": 32768,
+  "profile_mode": "off",
+  "repetitions": 3,
+  "warmups": 2,
+  "deepep_overlay_build": null,
+  "server_overrides": {
+    "deepep_config": {
+      "path": "benchmarks/configs/deepep-normal-h20.json",
+      "sha256": "99f43b87fa55f6734f6205aeef85c78ec95f9e0afab6341d5cdd666ca58551fd"
+    }
+  },
+  "per_dp_rank_chunk": 4096,
+  "dispatch_capacity": 1024,
+  "public_capacity_unused_in_normal_mode": true,
+  "sglang_commit": "f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb",
+  "image": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+  "server_command": [
+    "docker",
+    "run",
+    "-d",
+    "--name",
+    "asyncep-agentx-chunk-32768-h20-refresh-cold-20261003-0-public-best-public",
+    "--label",
+    "asyncep.owner=asyncep-agentx-chunk-32768-h20-refresh-cold-20261003-0-public-best",
+    "--gpus",
+    "all",
+    "--shm-size",
+    "32g",
+    "--ulimit",
+    "memlock=-1",
+    "--user",
+    "1076:1077",
+    "-p",
+    "127.0.0.1:31045:30000",
+    "-v",
+    "/home/o_qinjin/Async_MoE:/workspace:ro",
+    "-v",
+    "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/public-sglang:/public-sglang:ro",
+    "-v",
+    "/home/o_qinjin/Async_MoE/.runtime-cache/h20:/cache:rw",
+    "-v",
+    "/home/o_qinjin/models/DeepSeek-V4-Flash-FP8:/model:ro",
+    "-v",
+    "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime:/runtime:ro",
+    "-e",
+    "PYTHONPATH=/public-sglang/python:/runtime/deps:/cache/agentx-deps",
+    "-e",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "-e",
+    "LOGNAME=o_qinjin",
+    "-e",
+    "XDG_CACHE_HOME=/cache/xdg",
+    "-e",
+    "TRITON_CACHE_DIR=/cache/triton",
+    "-e",
+    "TORCH_EXTENSIONS_DIR=/cache/torch-extensions",
+    "-e",
+    "TORCHINDUCTOR_CACHE_DIR=/cache/torchinductor",
+    "-e",
+    "TILELANG_CACHE_DIR=/cache/tilelang",
+    "-e",
+    "CUPY_CACHE_DIR=/cache/cupy",
+    "-e",
+    "SGLANG_DG_CACHE_DIR=/cache/deep-gemm",
+    "-e",
+    "EP_JIT_CACHE_DIR=/cache/deep-ep",
+    "-e",
+    "TVM_FFI_CACHE_DIR=/cache/tvm-ffi",
+    "-e",
+    "FLASHINFER_WORKSPACE_BASE=/cache/flashinfer",
+    "-e",
+    "HF_HOME=/cache/huggingface",
+    "-e",
+    "HF_HUB_OFFLINE=1",
+    "-e",
+    "TRANSFORMERS_OFFLINE=1",
+    "-e",
+    "TORCH_CUDA_ARCH_LIST=9.0",
+    "-e",
+    "MAX_JOBS=8",
+    "-e",
+    "SGLANG_DSV4_FP4_EXPERTS=0",
+    "-e",
+    "SGLANG_JIT_DEEPGEMM_FAST_WARMUP=1",
+    "-e",
+    "SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=1024",
+    "-e",
+    "SGLANG_ENABLE_DEEPEP_STREAMING=0",
+    "-e",
+    "SGLANG_DEEPEP_STREAMING_WAVE_SIZE=8",
+    "-e",
+    "SGLANG_DEEPEP_STREAMING_RANK_MERGE=0",
+    "-e",
+    "SGLANG_DEEPEP_V2_SYNC_BASELINE=0",
+    "-e",
+    "EP_EXPERIMENTAL_STREAMING_LANES=0",
+    "-e",
+    "EP_EXPERIMENTAL_STREAMING_LAYER=0",
+    "-e",
+    "EP_EXPERIMENTAL_STREAMING_SIGNALS=0",
+    "-e",
+    "EP_EXPERIMENTAL_STREAMING_COPY_SHADOW=0",
+    "-e",
+    "EP_EXPERIMENTAL_RANK_READY=0",
+    "-e",
+    "EP_REUSE_NCCL_COMM=0",
+    "-e",
+    "EP_DISABLE_GIN=1",
+    "-e",
+    "NCCL_NVLS_ENABLE=0",
+    "-e",
+    "NCCL_CUMEM_ENABLE=1",
+    "-e",
+    "SGLANG_DEEPEP_STREAMING_HOPPER_ACTIVE_ACTIVATION=0",
+    "-e",
+    "SGLANG_DEEPEP_STREAMING_HOPPER_SCRATCH_REUSE=0",
+    "-e",
+    "SGLANG_DEEPEP_STREAMING_EXPECTED_M_PER_EXPERT=off",
+    "-e",
+    "SGLANG_DEEPEP_TIMELINE=0",
+    "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+    "/cache/venv/bin/python",
+    "-m",
+    "sglang.launch_server",
+    "--model-path",
+    "/model",
+    "--served-model-name",
+    "deepseek-v4-flash-fp8",
+    "--trust-remote-code",
+    "--tp-size",
+    "8",
+    "--dp-size",
+    "8",
+    "--enable-dp-attention",
+    "--ep-size",
+    "8",
+    "--moe-a2a-backend",
+    "deepep",
+    "--deepep-mode",
+    "normal",
+    "--moe-runner-backend",
+    "deep_gemm",
+    "--attention-backend",
+    "dsv4",
+    "--mem-fraction-static",
+    "0.70",
+    "--kv-cache-dtype",
+    "fp8_e4m3",
+    "--context-length",
+    "1048576",
+    "--chunked-prefill-size",
+    "32768",
+    "--max-running-requests",
+    "32",
+    "--disable-cuda-graph",
+    "--disable-shared-experts-fusion",
+    "--dist-timeout",
+    "1800",
+    "--random-seed",
+    "20261001",
+    "--reasoning-parser",
+    "auto",
+    "--tool-call-parser",
+    "auto",
+    "--enable-metrics",
+    "--enable-cache-report",
+    "--host",
+    "0.0.0.0",
+    "--port",
+    "30000",
+    "--deepep-config",
+    "/workspace/benchmarks/configs/deepep-normal-h20.json"
+  ],
+  "prompt_file": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-prof/prompts.json",
+  "prompt_sha256": "b240ec48f610a859e4e7a27510eda6cdcd8a4afcf9940fd5f8097a5337fe2dc4",
+  "scope": "Single cold-cache AgentX 89016-token prompt, one output token, one active DP rank; not full dataset or saturated 8-DP prefill",
+  "warmup_samples": [
+    {
+      "source_trace_id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "source_outer_idx": 18,
+      "usage": {
+        "prompt_tokens": 89016,
+        "total_tokens": 89017,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "elapsed_s": 13.011532589793205,
+      "output_text_sha256": "6ad9e08fb5c3f3476a20b80db1f93092b591ea926d29d7fec30e2a767bc4fd32",
+      "output_text_characters": 1,
+      "ttft_s": 13.011416256427765,
+      "decode_s": 0,
+      "mean_token_interval_ms": null
+    },
+    {
+      "source_trace_id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "source_outer_idx": 18,
+      "usage": {
+        "prompt_tokens": 89016,
+        "total_tokens": 89017,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "elapsed_s": 13.455464906990528,
+      "output_text_sha256": "5e253af543acda876922e6ea0e60324eefe1c66fc349eebb57251ebff525cc1e",
+      "output_text_characters": 0,
+      "ttft_s": null,
+      "decode_s": 0,
+      "mean_token_interval_ms": null
+    }
+  ],
+  "gpu_monitor": {
+    "schema": "async-moe-gpu-monitor-v1",
+    "interval_s": 1.0,
+    "samples": 31,
+    "sampling_errors": 0,
+    "max_gap_s": 1.3789433762431145,
+    "foreign_processes": [],
+    "reason_gpu_samples": {},
+    "sw_power_cap_fraction": 0.0,
+    "per_gpu": {
+      "0": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 162.08,
+          "median": 180.77,
+          "max": 185.31
+        },
+        "temperature_c": {
+          "min": 40.0,
+          "median": 43.0,
+          "max": 44.0
+        }
+      },
+      "1": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 164.58,
+          "median": 183.14,
+          "max": 188.15
+        },
+        "temperature_c": {
+          "min": 44.0,
+          "median": 45.0,
+          "max": 46.0
+        }
+      },
+      "2": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 159.16,
+          "median": 175.65,
+          "max": 307.11
+        },
+        "temperature_c": {
+          "min": 39.0,
+          "median": 40.0,
+          "max": 40.0
+        }
+      },
+      "3": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 156.59,
+          "median": 175.55,
+          "max": 362.47
+        },
+        "temperature_c": {
+          "min": 35.0,
+          "median": 39.0,
+          "max": 43.0
+        }
+      },
+      "4": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 169.7,
+          "median": 184.18,
+          "max": 376.76
+        },
+        "temperature_c": {
+          "min": 41.0,
+          "median": 46.0,
+          "max": 53.0
+        }
+      },
+      "5": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 169.01,
+          "median": 184.98,
+          "max": 377.7
+        },
+        "temperature_c": {
+          "min": 41.0,
+          "median": 44.0,
+          "max": 51.0
+        }
+      },
+      "6": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 155.56,
+          "median": 173.69,
+          "max": 178.74
+        },
+        "temperature_c": {
+          "min": 34.0,
+          "median": 37.0,
+          "max": 37.0
+        }
+      },
+      "7": {
+        "sm_mhz": {
+          "min": 1980.0,
+          "median": 1980.0,
+          "max": 1980.0
+        },
+        "power_w": {
+          "min": 158.04,
+          "median": 175.1,
+          "max": 180.79
+        },
+        "temperature_c": {
+          "min": 36.0,
+          "median": 39.0,
+          "max": 39.0
+        }
+      }
+    },
+    "problems": [],
+    "qualified": true
+  },
+  "unprofiled": [
+    {
+      "source_trace_id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "source_outer_idx": 18,
+      "usage": {
+        "prompt_tokens": 89016,
+        "total_tokens": 89017,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "elapsed_s": 13.040501058101654,
+      "output_text_sha256": "6ad9e08fb5c3f3476a20b80db1f93092b591ea926d29d7fec30e2a767bc4fd32",
+      "output_text_characters": 1,
+      "ttft_s": 13.04041013866663,
+      "decode_s": 0,
+      "mean_token_interval_ms": null
+    },
+    {
+      "source_trace_id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "source_outer_idx": 18,
+      "usage": {
+        "prompt_tokens": 89016,
+        "total_tokens": 89017,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "elapsed_s": 13.02004873007536,
+      "output_text_sha256": "6ad9e08fb5c3f3476a20b80db1f93092b591ea926d29d7fec30e2a767bc4fd32",
+      "output_text_characters": 1,
+      "ttft_s": 13.019934922456741,
+      "decode_s": 0,
+      "mean_token_interval_ms": null
+    },
+    {
+      "source_trace_id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "source_outer_idx": 18,
+      "usage": {
+        "prompt_tokens": 89016,
+        "total_tokens": 89017,
+        "completion_tokens": 1,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "elapsed_s": 13.04953321814537,
+      "output_text_sha256": "6ad9e08fb5c3f3476a20b80db1f93092b591ea926d29d7fec30e2a767bc4fd32",
+      "output_text_characters": 1,
+      "ttft_s": 13.049415402114391,
+      "decode_s": 0,
+      "mean_token_interval_ms": null
+    }
+  ],
+  "captured": null,
+  "measurement_instrumentation": "none",
+  "gpu_memory_after_warmup_mib": [
+    {
+      "gpu": 0,
+      "used_mib": 71168,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 1,
+      "used_mib": 70644,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 2,
+      "used_mib": 73344,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 3,
+      "used_mib": 70762,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 4,
+      "used_mib": 71170,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 5,
+      "used_mib": 71010,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 6,
+      "used_mib": 70818,
+      "total_mib": 97871
+    },
+    {
+      "gpu": 7,
+      "used_mib": 71506,
+      "total_mib": 97871
+    }
+  ],
+  "memory_snapshot_is_not_peak": true,
+  "profile_steps": 0,
+  "median_ttft_s": 13.04041013866663,
+  "visible_ttft_samples": 3,
+  "median_one_token_request_latency_s": 13.040501058101654,
+  "nsight_report": null
+}

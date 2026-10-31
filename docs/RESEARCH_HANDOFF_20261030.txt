@@ -1,0 +1,46 @@
+Async_MoE 研究交接入口 — 2026-10-30，更新2026-10-31
+
+历史工作已归档。固定副本/阶段账本原型、四卡协议与单卡E34计算验证已完成；
+尚未接入EP8真实服务，也没有新的端到端性能结论。本轮短实验已结束。
+
+归档
+  Git commit：436f7ec409500aebfa46f0eea4ff182890f57dd0
+  Git tag：archive/async-lb-20261030
+  入口：/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-ready-credit-20261029/repo/docs/research/20261030-archive/INDEX.txt
+  同目录含187份报告索引、结论边界、原始数据位置、源码来源、固定副本表和SHA256。
+  最近3组证据包共144文件校验通过；此前未提交的研究代码和结果已一并提交。
+  原始trace、失败attempt、F到达协议无效结果和H/T1取消记录均保留。
+
+新设计工作区
+  /home/o_qinjin/Async_MoE/.runtime-cache/h20/async-stage-ledger-20261030
+  repo与sglang为独立Git worktree，分支均为experiment/async-stage-ledger-20261030。
+  repo设计提交：b030352b3bce5a09c91fa5f4b5fa9b7dd718b944
+  repo实现与验证提交：5931b7dd（2026-10-31）
+  sglang基线：78e2cf67136587c3951e693b9c25144f26e5324a
+  设计：repo/docs/research/async-stage-ledger/DESIGN.txt
+  实现顺序：同目录IMPLEMENTATION.txt
+  最小验证矩阵：同目录BENCHMARK.txt
+  固定输入/源码：同目录BASELINE.json
+  最新实现与结果：同目录20261031-PROGRESS.txt、MEASUREMENTS-20261031.json
+  输入校验：在repo内执行
+    /home/o_qinjin/.venvs/llm-base/bin/python tools/async_stage_ledger/verify_inputs.py
+
+下一阶段范围
+  默认primary布局，每卡固定2副本，一个ID顺序/64-row贪心；按当前已发布工作动态dispatch。
+  Q=3*已承诺rows-2*已完成GEMM0的rows-已完成GEMM1的rows。
+  下一步是E34 native/finite-slot接线和生产生命周期；协议原型已通过。
+  资源lease独立于计算扣账，真实计算卡本地发布节点已通过单slot图验证。
+  优先S满载，D作负对照；不加入LPT、动态换权重、多算法切换或未来预测。
+  实测本地阶段节点净增约8.97us/slot；代回旧探索模型后S增量约0.261pp，
+  即2.09ms/forward；D约慢0.51ms/forward。共同E34/dispatch/KV成本尚未完整标定。
+  当前GPU范围仍是物理4--7；四卡合成验证不能替代EP8全模型结果。
+
+主工作区已有未提交开发改动未纳入研究归档，也未覆盖。本文件是新增导航入口。
+归档/准备阶段未启动GPU；10-31短实验仅用GPU4--7。未停止外部进程、未推送远端。
+
+后续磁盘清理 — 2026-10-30，按用户新要求执行
+  48个旧worktree移除已入Git的validation工作副本，回收约209.65 GiB。
+  中央归档、新设计输入、原始trace和5个有未提交内容的旧worktree均保留。
+  110个被Git忽略的文件另行压缩校验保存；所有旧Git内容仍可按commit恢复。
+  清理与恢复说明：
+    /home/o_qinjin/Async_MoE/.runtime-cache/h20/async-stage-ledger-20261030/repo/docs/research/20261030-cleanup/REPORT.txt

@@ -1,0 +1,64 @@
+[
+  {
+    "rate": 0.125,
+    "same_requests_schedule_usage": true,
+    "same_per_dp_compute_tokens": true,
+    "asyncep_slower_requests": 24,
+    "median_paired_latency_ratio": 1.626788343022712,
+    "latency_p50_change_percent": 76.04455830863539,
+    "latency_p95_change_percent": 56.870192246892785,
+    "cohort_elapsed_change_percent": 2.592847552581423,
+    "cohort_input_throughput_change_percent": -2.527318048417093,
+    "tier_latency_medians": {
+      "short": {
+        "samples_per_arm": 3,
+        "public_s": 1.4007269144058228,
+        "asyncep_s": 2.3521187752485275
+      },
+      "medium": {
+        "samples_per_arm": 2,
+        "public_s": 4.679803758859634,
+        "asyncep_s": 7.014608591794968
+      },
+      "long": {
+        "samples_per_arm": 19,
+        "public_s": 12.879621744155884,
+        "asyncep_s": 20.0355643928051
+      }
+    },
+    "formal_status": "INCONCLUSIVE",
+    "independent_pairs": 1,
+    "slo": null
+  },
+  {
+    "rate": 0.5,
+    "same_requests_schedule_usage": true,
+    "same_per_dp_compute_tokens": true,
+    "asyncep_slower_requests": 24,
+    "median_paired_latency_ratio": 1.6244466016994643,
+    "latency_p50_change_percent": 86.62488503211263,
+    "latency_p95_change_percent": 82.65388231033602,
+    "cohort_elapsed_change_percent": 37.145197794939364,
+    "cohort_input_throughput_change_percent": -27.084577799420416,
+    "tier_latency_medians": {
+      "short": {
+        "samples_per_arm": 3,
+        "public_s": 9.385658368468285,
+        "asyncep_s": 30.177963986992836
+      },
+      "medium": {
+        "samples_per_arm": 2,
+        "public_s": 4.045157451182604,
+        "asyncep_s": 6.109727405011654
+      },
+      "long": {
+        "samples_per_arm": 19,
+        "public_s": 20.349514611065388,
+        "asyncep_s": 36.17838038504124
+      }
+    },
+    "formal_status": "INCONCLUSIVE",
+    "independent_pairs": 1,
+    "slo": null
+  }
+]

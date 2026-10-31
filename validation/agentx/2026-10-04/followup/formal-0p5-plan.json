@@ -1,0 +1,52 @@
+{
+  "runner": "cohort",
+  "pair_id": "h20-fixed-source2-agentx64-0p5-20261004",
+  "common_args": [
+    "--subset",
+    ".runtime-cache/prefill-agentx64-20261003/subset",
+    "--rates",
+    "0.5"
+  ],
+  "baseline": {
+    "label": "public-best",
+    "args": [
+      "--arms",
+      "public",
+      "--deepep-config",
+      "benchmarks/configs/deepep-normal-h20.json"
+    ]
+  },
+  "candidate": {
+    "label": "source2-scale-fixed",
+    "args": [
+      "--arms",
+      "asyncep",
+      "--asyncep-revision",
+      "08354b72820df77227a01679a1246309efa9226b",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--scale-pack",
+      "--combine-return-blocks",
+      "8",
+      "--deepep-overlay",
+      ".runtime-cache/h20/source-waves-20261004/runtime",
+      "--async-gemm",
+      "--skip-streaming-bulk",
+      "--streaming-buffer-slots",
+      "1",
+      "--combine-reduce-blocks",
+      "64",
+      "--reduce-compact-slots",
+      "--x-pack-rows",
+      "32",
+      "--source-wave-size",
+      "2"
+    ]
+  },
+  "allow_differences": [
+    "treatment.*"
+  ]
+}

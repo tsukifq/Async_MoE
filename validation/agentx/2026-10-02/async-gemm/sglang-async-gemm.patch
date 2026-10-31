@@ -1,0 +1,64 @@
+diff --git a/python/sglang/srt/layers/moe/deepep_streaming.py b/python/sglang/srt/layers/moe/deepep_streaming.py
+index 28cbb1f96..3727bb20d 100644
+--- a/python/sglang/srt/layers/moe/deepep_streaming.py
++++ b/python/sglang/srt/layers/moe/deepep_streaming.py
+@@ -1219,6 +1219,7 @@ def _launch_streaming_moe_waves(
+     timeline_context: dict[str, Any] | None,
+     timeline_origin: torch.cuda.Event | None,
+     scratch_slot: _HopperScratchSlot | None = None,
++    async_gemm_submit: bool = False,
+ ) -> DeepEPStreamingLayerResult:
+     """Run contiguous source-lane wavefronts with repeated expert weights.
+ 
+@@ -1235,6 +1236,8 @@ def _launch_streaming_moe_waves(
+         raise ValueError(f"wave_size={wave_size} must evenly divide {lanes} lanes")
+     if len(streams) != lanes:
+         raise ValueError(f"expected {lanes} lane streams, got {len(streams)}")
++    if async_gemm_submit and wave_size != lanes:
++        raise ValueError("async GEMM submission requires one full source wave")
+ 
+     original_deep_gemm_num_sms = deep_gemm.get_num_sms()
+     requested_sms = os.getenv("SGLANG_DEEPEP_STREAMING_DEEPGEMM_NUM_SMS")
+@@ -1330,9 +1333,10 @@ def _launch_streaming_moe_waves(
+                 ready.record(lane_stream)
+                 ingress_ready.append(ready)
+ 
+-        # The first lane stream doubles as the wave GEMM stream. Queue only a
+-        # lightweight event join before host polling; the persistent GEMM is
+-        # submitted after all ingress streams have made forward progress.
++        # The first lane stream doubles as the wave GEMM stream. The event
++        # join gates layout and both GEMMs on actual ingress completion.
++        # The opt-in full-wave path enqueues behind this join without host
++        # polling; no GEMM CTA becomes resident while an ingress event waits.
+         with torch.cuda.stream(wave_stream):
+             for ready in ingress_ready:
+                 wave_stream.wait_event(ready)
+@@ -1340,7 +1344,7 @@ def _launch_streaming_moe_waves(
+             wave_ready.record(wave_stream)
+             wave_ready_events.append(wave_ready)
+ 
+-    if all_lanes_ready is None:
++    if all_lanes_ready is None and not async_gemm_submit:
+         wave_order = _iter_ready_cuda_events(wave_ready_events)
+     else:
+         wave_order = range(len(wave_ranges))
+@@ -1742,6 +1746,11 @@ def launch_fp8_streaming_moe(
+         and not packed_lane_quant
+         and dispatch.sf.dtype == torch.float32
+     )
++    async_gemm_submit = (
++        os.getenv("SGLANG_DEEPEP_STREAMING_HOPPER_ASYNC_GEMM", "0") == "1"
++    )
++    if async_gemm_submit and not hopper_rank_merge:
++        raise ValueError("async GEMM submission requires Hopper FP8 rank merge")
+     if hopper_rank_merge and expected_m_per_expert is None:
+         from sglang.srt.layers.dp_attention import get_dp_global_num_tokens
+ 
+@@ -2217,6 +2226,7 @@ def launch_fp8_streaming_moe(
+             timeline_context=timeline_context,
+             timeline_origin=timeline_origin,
+             scratch_slot=scratch_slot,
++            async_gemm_submit=async_gemm_submit,
+         )
+ 
+     return _launch_streaming_moe_lanes(

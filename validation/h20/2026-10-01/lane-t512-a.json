@@ -1,0 +1,1768 @@
+{
+  "schema": "async-deepep-fp8-streaming-layer-smoke-v1",
+  "status": "PASS",
+  "configuration": {
+    "weight_format": "fp8",
+    "random_weights": true,
+    "wave_size": "1",
+    "rank_merge": "0"
+  },
+  "shape": {
+    "world_size": 4,
+    "tokens_per_rank": 512,
+    "max_tokens_per_rank": 1024,
+    "hidden": 7168,
+    "intermediate": 2048,
+    "experts": 256,
+    "local_experts": 64,
+    "topk": 8,
+    "iterations": 16,
+    "warmup_iterations": 6,
+    "routing_mode": "spread"
+  },
+  "timing_ms": {
+    "samples": 40,
+    "p50": 7.2060160636901855,
+    "p90": 7.455488204956055,
+    "max": 7.546239852905273
+  },
+  "checks": {
+    "dense_reference": null,
+    "all_finite": true,
+    "all_fp8_payloads": true,
+    "all_lane_capacities_aligned": true,
+    "all_generations_monotonic": true,
+    "all_checksums_finite": true,
+    "all_generations_numerically_stable": true
+  },
+  "ranks": [
+    {
+      "rank": 0,
+      "reference": null,
+      "iterations": [
+        {
+          "iteration": 0,
+          "generation": 1,
+          "measured": false,
+          "layer_elapsed_ms": 638.1077270507812,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 451.61911845207214
+        },
+        {
+          "iteration": 1,
+          "generation": 2,
+          "measured": false,
+          "layer_elapsed_ms": 11.403936386108398,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.564437687397003
+        },
+        {
+          "iteration": 2,
+          "generation": 3,
+          "measured": false,
+          "layer_elapsed_ms": 7.152703762054443,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.9257888197898865
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "measured": false,
+          "layer_elapsed_ms": 7.149951934814453,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.3262128233909607
+        },
+        {
+          "iteration": 4,
+          "generation": 5,
+          "measured": false,
+          "layer_elapsed_ms": 7.15180778503418,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.9502192735671997
+        },
+        {
+          "iteration": 5,
+          "generation": 6,
+          "measured": false,
+          "layer_elapsed_ms": 7.11894416809082,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8790289759635925
+        },
+        {
+          "iteration": 6,
+          "generation": 7,
+          "measured": true,
+          "layer_elapsed_ms": 7.158847808837891,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8937066197395325
+        },
+        {
+          "iteration": 7,
+          "generation": 8,
+          "measured": true,
+          "layer_elapsed_ms": 7.152895927429199,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.914680004119873
+        },
+        {
+          "iteration": 8,
+          "generation": 9,
+          "measured": true,
+          "layer_elapsed_ms": 7.180575847625732,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8646419048309326
+        },
+        {
+          "iteration": 9,
+          "generation": 10,
+          "measured": true,
+          "layer_elapsed_ms": 7.142144203186035,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.874096691608429
+        },
+        {
+          "iteration": 10,
+          "generation": 11,
+          "measured": true,
+          "layer_elapsed_ms": 7.172639846801758,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8391534686088562
+        },
+        {
+          "iteration": 11,
+          "generation": 12,
+          "measured": true,
+          "layer_elapsed_ms": 7.2060160636901855,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.887500286102295
+        },
+        {
+          "iteration": 12,
+          "generation": 13,
+          "measured": true,
+          "layer_elapsed_ms": 7.390304088592529,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.857168972492218
+        },
+        {
+          "iteration": 13,
+          "generation": 14,
+          "measured": true,
+          "layer_elapsed_ms": 7.455488204956055,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8596351146697998
+        },
+        {
+          "iteration": 14,
+          "generation": 15,
+          "measured": true,
+          "layer_elapsed_ms": 7.486239910125732,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.864403486251831
+        },
+        {
+          "iteration": 15,
+          "generation": 16,
+          "measured": true,
+          "layer_elapsed_ms": 7.5419840812683105,
+          "finite": true,
+          "checksum": 1051.8323669433594,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.9041523337364197
+        }
+      ],
+      "memory_before_iterations": {
+        "allocated_bytes": 2830434816,
+        "reserved_bytes": 12236881920
+      },
+      "memory_after_iterations": {
+        "allocated_bytes": 3352905216,
+        "reserved_bytes": 13660848128,
+        "peak_allocated_bytes": 5368367616,
+        "peak_reserved_bytes": 13660848128
+      }
+    },
+    {
+      "rank": 1,
+      "reference": null,
+      "iterations": [
+        {
+          "iteration": 0,
+          "generation": 1,
+          "measured": false,
+          "layer_elapsed_ms": 644.6387329101562,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 507.12084770202637
+        },
+        {
+          "iteration": 1,
+          "generation": 2,
+          "measured": false,
+          "layer_elapsed_ms": 12.161503791809082,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.54097580909729
+        },
+        {
+          "iteration": 2,
+          "generation": 3,
+          "measured": false,
+          "layer_elapsed_ms": 7.140895843505859,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.9364729523658752
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "measured": false,
+          "layer_elapsed_ms": 7.16099214553833,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8854066729545593
+        },
+        {
+          "iteration": 4,
+          "generation": 5,
+          "measured": false,
+          "layer_elapsed_ms": 7.177087783813477,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.9131451845169067
+        },
+        {
+          "iteration": 5,
+          "generation": 6,
+          "measured": false,
+          "layer_elapsed_ms": 7.127935886383057,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.880258321762085
+        },
+        {
+          "iteration": 6,
+          "generation": 7,
+          "measured": true,
+          "layer_elapsed_ms": 7.1565117835998535,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.931510865688324
+        },
+        {
+          "iteration": 7,
+          "generation": 8,
+          "measured": true,
+          "layer_elapsed_ms": 7.160575866699219,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8827617168426514
+        },
+        {
+          "iteration": 8,
+          "generation": 9,
+          "measured": true,
+          "layer_elapsed_ms": 7.186367988586426,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8802359700202942
+        },
+        {
+          "iteration": 9,
+          "generation": 10,
+          "measured": true,
+          "layer_elapsed_ms": 7.161856174468994,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8694698810577393
+        },
+        {
+          "iteration": 10,
+          "generation": 11,
+          "measured": true,
+          "layer_elapsed_ms": 7.17903995513916,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8435120582580566
+        },
+        {
+          "iteration": 11,
+          "generation": 12,
+          "measured": true,
+          "layer_elapsed_ms": 7.228831768035889,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.1146461367607117
+        },
+        {
+          "iteration": 12,
+          "generation": 13,
+          "measured": true,
+          "layer_elapsed_ms": 7.2736639976501465,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.139054238796234
+        },
+        {
+          "iteration": 13,
+          "generation": 14,
+          "measured": true,
+          "layer_elapsed_ms": 7.2966718673706055,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.1506324410438538
+        },
+        {
+          "iteration": 14,
+          "generation": 15,
+          "measured": true,
+          "layer_elapsed_ms": 7.338016033172607,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.18210369348526
+        },
+        {
+          "iteration": 15,
+          "generation": 16,
+          "measured": true,
+          "layer_elapsed_ms": 7.376255989074707,
+          "finite": true,
+          "checksum": -3250.8392944335938,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.2578388452529907
+        }
+      ],
+      "memory_before_iterations": {
+        "allocated_bytes": 2830434816,
+        "reserved_bytes": 12236881920
+      },
+      "memory_after_iterations": {
+        "allocated_bytes": 3352905216,
+        "reserved_bytes": 13660848128,
+        "peak_allocated_bytes": 5368367616,
+        "peak_reserved_bytes": 13660848128
+      }
+    },
+    {
+      "rank": 2,
+      "reference": null,
+      "iterations": [
+        {
+          "iteration": 0,
+          "generation": 1,
+          "measured": false,
+          "layer_elapsed_ms": 639.85498046875,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 439.68381732702255
+        },
+        {
+          "iteration": 1,
+          "generation": 2,
+          "measured": false,
+          "layer_elapsed_ms": 11.0731840133667,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.6157498359680176
+        },
+        {
+          "iteration": 2,
+          "generation": 3,
+          "measured": false,
+          "layer_elapsed_ms": 7.179520130157471,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.917034387588501
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "measured": false,
+          "layer_elapsed_ms": 7.162271976470947,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8035247921943665
+        },
+        {
+          "iteration": 4,
+          "generation": 5,
+          "measured": false,
+          "layer_elapsed_ms": 7.178783893585205,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8498748540878296
+        },
+        {
+          "iteration": 5,
+          "generation": 6,
+          "measured": false,
+          "layer_elapsed_ms": 7.144832134246826,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8082037568092346
+        },
+        {
+          "iteration": 6,
+          "generation": 7,
+          "measured": true,
+          "layer_elapsed_ms": 7.174911975860596,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8388330936431885
+        },
+        {
+          "iteration": 7,
+          "generation": 8,
+          "measured": true,
+          "layer_elapsed_ms": 7.189888000488281,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.887388527393341
+        },
+        {
+          "iteration": 8,
+          "generation": 9,
+          "measured": true,
+          "layer_elapsed_ms": 7.205887794494629,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8732696771621704
+        },
+        {
+          "iteration": 9,
+          "generation": 10,
+          "measured": true,
+          "layer_elapsed_ms": 7.163392066955566,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.7803236842155457
+        },
+        {
+          "iteration": 10,
+          "generation": 11,
+          "measured": true,
+          "layer_elapsed_ms": 7.188479900360107,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.773044466972351
+        },
+        {
+          "iteration": 11,
+          "generation": 12,
+          "measured": true,
+          "layer_elapsed_ms": 7.250592231750488,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.0561739802360535
+        },
+        {
+          "iteration": 12,
+          "generation": 13,
+          "measured": true,
+          "layer_elapsed_ms": 7.2902398109436035,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.112165093421936
+        },
+        {
+          "iteration": 13,
+          "generation": 14,
+          "measured": true,
+          "layer_elapsed_ms": 7.309023857116699,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.0996779203414917
+        },
+        {
+          "iteration": 14,
+          "generation": 15,
+          "measured": true,
+          "layer_elapsed_ms": 7.347231864929199,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.2006481885910034
+        },
+        {
+          "iteration": 15,
+          "generation": 16,
+          "measured": true,
+          "layer_elapsed_ms": 7.3849921226501465,
+          "finite": true,
+          "checksum": -2801.8763580322266,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.1844804286956787
+        }
+      ],
+      "memory_before_iterations": {
+        "allocated_bytes": 2830434816,
+        "reserved_bytes": 12236881920
+      },
+      "memory_after_iterations": {
+        "allocated_bytes": 3352905216,
+        "reserved_bytes": 13660848128,
+        "peak_allocated_bytes": 5368367616,
+        "peak_reserved_bytes": 13660848128
+      }
+    },
+    {
+      "rank": 3,
+      "reference": null,
+      "iterations": [
+        {
+          "iteration": 0,
+          "generation": 1,
+          "measured": false,
+          "layer_elapsed_ms": 642.4925537109375,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 445.6392452120781
+        },
+        {
+          "iteration": 1,
+          "generation": 2,
+          "measured": false,
+          "layer_elapsed_ms": 12.509599685668945,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 2.5040656328201294
+        },
+        {
+          "iteration": 2,
+          "generation": 3,
+          "measured": false,
+          "layer_elapsed_ms": 7.161632061004639,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.885533332824707
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "measured": false,
+          "layer_elapsed_ms": 7.152063846588135,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8103420734405518
+        },
+        {
+          "iteration": 4,
+          "generation": 5,
+          "measured": false,
+          "layer_elapsed_ms": 7.175487995147705,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8337666988372803
+        },
+        {
+          "iteration": 5,
+          "generation": 6,
+          "measured": false,
+          "layer_elapsed_ms": 7.149119853973389,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.841999590396881
+        },
+        {
+          "iteration": 6,
+          "generation": 7,
+          "measured": true,
+          "layer_elapsed_ms": 7.158400058746338,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8294602632522583
+        },
+        {
+          "iteration": 7,
+          "generation": 8,
+          "measured": true,
+          "layer_elapsed_ms": 7.181983947753906,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.7919763922691345
+        },
+        {
+          "iteration": 8,
+          "generation": 9,
+          "measured": true,
+          "layer_elapsed_ms": 7.183775901794434,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8274858593940735
+        },
+        {
+          "iteration": 9,
+          "generation": 10,
+          "measured": true,
+          "layer_elapsed_ms": 7.186079978942871,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8265992403030396
+        },
+        {
+          "iteration": 10,
+          "generation": 11,
+          "measured": true,
+          "layer_elapsed_ms": 7.174975872039795,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8173158168792725
+        },
+        {
+          "iteration": 11,
+          "generation": 12,
+          "measured": true,
+          "layer_elapsed_ms": 7.264512062072754,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8445104360580444
+        },
+        {
+          "iteration": 12,
+          "generation": 13,
+          "measured": true,
+          "layer_elapsed_ms": 7.394720077514648,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8857046961784363
+        },
+        {
+          "iteration": 13,
+          "generation": 14,
+          "measured": true,
+          "layer_elapsed_ms": 7.4509758949279785,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8302053213119507
+        },
+        {
+          "iteration": 14,
+          "generation": 15,
+          "measured": true,
+          "layer_elapsed_ms": 7.497407913208008,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8262863159179688
+        },
+        {
+          "iteration": 15,
+          "generation": 16,
+          "measured": true,
+          "layer_elapsed_ms": 7.546239852905273,
+          "finite": true,
+          "checksum": -3308.937301635742,
+          "output_shape": [
+            512,
+            7168
+          ],
+          "payload_dtype": "torch.float8_e4m3fn",
+          "scale_shape": [
+            4,
+            16256,
+            56
+          ],
+          "scale_stride": [
+            910336,
+            1,
+            16256
+          ],
+          "lane_capacity": 16256,
+          "weight_format": "fp8",
+          "host_submit_ms": 1.8281340599060059
+        }
+      ],
+      "memory_before_iterations": {
+        "allocated_bytes": 2830434816,
+        "reserved_bytes": 12236881920
+      },
+      "memory_after_iterations": {
+        "allocated_bytes": 3352905216,
+        "reserved_bytes": 13660848128,
+        "peak_allocated_bytes": 5368367616,
+        "peak_reserved_bytes": 13660848128
+      }
+    }
+  ]
+}

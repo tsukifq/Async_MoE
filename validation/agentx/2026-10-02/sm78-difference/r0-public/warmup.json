@@ -1,0 +1,98 @@
+[
+  {
+    "usage": {
+      "prompt_tokens": 2945,
+      "total_tokens": 2946,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 1.3227391615509987,
+    "done_marker": true,
+    "latency_s": 1.322852298617363
+  },
+  {
+    "usage": {
+      "prompt_tokens": 10114,
+      "total_tokens": 10115,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 3.7820102348923683,
+    "done_marker": true,
+    "latency_s": 3.782115124166012
+  },
+  {
+    "usage": {
+      "prompt_tokens": 37443,
+      "total_tokens": 37444,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 9.211767263710499,
+    "done_marker": true,
+    "latency_s": 9.21187798678875
+  },
+  {
+    "usage": {
+      "prompt_tokens": 58705,
+      "total_tokens": 58706,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 13.081858024001122,
+    "done_marker": true,
+    "latency_s": 13.081976473331451
+  },
+  {
+    "usage": {
+      "prompt_tokens": 65607,
+      "total_tokens": 65608,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 14.525683350861073,
+    "done_marker": true,
+    "latency_s": 14.52578780055046
+  },
+  {
+    "usage": {
+      "prompt_tokens": 71170,
+      "total_tokens": 71171,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 15.925487399101257,
+    "done_marker": true,
+    "latency_s": 15.925590828061104
+  },
+  {
+    "usage": {
+      "prompt_tokens": 97334,
+      "total_tokens": 97335,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 20.2137541025877,
+    "done_marker": true,
+    "latency_s": 20.21385534107685
+  },
+  {
+    "usage": {
+      "prompt_tokens": 119101,
+      "total_tokens": 119102,
+      "completion_tokens": 1,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0
+    },
+    "visible_ttft_s": 23.408260732889175,
+    "done_marker": true,
+    "latency_s": 23.408365048468113
+  }
+]

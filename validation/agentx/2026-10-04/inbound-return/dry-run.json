@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "requests": 64,
+  "rate": 0.5,
+  "independent_pairs": 3,
+  "order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate"
+  ],
+  "environment_difference": {
+    "SGLANG_DEEPEP_STREAMING_HOPPER_INBOUND_RETURN_WAIT": [
+      "0",
+      "1"
+    ]
+  },
+  "engine_arguments_identical": true,
+  "revision": "08354b72820df77227a01679a1246309efa9226b"
+}

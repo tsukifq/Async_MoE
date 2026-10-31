@@ -1,0 +1,61 @@
+{
+  "schema": "async-moe-bench-comparison-v1",
+  "independent_pairs": 2,
+  "threshold_fraction": 0.01,
+  "allowed_differences": {
+    "treatment.environment.SGLANG_DEEPEP_STREAMING_HOPPER_SOURCE_WAVES": {
+      "baseline": "0",
+      "candidate": "1"
+    },
+    "treatment.environment.SGLANG_DEEPEP_STREAMING_WAVE_SIZE": {
+      "baseline": "8",
+      "candidate": "2"
+    }
+  },
+  "confidence_method": "paired_block_percentile_bootstrap_median_ratio_5000_seed0",
+  "cases": {
+    "cohort": {
+      "status": "INCONCLUSIVE",
+      "metric": "request_latency_geomean_s",
+      "median_latency_ratio": 0.9347749827630709,
+      "latency_change_percent": -6.522501723692908,
+      "ratio_ci95": null,
+      "pairs": [
+        {
+          "pair_id": "h20-source-waves-cohort-20261004-r0",
+          "repeat_id": "0",
+          "baseline": 15.018983908554134,
+          "candidate": 13.947557336372283,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "h20-source-waves-cohort-20261004-r0",
+          "repeat_id": "1",
+          "baseline": 14.889854356804575,
+          "candidate": 14.009687051109216,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        }
+      ],
+      "environment_verified": true,
+      "reference_checked_both_arms": false
+    }
+  }
+}

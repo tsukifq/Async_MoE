@@ -1,0 +1,499 @@
+{
+  "schema": "async-moe-h20-sm78-difference-v1",
+  "qualification": "EXPLORATORY_INCONCLUSIVE",
+  "engine_revisions": {
+    "public": "f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb",
+    "asyncep": "abe0f2c526a31ef7941fca7bb9cc273e22ae4495"
+  },
+  "configuration": "8H20, TP8/DP8/EP8, perDPchunk4096, publicDeepEPnormal vs source-lane/fullwave8/rankmerge/activeactivation/scratchpool, GEMM78 SM, MhINToff",
+  "phase_scope": "Fresh matched traces of same single89016-token cold request/output1; same profile settings. Seven common closed prefill forwards per arm; exclude first, leaving2064 matched layer/rank pairs over six forwards. Values are averaged rank-local GPU elapsed intervals containing waits and launch gaps, not node/request critical path attribution.",
+  "phase_ms_per_rank_forward": [
+    {
+      "stage": "before_w13",
+      "public": 386.5861653125,
+      "asyncep": 611.788427875,
+      "delta_ms": 225.20226256250004
+    },
+    {
+      "stage": "w13",
+      "public": 31.342637333333332,
+      "asyncep": 27.11845704166667,
+      "delta_ms": -4.224180291666663
+    },
+    {
+      "stage": "between_w13_w2",
+      "public": 7.548782479166667,
+      "asyncep": 1.6676846666666667,
+      "delta_ms": -5.8810978125
+    },
+    {
+      "stage": "w2",
+      "public": 16.087786208333334,
+      "asyncep": 13.989283875,
+      "delta_ms": -2.098502333333334
+    },
+    {
+      "stage": "after_w2",
+      "public": 35.6052201875,
+      "asyncep": 57.272733458333335,
+      "delta_ms": 21.667513270833332
+    }
+  ],
+  "api_calls_per_rank_forward_including_first": [
+    {
+      "api": "cudaEventQuery_v3020",
+      "public": 1198.25,
+      "asyncep": 13011.071,
+      "ratio": 10.858394325057375
+    },
+    {
+      "api": "cudaEventRecord_v3020",
+      "public": 725.75,
+      "asyncep": 4223.375,
+      "ratio": 5.819324836376163
+    },
+    {
+      "api": "cudaEventCreateWithFlags_v3020",
+      "public": 231.25,
+      "asyncep": 1693.25,
+      "ratio": 7.322162162162162
+    },
+    {
+      "api": "cudaStreamWaitEvent_v3020",
+      "public": 230.25,
+      "asyncep": 2681.25,
+      "ratio": 11.644951140065146
+    }
+  ],
+  "kernel_duration_ms_per_rank_forward_including_first": {
+    "public": {
+      "legacy_expert_pack": 1.237728,
+      "expert_activation_quant": 6.569848,
+      "expert_gemm": 47.495577,
+      "other": 22.054776,
+      "other_activation_quant": 1.959314,
+      "ep_transport_or_wait": 427.81803,
+      "other_gemm": 18.205787,
+      "attention": 10.527119
+    },
+    "asyncep": {
+      "ep_transport_or_wait": 713.484357,
+      "expert_activation_quant": 1.837325,
+      "rank_merge_layout_pack_scatter": 5.013721,
+      "expert_gemm": 41.105539,
+      "other": 26.079105,
+      "other_activation_quant": 1.968204,
+      "other_gemm": 25.912608,
+      "attention": 10.699159
+    }
+  },
+  "copy_readiness_evidence": {
+    "layer_rank_pairs": 2064,
+    "last_publish_from_nonempty_dp": 2064,
+    "mean_longest_copy_ms": 13.619475543120155,
+    "mean_longest_copy_after_all_publish_ms": 0.8975437761627907,
+    "mean_last_copy_to_w13_ms": 0.5349716841085271
+  },
+  "copy_inference": "Longest copy overlaps a long wait for publication; all2064 last publishers are the DP with input. Only0.90ms remains after all source publications, so single-CTA packing alone does not explain13.62ms duration. Not exact per-source wait attribution; scheduling stalls may be included. Local last-copy-end toW13-start gap is0.535ms including layout and host submission.",
+  "code_mechanism": "Fullwave8 joins eight ingress events, then host queries wave readiness before launching W13. W2 is followed by eight lane return/release submissions and a join; source reduce spins for destination returns. These dependencies remain when GEMM quota is raised.",
+  "rate_scope": "Fresh profile-off paired independent service restarts, fixed24 AgentX-derived requests/rate0.5; one pair, same request hashes/order/tokens and matching perDP compute token totals; eightDP participate, sustained full-wave saturation not established.",
+  "rate_results": [
+    {
+      "arm": "public",
+      "rate": 0.5,
+      "scheduled": 24,
+      "statuses": {
+        "COMPLETED": 24
+      },
+      "completed_fraction": 1.0,
+      "window_s": 48.0,
+      "elapsed_including_drain_s": 66.81698220968246,
+      "completed_within_window": 13,
+      "window_completed_rps": 0.2708333333333333,
+      "cohort_completed_rps": 0.35919012212620033,
+      "cohort_input_tokens_s": 22554.40084484417,
+      "latency_p50_s": 18.24507935717702,
+      "latency_p95_s": 31.072739358991377,
+      "schedule_to_end_p95_s": 31.073159065842624,
+      "sender_lag_p95_s": 0.00012957006692886351,
+      "sender_lag_max_s": 0.00013399869203567505,
+      "visible_ttft_samples": 19,
+      "visible_ttft_p50_s": 16.899609342217445,
+      "p99_qualified": false,
+      "capacity_qualified": false,
+      "qualification": "Exploratory fixed cohort, no SLO, fewer than five independent pairs",
+      "dp_observations": {
+        "2": {
+          "prefill_compute_tokens": 231424.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 56.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "5": {
+          "prefill_compute_tokens": 174592.0,
+          "decode_tokens": 3.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 42.0,
+          "num_running_reqs_peak": 0.0,
+          "num_queue_reqs_peak": 0.0
+        },
+        "4": {
+          "prefill_compute_tokens": 163328.0,
+          "decode_tokens": 3.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 39.0,
+          "num_running_reqs_peak": 0.0,
+          "num_queue_reqs_peak": 0.0
+        },
+        "7": {
+          "prefill_compute_tokens": 172800.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 42.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "0": {
+          "prefill_compute_tokens": 247552.0,
+          "decode_tokens": 2.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 60.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "6": {
+          "prefill_compute_tokens": 108032.0,
+          "decode_tokens": 3.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 25.0,
+          "num_running_reqs_peak": 0.0,
+          "num_queue_reqs_peak": 0.0
+        },
+        "1": {
+          "prefill_compute_tokens": 263168.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 64.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "3": {
+          "prefill_compute_tokens": 149760.0,
+          "decode_tokens": 2.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 36.0,
+          "num_running_reqs_peak": 1.0,
+          "num_queue_reqs_peak": 0.0
+        }
+      },
+      "ep_workload_verified": false,
+      "sender_qualified": true
+    },
+    {
+      "arm": "asyncep",
+      "rate": 0.5,
+      "scheduled": 24,
+      "statuses": {
+        "COMPLETED": 24
+      },
+      "completed_fraction": 1.0,
+      "window_s": 48.0,
+      "elapsed_including_drain_s": 85.83535115420818,
+      "completed_within_window": 11,
+      "window_completed_rps": 0.22916666666666666,
+      "cohort_completed_rps": 0.2796050773635516,
+      "cohort_input_tokens_s": 17557.066869716145,
+      "latency_p50_s": 29.999979190528393,
+      "latency_p95_s": 50.756040888652194,
+      "schedule_to_end_p95_s": 50.75650879889725,
+      "sender_lag_p95_s": 0.00013844184577465056,
+      "sender_lag_max_s": 0.000144176185131073,
+      "visible_ttft_samples": 19,
+      "visible_ttft_p50_s": 24.999832205474377,
+      "p99_qualified": false,
+      "capacity_qualified": false,
+      "qualification": "Exploratory fixed cohort, no SLO, fewer than five independent pairs",
+      "dp_observations": {
+        "2": {
+          "prefill_compute_tokens": 231424.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 56.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 2.0
+        },
+        "5": {
+          "prefill_compute_tokens": 174592.0,
+          "decode_tokens": 2.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 42.0,
+          "num_running_reqs_peak": 1.0,
+          "num_queue_reqs_peak": 0.0
+        },
+        "4": {
+          "prefill_compute_tokens": 163328.0,
+          "decode_tokens": 2.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 39.0,
+          "num_running_reqs_peak": 1.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "7": {
+          "prefill_compute_tokens": 172800.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 42.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 2.0
+        },
+        "0": {
+          "prefill_compute_tokens": 247552.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 60.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 1.0
+        },
+        "6": {
+          "prefill_compute_tokens": 108032.0,
+          "decode_tokens": 3.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 25.0,
+          "num_running_reqs_peak": 0.0,
+          "num_queue_reqs_peak": 0.0
+        },
+        "1": {
+          "prefill_compute_tokens": 263168.0,
+          "decode_tokens": 1.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 64.0,
+          "num_running_reqs_peak": 2.0,
+          "num_queue_reqs_peak": 2.0
+        },
+        "3": {
+          "prefill_compute_tokens": 149760.0,
+          "decode_tokens": 2.0,
+          "request_process_observations": 3.0,
+          "prefill_forward_observations": 3.0,
+          "chunked_prefill_observations": 36.0,
+          "num_running_reqs_peak": 1.0,
+          "num_queue_reqs_peak": 1.0
+        }
+      },
+      "ep_workload_verified": false,
+      "sender_qualified": true
+    }
+  ],
+  "rate_latency_change_percent": {
+    "latency_p50_s": 64.42778133890319,
+    "latency_p95_s": 63.34588432083361,
+    "elapsed_including_drain_s": 28.46337609927221
+  },
+  "rate_cohort_input_throughput_reduction_percent": 22.156802166927847,
+  "counter_attribution_reference": "latency-attribution.json: ~54.38% of cumulative request increase in prefill interval,44.00% in pre-first-forward queue,1.62% residual. These are overlapping request durations, not node wall-time percentages.",
+  "conclusion": "GEMM is faster than public in this SM78 single-DP trace; activation improved too. Remaining measured regression is associated with full-wave readiness, event/stream submission, and return/reduce dependencies, then amplified in the service queue. Persistent kernel durations are not NVLink bandwidth measurements.",
+  "artifacts": [
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/public-plan.json",
+      "bytes": 4903,
+      "sha256": "694bbcc16b00d25190c52c1315274e8d1dd4de38b47fc89d5ca3ffeb9e1ffd91"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/public-results.json",
+      "bytes": 8226,
+      "sha256": "b6bcbd84be58c57c0141ab416ced0c3ee08d20a30f824674e4edf427a396fa09"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/public-captured.json",
+      "bytes": 491,
+      "sha256": "e6b5a8ab7db64b6cbeeac4d9d2e8070b2dab10c56b4f79a1ff73851d5121d7f7"
+    },
+    {
+      "path": ".runtime-cache/h20/agentx-chunk-32768-20261002-sm78-stage/public/nsys.1.sqlite",
+      "bytes": 28135424,
+      "sha256": "6d899237ecd75b984bd7003699f8b1195b5eaf1253bd83f0195f4c35210611d6"
+    },
+    {
+      "path": ".runtime-cache/h20/agentx-chunk-32768-20261002-sm78-stage/public/nsys.1.nsys-rep",
+      "bytes": 10882410,
+      "sha256": "f36a0a673534ca9d38568036df4d7e57da2bd4f7c6b4fbf66a6218c61f7ec5c0"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/public-server.log",
+      "bytes": 84732,
+      "sha256": "3a2ea92f4921e3b0de708393d65ca26f0ec5a1b524ebd66a99770d5979ce7951"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/requests.jsonl",
+      "bytes": 13403,
+      "sha256": "22c89edbfadab0cad8022d5a27016a4f6192fc9771c7b3a25e6bb512be426bb5"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/summary.json",
+      "bytes": 3155,
+      "sha256": "a6439467a606591a93a79796705f6f7d86f1bbd70d9a4e8fb936bc40cbc10f59"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/status.json",
+      "bytes": 61,
+      "sha256": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/server-info.json",
+      "bytes": 196323,
+      "sha256": "d5d5c180dbbbb3ac3efddcaefd170753f265db662fef311438bc2e5a686ffdf3"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/warmup.json",
+      "bytes": 2298,
+      "sha256": "573867d1bcd1bbf53d457ec14f56e8095eea0deb888a2b8ab574a8d06f9e78dc"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/metrics-before.txt",
+      "bytes": 323401,
+      "sha256": "b745c8f5b16f568eaf2b372624ff278492a251ad278748b35a36523067975efe"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/metrics-after.txt",
+      "bytes": 330341,
+      "sha256": "9091960b6e2084b512568a9a3206d8cbe88ce129b1c3858aeea61b1a2d9c9e22"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-public/manifest.json",
+      "bytes": 26801,
+      "sha256": "7034d8509c01e2567aa233f5ba80ba37a7f895b9b140f3ad610d1fa2a5cf449b"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/asyncep-plan.json",
+      "bytes": 5038,
+      "sha256": "8d1528f4f9427c43ae4897046759c6536981e03e854261d036c34db2ed260070"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/asyncep-results.json",
+      "bytes": 8349,
+      "sha256": "e842e18535375366bcc30daca729a0260b73d9ccc1b63f3e74c4b25b0360b15d"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/asyncep-captured.json",
+      "bytes": 491,
+      "sha256": "0000189609391b13fd7d8315c74946344163ceaa5dee317c0393cf7300fafc06"
+    },
+    {
+      "path": ".runtime-cache/h20/agentx-chunk-32768-20261002-sm78-stage/asyncep/nsys.1.sqlite",
+      "bytes": 152973312,
+      "sha256": "69dd3bebda8c43b5fe03c08e8cfc2cf87504f50206618d820288f16d0d62bceb"
+    },
+    {
+      "path": ".runtime-cache/h20/agentx-chunk-32768-20261002-sm78-stage/asyncep/nsys.1.nsys-rep",
+      "bytes": 62394672,
+      "sha256": "ffae2ea582f14784435067486c1086bd064b6f3ec8045f61856e1c61fdbad67c"
+    },
+    {
+      "path": ".runtime-cache/agentx-chunk-32768-20261002-sm78-stage/asyncep-server.log",
+      "bytes": 81722,
+      "sha256": "7c24251c5902b74648aacb49339b38230472a4509390d081fd1cc7db7efab1d8"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/requests.jsonl",
+      "bytes": 13389,
+      "sha256": "e36786ae6cea5aa4156db922e44af361f10e34d6d290a038dcba4a771ace0c2a"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/summary.json",
+      "bytes": 3154,
+      "sha256": "5bd6739c144caa299fd5a56578699057c2d58dabe5d81a356ecd46588cbc4bfd"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/status.json",
+      "bytes": 61,
+      "sha256": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/server-info.json",
+      "bytes": 197670,
+      "sha256": "86846db8ed4ad38f9eddb0dcfe127e2ffada50a430ec1c05cc47b4f8a204af58"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/warmup.json",
+      "bytes": 2298,
+      "sha256": "c0026a4d522fc6fd19d4cc916344605b9a3115a5699d3fbb4e08b1979246419d"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/metrics-before.txt",
+      "bytes": 323411,
+      "sha256": "3f0d1606743fed9540dff6a4339288cf9141e4fcc7c5fd813350bf9b99dd4071"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/metrics-after.txt",
+      "bytes": 330320,
+      "sha256": "aefe69f1a96dc82338c6717b86f442404db5f2848ea33bd2fc7d581252aee893"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/r0-asyncep/manifest.json",
+      "bytes": 27533,
+      "sha256": "98b217062035d6a889d57d558f74efc3fa312dc9aaa3d30046ef538830cc847b"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/results.json",
+      "bytes": 6787,
+      "sha256": "4b345a0a644398d38b5f868cc0438ef5caa9bdb384197363b214c28cc5731c40"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/plan.json",
+      "bytes": 8609,
+      "sha256": "102ddbe8e7a16cc03a08e85fe44db56417ed033b0b0501373863e52a3244c2e6"
+    },
+    {
+      "path": ".runtime-cache/prefill-rps-sm78-20261002-run1/subset-manifest.json",
+      "bytes": 13482,
+      "sha256": "95ebcde4cd28bacd05ec038b07fd33c6775f51f2ffe273b7244fe398303d6eee"
+    }
+  ],
+  "reproduce": "tools/analyze_cuda_trace.py TRACE OUTPUT [--expert-pipeline]; tools/analyze_ffn_gaps.py TRACE OUTPUT; tools/analyze_prefill_rate.py .runtime-cache/prefill-rps-sm78-20261002-run1 OUTPUT",
+  "host_poll_yield_ablation": {
+    "profile": "off",
+    "yield_after": 32,
+    "other_flags": {
+      "SGLANG_DEEPEP_STREAMING_HOPPER_ACTIVE_ACTIVATION": 1,
+      "SGLANG_DEEPEP_STREAMING_HOPPER_SCRATCH_REUSE": 1,
+      "SGLANG_DEEPEP_STREAMING_EXPECTED_M_PER_EXPERT": "off",
+      "SGLANG_DEEPEP_STREAMING_DEEPGEMM_NUM_SMS": 78,
+      "SGLANG_DEEPEP_STREAMING_HOST_POLL_YIELD_AFTER": 32
+    },
+    "elapsed_s": [
+      19.263817235827446,
+      19.311001762747765,
+      19.210593216121197
+    ],
+    "median_s": 19.263817235827446,
+    "reference_yield_after": 1,
+    "reference_median_s": 19.229197524487972,
+    "latency_change_percent": 0.18003721317743082,
+    "short_output_sha256_matches": true,
+    "qualification": "Exploratory separate restarts, no statistically established gain. Changing yield frequency alone does not resolve the regression."
+  },
+  "next_verification": [
+    "Hopper fullwave-only GPU event readiness dependencies instead of host polling, with generation/ACK/drain correctness checks",
+    "Reduce event creation/record/wait and per-lane return submissions using fixed event reuse or aggregate completion; preserve protocol ACKs for empty lanes",
+    "Repeat frozen multiDP comparison with profiler off; do not use rank-local trace duration sums as request wall time"
+  ],
+  "analysis_tool_sha256": "0b2784e08c1819f3e2d33e6258a952c83251be26280d72f46ac31423e10b26e0",
+  "readiness_boundary_correction": "See readiness-explanation.json: upstream work is included by the early first-kernel origin. Use source input quantization end for the current-layer comparison; additional preW13 elapsed after that anchor is40.44ms/rank/forward (~0.94ms/layer), rather than attributing225.20ms entirely to dispatch."
+}

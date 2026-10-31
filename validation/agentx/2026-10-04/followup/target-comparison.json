@@ -1,0 +1,200 @@
+{
+  "scope": "Matched three prefill chunks, all eight destination GPUs and43 expert layers;1032 layer-rank pairs per arm. Kernel payload only; all native protocol residency and host/event gaps excluded. Capture timings are diagnostic, not standalone A/B evidence.",
+  "target_dp": 3,
+  "source_pair": [
+    2,
+    3
+  ],
+  "matched": {
+    "public": {
+      "layer_rank_pairs": 1032,
+      "forwards": [
+        65,
+        66,
+        67
+      ],
+      "source_vectors": [
+        [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4096,
+          4096,
+          1922,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "cost_ms": {
+        "input_layout": 0.04154535465116279,
+        "output_layout": 0.04394431976744186,
+        "route_metadata": 0.001643732558139535,
+        "w13": 1.393342516472868,
+        "w2": 0.7118773682170543,
+        "input_quant": 0.013566853682170543,
+        "activation_quant": 0.3333624021317829
+      },
+      "gemm_union_ms": 2.1052198846899226,
+      "payload_union_ms": 2.5392804699612403
+    },
+    "asyncep": {
+      "layer_rank_pairs": 1032,
+      "forwards": [
+        67,
+        68,
+        69
+      ],
+      "source_vectors": [
+        [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4096,
+          4096,
+          1922,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "cost_ms": {
+        "input_layout": 0.09537857945736435,
+        "output_layout": 0.15996586240310076,
+        "route_metadata": 0.0018614331395348837,
+        "w13": 1.760014359496124,
+        "w2": 0.9868069496124031,
+        "input_quant": 0.014664492248062015,
+        "activation_quant": 0.15471497868217055
+      },
+      "gemm_union_ms": 2.472704148255814,
+      "payload_union_ms": 2.6964964079457365,
+      "groups": [
+        {
+          "sources": [
+            0,
+            1
+          ],
+          "mean_gemm_sum_ms": 1.0996265746124032,
+          "token_vectors": [
+            [
+              0,
+              4096
+            ]
+          ]
+        },
+        {
+          "sources": [
+            2,
+            3
+          ],
+          "mean_gemm_sum_ms": 1.6071078682170543,
+          "token_vectors": [
+            [
+              4096,
+              1922
+            ],
+            [
+              4096,
+              4096
+            ]
+          ]
+        },
+        {
+          "sources": [
+            4,
+            5
+          ],
+          "mean_gemm_sum_ms": 0.01997595833333333,
+          "token_vectors": [
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "sources": [
+            6,
+            7
+          ],
+          "mean_gemm_sum_ms": 0.020110907945736434,
+          "token_vectors": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "last_decode_unmatched": {
+    "public": [
+      0,
+      4096,
+      4096,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "asyncep": [
+      0,
+      4096,
+      4096,
+      1,
+      4096,
+      0,
+      0,
+      0
+    ]
+  },
+  "warmup_latency_s": {
+    "public": 3.1099795028567314,
+    "asyncep": 3.065874367952347
+  },
+  "capture_latency_s": {
+    "public": 2.6653912365436554,
+    "asyncep": 3.1238801777362823
+  }
+}

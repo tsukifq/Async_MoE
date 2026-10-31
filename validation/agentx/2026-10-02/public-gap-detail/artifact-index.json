@@ -1,0 +1,19 @@
+{
+  "analyze_comparison.py": "dc61a7813d9ca187dd5dbfc53f31042aeb44944c2be92e3f5e673d7ee9359f26",
+  "asyncep-aligned.json": "4c6cc4b67a4c9084686783a95e263bbd2e3fb24fe967b87969d9ada211547f11",
+  "kernel-launch-shapes.json": "e6a55c27457ce4e6a0c7b2224626910b481880144c1e6693cc3204c49ad083b0",
+  "paired-requests.csv": "3b4380d44382eff96abafe0b125c0c916be4adccfa1612ba926bb71fa4656191",
+  "public-aligned.json": "82b179118212c6af60aadc5e588cf70e25d37e147f5e57fc3cd30a49560acbeb",
+  "public-off-run/cold-prefill.json": "a4926778bdfe45f1cbbd572891eae98df733170238ea8e516d939e639bc324bb",
+  "public-off-run/manifest.json": "c5f83e4649510471338970e1d6d1011ef7a68b2d51118d5e60ac99eb114f2a22",
+  "public-off-run/samples.jsonl": "88515886daca2b0c5eb90057b0ad8daaca71931eedc8c512294bb96de208624b",
+  "public-off-run/source/DeepEP.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "public-off-run/source/DeepGEMM.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "public-off-run/source/root.patch": "dea55d6508f73f0514bdb8723ff69b64b5bf49ede12f7b760ade9e383a12af9b",
+  "public-off-run/source/sglang.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "public-off-run/source/sources.json": "1905670f187fe8555b3d6d9cda737eeded657d4be0a91395d79819764e2d941d",
+  "public-off-run/status.json": "70d280d031b88c16822d8b7e1769f9c43f1f09f428c249c42d9e34c4c0ed0392",
+  "public-off-run/summary.json": "437d45086ea0d55e354887f26feb98ded579f55a038f902b5e213814cd4a0fc0",
+  "public-short-output.json": "a380c678979f8ec2dd2b7dc364baaf05bc10eb93a68d441bc3508c8d02aa3446",
+  "report.json": "18d5d17cdb3416b82aa450da10cb96835a68e478b1f2ab1ca7759807bf51a5f4"
+}

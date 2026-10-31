@@ -1,0 +1,59 @@
+[
+  {
+    "label": "async78",
+    "output": "/home/o_qinjin/Async_MoE/.runtime-cache/prefill-rps-gemm-async78-20261002-a",
+    "command": [
+      "/home/o_qinjin/.venvs/llm-base/bin/python",
+      "tools/run_prefill_rate_compare.py",
+      "--subset",
+      ".runtime-cache/prefill-rps-20261002/subset",
+      "--output",
+      "/home/o_qinjin/Async_MoE/.runtime-cache/prefill-rps-gemm-async78-20261002-a",
+      "--rates",
+      ".5",
+      "--arms",
+      "asyncep",
+      "--asyncep-revision",
+      "de8a23c175f20922fb509226bc645e28fff6b73a",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--combine-reduce-blocks",
+      "16",
+      "--deepep-overlay",
+      ".runtime-cache/h20/copy-submit-gated-v2-20261002/runtime",
+      "--run",
+      "--async-gemm"
+    ]
+  },
+  {
+    "label": "baseline78",
+    "output": "/home/o_qinjin/Async_MoE/.runtime-cache/prefill-rps-gemm-baseline78-20261002-a",
+    "command": [
+      "/home/o_qinjin/.venvs/llm-base/bin/python",
+      "tools/run_prefill_rate_compare.py",
+      "--subset",
+      ".runtime-cache/prefill-rps-20261002/subset",
+      "--output",
+      "/home/o_qinjin/Async_MoE/.runtime-cache/prefill-rps-gemm-baseline78-20261002-a",
+      "--rates",
+      ".5",
+      "--arms",
+      "asyncep",
+      "--asyncep-revision",
+      "de8a23c175f20922fb509226bc645e28fff6b73a",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--combine-reduce-blocks",
+      "16",
+      "--deepep-overlay",
+      ".runtime-cache/h20/copy-submit-gated-v2-20261002/runtime",
+      "--run"
+    ]
+  }
+]

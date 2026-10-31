@@ -1,0 +1,8 @@
+{
+  "gpu": "NVIDIA H20",
+  "cuda_runtime": "13.0",
+  "test": "ready int64 CUDA tensor, same stream and address",
+  "cuStreamWaitValue64": 801,
+  "cuStreamWaitValue64_v2": 0,
+  "legacy_error": "CUDA_ERROR_NOT_SUPPORTED"
+}

@@ -1,0 +1,32 @@
+{
+  "scheduled": 8,
+  "statuses": {
+    "COMPLETED": 8
+  },
+  "completed_fraction": 1.0,
+  "window_s": 8e-06,
+  "cohort_makespan_s": 24.429564371705055,
+  "runner_exit_s": 24.62275929003954,
+  "completed_within_window": 0,
+  "window_completed_rps": 0.0,
+  "cohort_completed_rps": 0.32747206942690327,
+  "cohort_input_tokens_s": 19196.208039761677,
+  "makespan_request": {
+    "sequence": 7,
+    "request_id": "748b75ff61b2e460c3a0da7db15be271afa0::fa:010:581",
+    "input_tokens": 129325,
+    "actual_send_s": 0.005012184381484985,
+    "latency_s": 24.424351818859577
+  },
+  "latency_geomean_s": 5.689956597801527,
+  "latency_p50_s": 10.83536533638835,
+  "latency_p95_s": 23.942256242409346,
+  "schedule_to_end_p95_s": 23.947118176163052,
+  "sender_lag_p95_s": 0.004625667647337913,
+  "sender_lag_max_s": 0.005005184381484985,
+  "visible_ttft_samples": 7,
+  "visible_ttft_p50_s": 1.6508485898375511,
+  "p99_qualified": false,
+  "capacity_qualified": false,
+  "qualification": "Exploratory fixed cohort, no SLO, fewer than five independent pairs"
+}

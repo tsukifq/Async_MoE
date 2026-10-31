@@ -1,0 +1,27 @@
+{
+  "runner": "cold",
+  "pair_id": "public-fusion-cold-32768",
+  "common_args": [
+    "--arm",
+    "public",
+    "--global-chunk",
+    "32768",
+    "--repetitions",
+    "3",
+    "--profile",
+    "off"
+  ],
+  "baseline": {
+    "label": "public",
+    "args": []
+  },
+  "candidate": {
+    "label": "public-fusion",
+    "args": [
+      "--shared-experts-fusion"
+    ]
+  },
+  "allow_differences": [
+    "treatment.server_overrides.shared_experts_fusion"
+  ]
+}

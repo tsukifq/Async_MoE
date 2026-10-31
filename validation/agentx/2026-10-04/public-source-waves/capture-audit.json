@@ -1,0 +1,79 @@
+{
+  "public": {
+    "samples": {
+      "warmup": {
+        "requests": 8,
+        "prompt_tokens": [
+          128455,
+          125435,
+          119101,
+          109470,
+          102779,
+          97334,
+          83533,
+          81992
+        ],
+        "all_complete": true
+      },
+      "captured": {
+        "requests": 8,
+        "prompt_tokens": [
+          128455,
+          125435,
+          119101,
+          109470,
+          102779,
+          97334,
+          83533,
+          81992
+        ],
+        "all_complete": true
+      }
+    },
+    "environment_difference_from_unprofiled": {
+      "SGLANG_DEEPEP_STREAMING_HOPPER_ACTIVE_ACTIVATION": [
+        "0",
+        null
+      ],
+      "SGLANG_DEEPEP_STREAMING_HOPPER_SCRATCH_REUSE": [
+        "0",
+        null
+      ]
+    },
+    "explanation": "Only public-inapplicable AsyncEP flags omitted instead of explicitly zero; all effective workload/tuning settings match."
+  },
+  "asyncep": {
+    "samples": {
+      "warmup": {
+        "requests": 8,
+        "prompt_tokens": [
+          128455,
+          125435,
+          119101,
+          109470,
+          102779,
+          97334,
+          83533,
+          81992
+        ],
+        "all_complete": true
+      },
+      "captured": {
+        "requests": 8,
+        "prompt_tokens": [
+          128455,
+          125435,
+          119101,
+          109470,
+          102779,
+          97334,
+          83533,
+          81992
+        ],
+        "all_complete": true
+      }
+    },
+    "environment_difference_from_unprofiled": {},
+    "explanation": "Only public-inapplicable AsyncEP flags omitted instead of explicitly zero; all effective workload/tuning settings match."
+  }
+}

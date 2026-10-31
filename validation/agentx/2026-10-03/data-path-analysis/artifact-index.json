@@ -1,0 +1,20 @@
+{
+  "scope": "Repository-relative analysis artifacts and frozen audit note at commit 7a97d33; raw inputs remain registered in report.json.",
+  "files": [
+    {
+      "path": "validation/agentx/2026-10-03/data-path-analysis/analyze.py",
+      "bytes": 11024,
+      "sha256": "6ec89420cf33bdc1f33fc33d3f4098373c3241c588da56eab7f231d5c808ecb8"
+    },
+    {
+      "path": "validation/agentx/2026-10-03/data-path-analysis/report.json",
+      "bytes": 29391,
+      "sha256": "395bce604c092a22a87b5619b4e1820f20e9edecaa291790cbe1948d91279611"
+    },
+    {
+      "path": "validation/agentx/2026-10-03/data-path-analysis/audit-note-at-7a97d33.txt",
+      "bytes": 58578,
+      "sha256": "69dbd7c6ed939c86e429ae1348f483c6fcbbcd3ad29b60f72739d5634d4174f2"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+# Python and test outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local environments and credentials
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Build products, caches, service outputs, and local assets
+.runtime-cache/
+build/
+dist/
+*.egg-info/
+*.so
+*.o
+*.cubin
+*.ptx
+logs/
+traces/
+datasets/
+models/
+*.pid
+*.log
+*.nsys-rep
+*.sqlite
+
+# Historical research material stays outside the engineering workspace
+results/
+experiments/
+legacy/
+profile/
+repro/
+
+# Editor metadata
+.DS_Store
+*.swp
+*~

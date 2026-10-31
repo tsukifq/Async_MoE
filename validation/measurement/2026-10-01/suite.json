@@ -1,0 +1,23 @@
+{
+  "schema": "async-moe-layer-suite-v1",
+  "target_gpu": "H20",
+  "scope": "measurement qualification only; EP4 isolated FP8 layer",
+  "cases": [
+    {
+      "id": "ep4-measurement-control",
+      "world_size": 4,
+      "tokens": 2,
+      "max_tokens": 16,
+      "hidden": 2048,
+      "intermediate": 512,
+      "topk": 8,
+      "iterations": 26,
+      "warmup_iterations": 6,
+      "routing_mode": "spread",
+      "weight_format": "fp8",
+      "random_weights": true,
+      "check_reference": true,
+      "swiglu_limit": 7.0
+    }
+  ]
+}

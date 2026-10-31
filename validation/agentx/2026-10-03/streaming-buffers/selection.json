@@ -1,0 +1,5 @@
+{
+  "candidate": "async-pool1",
+  "reason": "Pool1 and pool2 medians differ by only 0.066%; choose pool1 for about 7.5 GiB/rank lower post-warmup memory. No claim of a significant speed difference.",
+  "single_request_selection_only": true
+}

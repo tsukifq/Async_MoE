@@ -1,0 +1,93 @@
+[
+  {
+    "name": "slots2-spread-sourceNone",
+    "command": [
+      "docker",
+      "exec",
+      "-e",
+      "PYTHONPATH=/workspace/third_party/sglang/python:/cache/streaming-buffer-pool-20261003/runtime/deps:/runtime/deps:/cache/agentx-deps",
+      "-e",
+      "LOGNAME=o_qinjin",
+      "asyncep-agentx-build-20261001",
+      "timeout",
+      "300",
+      "/cache/venv/bin/python",
+      "/workspace/benchmarks/async_deepep/streaming_buffer_reuse_smoke.py",
+      "--output",
+      "/cache/streaming-buffers-20261003/queued-checks/slots2-spread-sourceNone.json",
+      "--slots",
+      "2",
+      "--routing",
+      "spread"
+    ]
+  },
+  {
+    "name": "slots1-spread-source0",
+    "command": [
+      "docker",
+      "exec",
+      "-e",
+      "PYTHONPATH=/workspace/third_party/sglang/python:/cache/streaming-buffer-pool-20261003/runtime/deps:/runtime/deps:/cache/agentx-deps",
+      "-e",
+      "LOGNAME=o_qinjin",
+      "asyncep-agentx-build-20261001",
+      "timeout",
+      "300",
+      "/cache/venv/bin/python",
+      "/workspace/benchmarks/async_deepep/streaming_buffer_reuse_smoke.py",
+      "--output",
+      "/cache/streaming-buffers-20261003/queued-checks/slots1-spread-source0.json",
+      "--slots",
+      "1",
+      "--routing",
+      "spread",
+      "--active-source",
+      "0"
+    ]
+  },
+  {
+    "name": "slots2-single-destination-sourceNone",
+    "command": [
+      "docker",
+      "exec",
+      "-e",
+      "PYTHONPATH=/workspace/third_party/sglang/python:/cache/streaming-buffer-pool-20261003/runtime/deps:/runtime/deps:/cache/agentx-deps",
+      "-e",
+      "LOGNAME=o_qinjin",
+      "asyncep-agentx-build-20261001",
+      "timeout",
+      "300",
+      "/cache/venv/bin/python",
+      "/workspace/benchmarks/async_deepep/streaming_buffer_reuse_smoke.py",
+      "--output",
+      "/cache/streaming-buffers-20261003/queued-checks/slots2-single-destination-sourceNone.json",
+      "--slots",
+      "2",
+      "--routing",
+      "single-destination"
+    ]
+  },
+  {
+    "name": "slots1-spread-sourceNone",
+    "command": [
+      "docker",
+      "exec",
+      "-e",
+      "PYTHONPATH=/workspace/third_party/sglang/python:/cache/streaming-buffer-pool-20261003/runtime/deps:/runtime/deps:/cache/agentx-deps",
+      "-e",
+      "LOGNAME=o_qinjin",
+      "asyncep-agentx-build-20261001",
+      "timeout",
+      "300",
+      "/cache/venv/bin/python",
+      "/workspace/benchmarks/async_deepep/streaming_buffer_reuse_smoke.py",
+      "--output",
+      "/cache/streaming-buffers-20261003/queued-checks/slots1-spread-sourceNone.json",
+      "--slots",
+      "1",
+      "--routing",
+      "spread"
+    ],
+    "stdout_capture": "Direct tool output; no separate log file"
+  }
+]

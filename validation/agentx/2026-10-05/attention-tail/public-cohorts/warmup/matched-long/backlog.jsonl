@@ -1,0 +1,58 @@
+{"time_s": 0.0005159825086593628, "statuses": {"IN_FLIGHT": 1, "SCHEDULED": 7}}
+{"time_s": 0.0010106787085533142, "statuses": {"IN_FLIGHT": 2, "SCHEDULED": 6}}
+{"time_s": 0.0026018768548965454, "statuses": {"IN_FLIGHT": 3, "SCHEDULED": 5}}
+{"time_s": 0.00310371071100235, "statuses": {"IN_FLIGHT": 4, "SCHEDULED": 4}}
+{"time_s": 0.0035733208060264587, "statuses": {"IN_FLIGHT": 5, "SCHEDULED": 3}}
+{"time_s": 0.004711657762527466, "statuses": {"IN_FLIGHT": 6, "SCHEDULED": 2}}
+{"time_s": 0.0058073922991752625, "statuses": {"IN_FLIGHT": 7, "SCHEDULED": 1}}
+{"time_s": 0.006498672068119049, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 0.2066059559583664, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 0.40675852447748184, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 0.6069019809365273, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 0.8070550784468651, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 1.0072153955698013, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 1.2073640525341034, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 1.4075074419379234, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 1.6076870039105415, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 1.8078319057822227, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 2.0079678669571877, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 2.208095334470272, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 2.408224567770958, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 2.6083672419190407, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 2.8085086196660995, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 3.0086673945188522, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 3.20880825817585, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 3.4089533388614655, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 3.609085015952587, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 3.809206962585449, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 4.009356066584587, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 4.209489792585373, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 4.409625716507435, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 4.609778992831707, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 4.809962525963783, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 5.010112248361111, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 5.210256472229958, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 5.410393387079239, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 5.610534407198429, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 5.810664735734463, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 6.010807812213898, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 6.210956320166588, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 6.411112204194069, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 6.611245051026344, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 6.811362832784653, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 7.011496268212795, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 7.211633488535881, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 7.411776691675186, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 7.611945658922195, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 7.812089920043945, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 8.012251414358616, "statuses": {"IN_FLIGHT": 8}}
+{"time_s": 8.212393581867218, "statuses": {"IN_FLIGHT": 7, "COMPLETED": 1}}
+{"time_s": 8.412541225552559, "statuses": {"IN_FLIGHT": 7, "COMPLETED": 1}}
+{"time_s": 8.612699873745441, "statuses": {"IN_FLIGHT": 7, "COMPLETED": 1}}
+{"time_s": 8.812846228480339, "statuses": {"COMPLETED": 3, "IN_FLIGHT": 5}}
+{"time_s": 9.012971945106983, "statuses": {"COMPLETED": 3, "IN_FLIGHT": 5}}
+{"time_s": 9.213120803236961, "statuses": {"COMPLETED": 3, "IN_FLIGHT": 5}}
+{"time_s": 9.413261137902737, "statuses": {"COMPLETED": 6, "IN_FLIGHT": 2}}
+{"time_s": 9.613424718379974, "statuses": {"COMPLETED": 6, "IN_FLIGHT": 2}}
+{"time_s": 9.813571460545063, "statuses": {"COMPLETED": 7, "IN_FLIGHT": 1}}
+{"time_s": 10.013721756637096, "statuses": {"COMPLETED": 8}}

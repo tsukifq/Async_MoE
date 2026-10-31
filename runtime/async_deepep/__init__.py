@@ -1,0 +1,86 @@
+"""Reference protocol and integration assets for Streaming Async DeepEP."""
+
+from .protocol import (
+    EpochId,
+    LaneControl,
+    LaneId,
+    LaneState,
+    ProtocolError,
+    SourceWork,
+    simulate_bulk,
+    simulate_streaming,
+)
+from .lane_gemm import (
+    LaneGemmResult,
+    LaneLocalDispatch,
+    launch_bf16_lane_grouped_gemm,
+)
+from .streaming_layer import StreamingLayerResult, launch_bf16_streaming_layer
+from .layer import (
+    AsyncLayerEpoch,
+    InterLayerAttentionTimeline,
+    LayerLaneTimeline,
+    LayerLaneWork,
+    RouteControl,
+    RouteId,
+    RouteState,
+    simulate_async_layer,
+    simulate_bulk_layer,
+    simulate_next_attention,
+    source_completion_us,
+)
+from .generation import (
+    CrossGenerationPackPolicy,
+    GenerationLanePackTimeline,
+    GenerationLanePackWork,
+    IngressAckPolicy,
+    IngressGenerationCredits,
+    IngressReuseTimeline,
+    ingress_reuse_timeline,
+    simulate_cross_generation_pack,
+)
+from .wavefront import (
+    MultiRequestPackPolicy,
+    RequestLanePackTimeline,
+    RequestLanePackWork,
+    simulate_request_wavefront_pack,
+)
+
+__all__ = [
+    "EpochId",
+    "AsyncLayerEpoch",
+    "InterLayerAttentionTimeline",
+    "LayerLaneTimeline",
+    "LayerLaneWork",
+    "LaneControl",
+    "LaneGemmResult",
+    "LaneId",
+    "LaneLocalDispatch",
+    "LaneState",
+    "ProtocolError",
+    "RouteControl",
+    "RouteId",
+    "RouteState",
+    "SourceWork",
+    "StreamingLayerResult",
+    "simulate_bulk",
+    "simulate_streaming",
+    "simulate_async_layer",
+    "IngressAckPolicy",
+    "CrossGenerationPackPolicy",
+    "GenerationLanePackWork",
+    "GenerationLanePackTimeline",
+    "IngressGenerationCredits",
+    "IngressReuseTimeline",
+    "ingress_reuse_timeline",
+    "simulate_cross_generation_pack",
+    "MultiRequestPackPolicy",
+    "RequestLanePackTimeline",
+    "RequestLanePackWork",
+    "simulate_request_wavefront_pack",
+    "simulate_bulk_layer",
+    "simulate_next_attention",
+    "source_completion_us",
+    "launch_bf16_lane_grouped_gemm",
+    "launch_bf16_streaming_layer",
+]

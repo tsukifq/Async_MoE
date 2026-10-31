@@ -1,0 +1,986 @@
+{
+  "status": "PASS",
+  "slots": 1,
+  "routing": "spread",
+  "active_source": 0,
+  "capacity_sequence": [
+    128,
+    128,
+    128,
+    128,
+    64,
+    64,
+    64,
+    64
+  ],
+  "ranks": [
+    {
+      "rank": 0,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140688102522880,
+          "sf": 140686653390848,
+          "weights": 140688100461568,
+          "metadata": 140688100613120,
+          "psum": 140688100645896
+        },
+        {
+          "x": 140688102522880,
+          "sf": 140686653390848,
+          "weights": 140688100461568,
+          "metadata": 140688100613120,
+          "psum": 140688100645896
+        },
+        {
+          "x": 140688102522880,
+          "sf": 140686653390848,
+          "weights": 140688100461568,
+          "metadata": 140688100613120,
+          "psum": 140688100645896
+        },
+        {
+          "x": 140688102522880,
+          "sf": 140686653390848,
+          "weights": 140688100461568,
+          "metadata": 140688100613120,
+          "psum": 140688100645896
+        },
+        {
+          "x": 140684036145152,
+          "sf": 140686658240512,
+          "weights": 140688100683264,
+          "metadata": 140688100445184,
+          "psum": 140688100822536
+        },
+        {
+          "x": 140684036145152,
+          "sf": 140686658240512,
+          "weights": 140688100683264,
+          "metadata": 140688100445184,
+          "psum": 140688100822536
+        },
+        {
+          "x": 140684036145152,
+          "sf": 140686658240512,
+          "weights": 140688100683264,
+          "metadata": 140688100445184,
+          "psum": 140688100822536
+        },
+        {
+          "x": 140684036145152,
+          "sf": 140686658240512,
+          "weights": 140688100683264,
+          "metadata": 140688100445184,
+          "psum": 140688100822536
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023171713575720787,
+          "cosine": 0.9997315406799316,
+          "max_abs_error": 0.1571866273880005,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.02312973327934742,
+          "cosine": 0.9997325539588928,
+          "max_abs_error": 0.2070140242576599,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023070119321346283,
+          "cosine": 0.9997339844703674,
+          "max_abs_error": 0.28707078099250793,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.02306119166314602,
+          "cosine": 0.9997340440750122,
+          "max_abs_error": 0.3488340377807617,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023217447102069855,
+          "cosine": 0.9997304677963257,
+          "max_abs_error": 0.45527195930480957,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023301057517528534,
+          "cosine": 0.9997285604476929,
+          "max_abs_error": 0.5425167083740234,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023458139970898628,
+          "cosine": 0.9997248649597168,
+          "max_abs_error": 0.8450088500976562,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.023440394550561905,
+          "cosine": 0.9997251629829407,
+          "max_abs_error": 0.8672819137573242,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 1,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140225319796736,
+          "sf": 140223803555840,
+          "weights": 140225317733888,
+          "metadata": 140225317885440,
+          "psum": 140225317918216
+        },
+        {
+          "x": 140225319796736,
+          "sf": 140223803555840,
+          "weights": 140225317733888,
+          "metadata": 140225317885440,
+          "psum": 140225317918216
+        },
+        {
+          "x": 140225319796736,
+          "sf": 140223803555840,
+          "weights": 140225317733888,
+          "metadata": 140225317885440,
+          "psum": 140225317918216
+        },
+        {
+          "x": 140225319796736,
+          "sf": 140223803555840,
+          "weights": 140225317733888,
+          "metadata": 140225317885440,
+          "psum": 140225317918216
+        },
+        {
+          "x": 140221253419008,
+          "sf": 140223808405504,
+          "weights": 140225317954048,
+          "metadata": 140225317717504,
+          "psum": 140225318093320
+        },
+        {
+          "x": 140221253419008,
+          "sf": 140223808405504,
+          "weights": 140225317954048,
+          "metadata": 140225317717504,
+          "psum": 140225318093320
+        },
+        {
+          "x": 140221253419008,
+          "sf": 140223808405504,
+          "weights": 140225317954048,
+          "metadata": 140225317717504,
+          "psum": 140225318093320
+        },
+        {
+          "x": 140221253419008,
+          "sf": 140223808405504,
+          "weights": 140225317954048,
+          "metadata": 140225317717504,
+          "psum": 140225318093320
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 2,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140273604624384,
+          "sf": 140272054829056,
+          "weights": 140273602561536,
+          "metadata": 140273602713088,
+          "psum": 140273602745864
+        },
+        {
+          "x": 140273604624384,
+          "sf": 140272054829056,
+          "weights": 140273602561536,
+          "metadata": 140273602713088,
+          "psum": 140273602745864
+        },
+        {
+          "x": 140273604624384,
+          "sf": 140272054829056,
+          "weights": 140273602561536,
+          "metadata": 140273602713088,
+          "psum": 140273602745864
+        },
+        {
+          "x": 140273604624384,
+          "sf": 140272054829056,
+          "weights": 140273602561536,
+          "metadata": 140273602713088,
+          "psum": 140273602745864
+        },
+        {
+          "x": 140269571801088,
+          "sf": 140272059678720,
+          "weights": 140273602781696,
+          "metadata": 140273602545152,
+          "psum": 140273602920968
+        },
+        {
+          "x": 140269571801088,
+          "sf": 140272059678720,
+          "weights": 140273602781696,
+          "metadata": 140273602545152,
+          "psum": 140273602920968
+        },
+        {
+          "x": 140269571801088,
+          "sf": 140272059678720,
+          "weights": 140273602781696,
+          "metadata": 140273602545152,
+          "psum": 140273602920968
+        },
+        {
+          "x": 140269571801088,
+          "sf": 140272059678720,
+          "weights": 140273602781696,
+          "metadata": 140273602545152,
+          "psum": 140273602920968
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 3,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140627100565504,
+          "sf": 140625584324608,
+          "weights": 140627098502656,
+          "metadata": 140627098654208,
+          "psum": 140627098686984
+        },
+        {
+          "x": 140627100565504,
+          "sf": 140625584324608,
+          "weights": 140627098502656,
+          "metadata": 140627098654208,
+          "psum": 140627098686984
+        },
+        {
+          "x": 140627100565504,
+          "sf": 140625584324608,
+          "weights": 140627098502656,
+          "metadata": 140627098654208,
+          "psum": 140627098686984
+        },
+        {
+          "x": 140627100565504,
+          "sf": 140625584324608,
+          "weights": 140627098502656,
+          "metadata": 140627098654208,
+          "psum": 140627098686984
+        },
+        {
+          "x": 140625315889152,
+          "sf": 140625589174272,
+          "weights": 140627098722816,
+          "metadata": 140627098486272,
+          "psum": 140627098862088
+        },
+        {
+          "x": 140625315889152,
+          "sf": 140625589174272,
+          "weights": 140627098722816,
+          "metadata": 140627098486272,
+          "psum": 140627098862088
+        },
+        {
+          "x": 140625315889152,
+          "sf": 140625589174272,
+          "weights": 140627098722816,
+          "metadata": 140627098486272,
+          "psum": 140627098862088
+        },
+        {
+          "x": 140625315889152,
+          "sf": 140625589174272,
+          "weights": 140627098722816,
+          "metadata": 140627098486272,
+          "psum": 140627098862088
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 4,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140233205088256,
+          "sf": 140231655292928,
+          "weights": 140233203025408,
+          "metadata": 140233203176960,
+          "psum": 140233203209736
+        },
+        {
+          "x": 140233205088256,
+          "sf": 140231655292928,
+          "weights": 140233203025408,
+          "metadata": 140233203176960,
+          "psum": 140233203209736
+        },
+        {
+          "x": 140233205088256,
+          "sf": 140231655292928,
+          "weights": 140233203025408,
+          "metadata": 140233203176960,
+          "psum": 140233203209736
+        },
+        {
+          "x": 140233205088256,
+          "sf": 140231655292928,
+          "weights": 140233203025408,
+          "metadata": 140233203176960,
+          "psum": 140233203209736
+        },
+        {
+          "x": 140229105156096,
+          "sf": 140231660142592,
+          "weights": 140233203245568,
+          "metadata": 140233203009024,
+          "psum": 140233203384840
+        },
+        {
+          "x": 140229105156096,
+          "sf": 140231660142592,
+          "weights": 140233203245568,
+          "metadata": 140233203009024,
+          "psum": 140233203384840
+        },
+        {
+          "x": 140229105156096,
+          "sf": 140231660142592,
+          "weights": 140233203245568,
+          "metadata": 140233203009024,
+          "psum": 140233203384840
+        },
+        {
+          "x": 140229105156096,
+          "sf": 140231660142592,
+          "weights": 140233203245568,
+          "metadata": 140233203009024,
+          "psum": 140233203384840
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 5,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 139717909676032,
+          "sf": 139716460544000,
+          "weights": 139717907613184,
+          "metadata": 139717907764736,
+          "psum": 139717907797512
+        },
+        {
+          "x": 139717909676032,
+          "sf": 139716460544000,
+          "weights": 139717907613184,
+          "metadata": 139717907764736,
+          "psum": 139717907797512
+        },
+        {
+          "x": 139717909676032,
+          "sf": 139716460544000,
+          "weights": 139717907613184,
+          "metadata": 139717907764736,
+          "psum": 139717907797512
+        },
+        {
+          "x": 139717909676032,
+          "sf": 139716460544000,
+          "weights": 139717907613184,
+          "metadata": 139717907764736,
+          "psum": 139717907797512
+        },
+        {
+          "x": 139713910407168,
+          "sf": 139716465393664,
+          "weights": 139717907833344,
+          "metadata": 139717907596800,
+          "psum": 139717907972616
+        },
+        {
+          "x": 139713910407168,
+          "sf": 139716465393664,
+          "weights": 139717907833344,
+          "metadata": 139717907596800,
+          "psum": 139717907972616
+        },
+        {
+          "x": 139713910407168,
+          "sf": 139716465393664,
+          "weights": 139717907833344,
+          "metadata": 139717907596800,
+          "psum": 139717907972616
+        },
+        {
+          "x": 139713910407168,
+          "sf": 139716465393664,
+          "weights": 139717907833344,
+          "metadata": 139717907596800,
+          "psum": 139717907972616
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 6,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140236292096000,
+          "sf": 140234809409536,
+          "weights": 140236290033152,
+          "metadata": 140236290184704,
+          "psum": 140236290217480
+        },
+        {
+          "x": 140236292096000,
+          "sf": 140234809409536,
+          "weights": 140236290033152,
+          "metadata": 140236290184704,
+          "psum": 140236290217480
+        },
+        {
+          "x": 140236292096000,
+          "sf": 140234809409536,
+          "weights": 140236290033152,
+          "metadata": 140236290184704,
+          "psum": 140236290217480
+        },
+        {
+          "x": 140236292096000,
+          "sf": 140234809409536,
+          "weights": 140236290033152,
+          "metadata": 140236290184704,
+          "psum": 140236290217480
+        },
+        {
+          "x": 140234540974080,
+          "sf": 140234814259200,
+          "weights": 140236290253312,
+          "metadata": 140236290016768,
+          "psum": 140236290392584
+        },
+        {
+          "x": 140234540974080,
+          "sf": 140234814259200,
+          "weights": 140236290253312,
+          "metadata": 140236290016768,
+          "psum": 140236290392584
+        },
+        {
+          "x": 140234540974080,
+          "sf": 140234814259200,
+          "weights": 140236290253312,
+          "metadata": 140236290016768,
+          "psum": 140236290392584
+        },
+        {
+          "x": 140234540974080,
+          "sf": 140234814259200,
+          "weights": 140236290253312,
+          "metadata": 140236290016768,
+          "psum": 140236290392584
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 7,
+      "generations": 8,
+      "pointers": [
+        {
+          "x": 140368093904896,
+          "sf": 140366611218432,
+          "weights": 140368091842048,
+          "metadata": 140368091993600,
+          "psum": 140368092026376
+        },
+        {
+          "x": 140368093904896,
+          "sf": 140366611218432,
+          "weights": 140368091842048,
+          "metadata": 140368091993600,
+          "psum": 140368092026376
+        },
+        {
+          "x": 140368093904896,
+          "sf": 140366611218432,
+          "weights": 140368091842048,
+          "metadata": 140368091993600,
+          "psum": 140368092026376
+        },
+        {
+          "x": 140368093904896,
+          "sf": 140366611218432,
+          "weights": 140368091842048,
+          "metadata": 140368091993600,
+          "psum": 140368092026376
+        },
+        {
+          "x": 140364061081600,
+          "sf": 140366616068096,
+          "weights": 140368092062208,
+          "metadata": 140368091825664,
+          "psum": 140368092201480
+        },
+        {
+          "x": 140364061081600,
+          "sf": 140366616068096,
+          "weights": 140368092062208,
+          "metadata": 140368091825664,
+          "psum": 140368092201480
+        },
+        {
+          "x": 140364061081600,
+          "sf": 140366616068096,
+          "weights": 140368092062208,
+          "metadata": 140368091825664,
+          "psum": 140368092201480
+        },
+        {
+          "x": 140364061081600,
+          "sf": 140366616068096,
+          "weights": 140368092062208,
+          "metadata": 140368091825664,
+          "psum": 140368092201480
+        }
+      ],
+      "reference": [
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        },
+        {
+          "kind": "dense_fp32_from_fp8_input_and_weights",
+          "nrmse": 0.0,
+          "cosine": 1.0,
+          "max_abs_error": 0.0,
+          "pass": true
+        }
+      ],
+      "allocator_retries": 0
+    }
+  ]
+}

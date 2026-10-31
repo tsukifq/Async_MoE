@@ -1,0 +1,44 @@
+[
+  {
+    "reduce_blocks": 8,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r8/single-destination-t16-all-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023265136405825615,
+    "min_cosine": 0.999729335308075
+  },
+  {
+    "reduce_blocks": 8,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r8/spread-t128-source0-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023127993568778038,
+    "min_cosine": 0.9997325539588928
+  },
+  {
+    "reduce_blocks": 8,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r8/spread-t16-all-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023267433047294617,
+    "min_cosine": 0.9997293949127197
+  },
+  {
+    "reduce_blocks": 16,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r16/single-destination-t16-all-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023265136405825615,
+    "min_cosine": 0.999729335308075
+  },
+  {
+    "reduce_blocks": 16,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r16/spread-t128-source0-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023127993568778038,
+    "min_cosine": 0.9997325539588928
+  },
+  {
+    "reduce_blocks": 16,
+    "file": ".runtime-cache/h20/reduce-e2e-20261002/checks-r16/spread-t16-all-w8-wait0.json",
+    "generations": 4,
+    "max_nrmse": 0.023267433047294617,
+    "min_cosine": 0.9997293949127197
+  }
+]

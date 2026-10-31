@@ -1,0 +1,264 @@
+{
+  "parameters": {
+    "group_overhead_ms": 0.3,
+    "helper_gemm_multiplier": 1.0,
+    "fetch_bandwidth": 346045087.47535825,
+    "inbound_bandwidth": 381176885.9261735,
+    "overlap_bandwidth": 193040267.40376475,
+    "communication_multiplier": 1.8447749874956965,
+    "overlap_fetch": false,
+    "pessimistic_duplicates": false,
+    "direct_return": false,
+    "oracle": false,
+    "credit": 3,
+    "attention_rule": "kernels"
+  },
+  "input_files": [
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-model/inputs/gemm.json",
+      "sha256": "90aede39f0e1bba92b377e491be604e27393890010527f06d5d1a4a76460b861",
+      "bytes": 4308
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/async-hardening-a/attention-cost.json",
+      "sha256": "0bc84772215c94d98bd4494a9aff2d90c427f2f5953fd3ccf9b50b19cbbbbbaf",
+      "bytes": 19717
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/weight-fetch.json.gz",
+      "sha256": "bad69af80b91caf93bf69897f4a5ed15426da5562e0abe0a3a258f027c2bdf8b",
+      "bytes": 235179
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp0.json",
+      "sha256": "dfd1049bc17213185b55ec4304c13c12c3209dc741e32502412d15a42437224a",
+      "bytes": 215
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp1.json",
+      "sha256": "c466d08b6946203fe8a335c62edea9e8447d136368670249c8084da491199e0e",
+      "bytes": 119
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp2.json",
+      "sha256": "2e119894ceee9c57dd90aab49c75bb9d30b6d579511e5d4f3462c8954e4e689c",
+      "bytes": 118
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp3.json",
+      "sha256": "e6ce788221c29a02ff09d54f8d9ea763769398e0222d0813f182d96d627b4f55",
+      "bytes": 120
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp4.json",
+      "sha256": "d1faa84102c332fd126946ee5a8d99f41d094507d989b66a593a0fdeba1626fd",
+      "bytes": 116
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp5.json",
+      "sha256": "07d6d1e588b9653817d4249cfab6a6f657be4da7f64c0cd288fb5cdb28d1566e",
+      "bytes": 118
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp6.json",
+      "sha256": "1c71c4b2a160bf4e632eeaf3a953dea507651a1871929bdf9e8dfb49bb72ed45",
+      "bytes": 119
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp7.json",
+      "sha256": "4bea921a0008c1c9ff4d9e31e780fc1e70e53974b639b57f03d1483b0130d940",
+      "bytes": 120
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp0-pid450.jsonl.gz",
+      "sha256": "ff706e5a6cc4ae922fceefd3d05d0de30b542d0d128418ee7bea1a1bc3e5da2e",
+      "bytes": 5177010
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp1-pid451.jsonl.gz",
+      "sha256": "905f8489351881b0bffa9364f80ca099f31b7d0617d5f41abe9d903e3d90bd0e",
+      "bytes": 5936705
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp2-pid452.jsonl.gz",
+      "sha256": "a4b653b9afc91f292220acf68a3d5a9315d578d925ca272b7732fdc269dacabb",
+      "bytes": 6662062
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp3-pid453.jsonl.gz",
+      "sha256": "7a8880b32f593b8e466898f63421df146476843b852ba63f92201b8243a438b4",
+      "bytes": 7855247
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp4-pid454.jsonl.gz",
+      "sha256": "7d1be38ee1e224894ba1a8a54dcf9e9f7934968d441ae165084236ec8de9a7f4",
+      "bytes": 5764267
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp5-pid455.jsonl.gz",
+      "sha256": "9fbfeea5d8ca7c62111aeb821506c3bf16f1da7d58a1705cae76149378e1068e",
+      "bytes": 6522245
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp6-pid456.jsonl.gz",
+      "sha256": "2c0e76b98c7795a310f12b27e6a17d036e8145de020ad8c64ece6cd690f185b9",
+      "bytes": 5465632
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp7-pid457.jsonl.gz",
+      "sha256": "2c17140e7e5ddb776c9d1e593bb6003250c75f9581f6ce395285ef92141e4776",
+      "bytes": 5916891
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp0-pid450.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp1-pid451.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp2-pid452.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp3-pid453.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp4-pid454.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp5-pid455.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp6-pid456.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp7-pid457.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/case-boundaries.json",
+      "sha256": "fa68632c33e707b10c7a75d27e55d997456d52543b12d9a2ea16b08889f34229",
+      "bytes": 2671
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/model-config.json",
+      "sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+      "bytes": 1724
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/async-hardening-a/fixed2/chain.json.gz",
+      "sha256": "e435e9f4b745f76c1a95bff6a13926339033ea60e6a8520884aa9031c178e4c3",
+      "bytes": 25687983
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-model/inputs/fixed2-attention-service.json.gz",
+      "sha256": "b239da1e4b7535376cae1528c5a3faa832e1928ce6514ce9b5f68ab5af70c3b8",
+      "bytes": 2855644
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-hardening-20261005/a-fixed2/trace.sqlite",
+      "sha256": "1ea8df5c901cf7108bfa2c8b117bf4b02b4ea3b14c6b3dfb98921c5cf18deff2",
+      "bytes": 1299398656
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/async-hardening-a/lane/chain.json.gz",
+      "sha256": "8d1d366d683d458f5bf0595f9935682237e16e1dca810d6f89a4049c3cc792ca",
+      "bytes": 25475927
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/migration-model/inputs/lane-attention-service.json.gz",
+      "sha256": "6dc36b401b60afb43abdaaeaf27cb9b6e5f058b9f5f3debad04172bb4c23849d",
+      "bytes": 2933995
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-hardening-20261005/a-lane/trace.sqlite",
+      "sha256": "ad3335b0bdce91345e3f8701b882bf600f211bb3770733fead511aac9e65b813",
+      "bytes": 1398759424
+    }
+  ],
+  "reused_runs": [
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/before-ready/fixed2-runs.json.gz",
+      "sha256": "beaad0436ac4db3eb2c32c730aa18339c2a620ec9a147923ecb95c2e9cff5f91",
+      "bytes": 20317469
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/before-ready/lane-runs.json.gz",
+      "sha256": "d8de7006d7c57d5d114fcd589dd983aece1b76a73806649f52dbacc37fdd8ddf",
+      "bytes": 20161815
+    }
+  ],
+  "reused_manifest": {
+    "parameters": {
+      "group_overhead_ms": 0.3,
+      "helper_gemm_multiplier": 1.0,
+      "fetch_bandwidth": 346045087.47535825,
+      "inbound_bandwidth": 381176885.9261735,
+      "overlap_bandwidth": 193040267.40376475,
+      "communication_multiplier": 1.8447749874956965,
+      "overlap_fetch": false,
+      "pessimistic_duplicates": false,
+      "direct_return": false,
+      "oracle": false,
+      "credit": 3
+    },
+    "source_files": [
+      {
+        "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_sim.py",
+        "sha256": "063110fd591fbbcce9a69e2b63dbffed2859f931e51378f491a695acb1805a07",
+        "bytes": 28359
+      },
+      {
+        "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_calibration.py",
+        "sha256": "8d524a614c1e6fe251a347b86c02dbc4173fbc08f9716269acac6c4da8776d39",
+        "bytes": 12306
+      },
+      {
+        "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_sim_inputs.py",
+        "sha256": "33ec8902bab725b130f710e3a222a8f46e5d171cd23037d60c80f9fea06ed829",
+        "bytes": 16573
+      },
+      {
+        "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/tools/run_migration_calibration_fix.py",
+        "sha256": "2adf32ffca063a55baf760d4b3932059e78716c8087bd62353f242ec5b4833b8",
+        "bytes": 2652
+      }
+    ]
+  },
+  "source_files": [
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_sim.py",
+      "sha256": "a1961bb713e53d449282eef71b13f00b2e5723d0169857bfb3e5a39075c73d2a",
+      "bytes": 28768
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_calibration.py",
+      "sha256": "55269c0bc49165d235df984b3d8dd276c3557ac4071186175b81827d8fedc973",
+      "bytes": 12870
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/profiler/migration_sim_inputs.py",
+      "sha256": "363aafb3142419fbd1782e07a014a1ad669559aa4239398fa92fab80a0bbe364",
+      "bytes": 16631
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-calibration-fix-20261005/repo/tools/run_migration_calibration_fix.py",
+      "sha256": "e90185d3718f3f9c74c70eea195b476b92feaba7b69e4728969673f273e6d955",
+      "bytes": 4066
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "root_commit": "a7eb901661726c063889b05d5c4568bee09ec390",
+  "measurement_source_sha256": {
+    "tools/run_paired_restarts.py": "262cde1bd30a00a1d1392803afcb8c4a38d67abfd3d5227094d99c1bf3f8d9b2",
+    "tools/run_chunk_prefill_compare.py": "2bf12966ab093791c7a9451c7bc1e23fc07251fe65bbbdc03c9a05b274e780f4",
+    "tools/run_prefill_rate_compare.py": "bd214767a91a3c080fb325ba52403ef32c1bb128273e2343d21154da0ae54aed",
+    "tools/service_overrides.py": "41795775c905f9aa3fad3ab3be1139206d0363ccc60d9947488e777dccea1514",
+    "tools/h20_copy_submit_config.py": "a9d7aef11ae2d592e4ca68787c9fc1e12da9c48fcf6747989180be4d07e185be",
+    "tools/run_agentx_compare.py": "fa1295ac292bc354640806361f3b628a54753fa431c5fe12ae737348f05341b2",
+    "tools/profile_agentx_cases.py": "0d8f496b9ff60f706e883ad412b09655aba76af9dfca58e7eb5b2d4a35dddc67",
+    "tools/prefill_load.py": "5699b1cf4df289d691f71f89efed7db6d374855bc7af219f65468c850514e141",
+    "tools/logprob_probe.py": "ca3e1837875aef1f58d023ccac3330f82cc990142d50396c45f7379204a95631",
+    "tools/compare_logprobs.py": "b8ad794ebeedee8209971234240a2de5a776d4726824b9095b34c51d6030af97",
+    "tools/analyze_prefill_rate.py": "b222ef09f8aa6773c3e25450547710d8cdbae78573a7e7706e859e979e00b9b9",
+    "benchmarks/__init__.py": "5b46f6878e00b76a3ab944b5b2e51bd0a22fc92f68f88ee852c53a219c0b6382",
+    "benchmarks/common/results.py": "d58c9d47bd18d88504a6a880637ecc5a4a534cfa4f64ec2645dccb6ae2eef9d6",
+    "benchmarks/common/layer.py": "6084b86889f41404ded71ba6ec39036bbd0fa116e1c660f31bfe89624dde23bb",
+    "benchmarks/common/compare.py": "512691ff055b1f4841b68e9318b80b88285c12ff3e893af76cc7c17316279e2e",
+    "benchmarks/common/__init__.py": "234188abfaed46ae089e2ff9de51b45d9c7e9e5a943f631e08db58e909c84066",
+    "benchmarks/common/records.py": "4fd981221f2400f820c4f80fc00756a5c570ae05a4cbbf4d2aa7a8d7d840eb2e",
+    "benchmarks/common/gpu_monitor.py": "6a11b3e3761d12bb070447cce7c4760792634bf4d7c94d5d476d6c7691b8d82c",
+    "benchmarks/configs/deepep-normal-h20.json": "99f43b87fa55f6734f6205aeef85c78ec95f9e0afab6341d5cdd666ca58551fd"
+  },
+  "sglang": "4c67794af0644e9ee18768985afec8aa2b34fae1",
+  "deepep": "22a7611b120da75bea6e4c1e8906f372099108c9",
+  "public": "f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb",
+  "existing_baselines": [
+    "public-aa-cold-32768",
+    "public-deepep-tuned-cold-32768",
+    "public-deepep-tuned-cohort-0p5",
+    "public-tuned-nccl-default-cold-32768"
+  ],
+  "scope": "Fresh 5 independent restart pairs each for 89K/1-output cold request and 24-request frozen AgentX cohort. Current recommended AsyncEP versus tuned public, AB/BA alternating. Profiler off. Default public setup is the existing benchmark setup, not all SGLang defaults.",
+  "completed_at_utc": "2026-10-03T15:42:32.839049+00:00",
+  "fresh_independent_services": 20,
+  "historical_independent_services": 20,
+  "measurement_source_reverified_after_runs": true,
+  "public_upstream": "fdebc938f7f4d16fe6b9f55dcd9a767cf0899ea1",
+  "practical_threshold_fraction": 0.01,
+  "quality_scope": "Teacher-forced differences plus within-implementation repeatability; no model quality acceptance threshold.",
+  "post_run_gpu_compute_processes": [],
+  "post_run_own_test_services_running": []
+}

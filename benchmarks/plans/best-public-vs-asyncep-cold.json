@@ -1,0 +1,56 @@
+{
+  "runner": "cold",
+  "pair_id": "best-public-vs-asyncep-cold-32768",
+  "common_args": [
+    "--global-chunk",
+    "32768",
+    "--repetitions",
+    "3",
+    "--profile",
+    "off",
+    "--logprob-subset",
+    ".runtime-cache/prefill-rps-20261002/subset"
+  ],
+  "baseline": {
+    "label": "public-best",
+    "args": [
+      "--arm",
+      "public",
+      "--deepep-config",
+      "benchmarks/configs/deepep-normal-h20.json"
+    ]
+  },
+  "candidate": {
+    "label": "asyncep-best",
+    "args": [
+      "--arm",
+      "asyncep",
+      "--ffn-variant",
+      "active-pool",
+      "--asyncep-revision",
+      "4c67794af0644e9ee18768985afec8aa2b34fae1",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--scale-pack",
+      "--combine-return-blocks",
+      "8",
+      "--deepep-overlay",
+      ".runtime-cache/h20/direct-x-v2-20261003/runtime",
+      "--async-gemm",
+      "--skip-streaming-bulk",
+      "--streaming-buffer-slots",
+      "1",
+      "--combine-reduce-blocks",
+      "64",
+      "--reduce-compact-slots",
+      "--x-pack-rows",
+      "32"
+    ]
+  },
+  "allow_differences": [
+    "treatment.*"
+  ]
+}

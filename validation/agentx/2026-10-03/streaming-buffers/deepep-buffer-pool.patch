@@ -1,0 +1,181 @@
+commit 51bacc7e4d78eae169fb06aaad77341661d7c24d
+Author:     Codex <codex@local>
+AuthorDate: Sat Oct 3 00:56:15 2026 +0800
+Commit:     Codex <codex@local>
+CommitDate: Sat Oct 3 00:56:15 2026 +0800
+
+    Bound exported streaming dispatch storage and omit unused bulk allocations
+
+diff --git a/csrc/elastic/buffer.hpp b/csrc/elastic/buffer.hpp
+index 8079d81..7233781 100644
+--- a/csrc/elastic/buffer.hpp
++++ b/csrc/elastic/buffer.hpp
+@@ -63,6 +63,18 @@ class ElasticBuffer {
+     mutable bool streaming_lane_view_outstanding = false;
+     mutable bool streaming_generation_released_per_lane = false;
+ 
++    // Optional bounded storage for exported lanes. The host acquires a slot
++    // before allocating dispatch metadata, so GPU waits cannot hide an
++    // unbounded number of later generations from the caching allocator.
++    struct StreamingPackedSlot {
++        std::vector<int64_t> key;
++        std::optional<torch::Tensor> x, sf, weights, metadata, control;
++        std::optional<EventHandle> drained;
++    };
++    mutable std::vector<StreamingPackedSlot> streaming_packed_slots;
++    mutable size_t streaming_packed_next_slot = 0;
++    mutable int latest_streaming_packed_slot = -1;
++
+     // Whether to use hybrid mode (scale-out with scale-up)
+     bool allow_hybrid_mode;
+ 
+@@ -336,6 +348,12 @@ public:
+         if (streaming_lane_drain_event.has_value())
+             stream_wait(stream, streaming_lane_drain_event.value());
+         streaming_lane_drain_event = EventHandle(stream);
++        if (latest_streaming_packed_slot >= 0) {
++            // Includes every lane's return/ACK plus the caller's consumer
++            // dependency. No producer may overwrite this slot before it ends.
++            streaming_packed_slots.at(latest_streaming_packed_slot).drained =
++                streaming_lane_drain_event;
++        }
+         streaming_lane_view_outstanding = false;
+     }
+ 
+@@ -1135,6 +1153,29 @@ public:
+ 
+         // Stream control
+         // All new tensor allocations should happen after this
++        const bool export_streaming_lanes =
++            get_env<int>("EP_EXPERIMENTAL_STREAMING_LANES") != 0;
++        const bool skip_streaming_bulk_alloc =
++            get_env<int>("EP_STREAMING_SKIP_BULK_ALLOC", 0) != 0;
++        const int packed_slots = get_env<int>("EP_STREAMING_PACKED_BUFFER_SLOTS", 0);
++        EP_HOST_ASSERT(packed_slots >= 0 and packed_slots <= 2);
++        EP_HOST_ASSERT(not skip_streaming_bulk_alloc or export_streaming_lanes);
++        EP_HOST_ASSERT(packed_slots == 0 or
++                       (export_streaming_lanes and not cached_mode and
++                        get_env<int>("EP_EXPERIMENTAL_STREAMING_LAYER") != 0));
++        latest_streaming_packed_slot = -1;
++        if (packed_slots > 0) {
++            EP_HOST_ASSERT(not streaming_lane_view_outstanding and
++                           "Release the previous lane view before acquiring a packed slot");
++            if (streaming_packed_slots.empty())
++                streaming_packed_slots.resize(packed_slots);
++            EP_HOST_ASSERT(streaming_packed_slots.size() == static_cast<size_t>(packed_slots) and
++                           "Packed buffer slot count cannot change on a live ElasticBuffer");
++            latest_streaming_packed_slot = streaming_packed_next_slot++ % packed_slots;
++            auto& slot = streaming_packed_slots[latest_streaming_packed_slot];
++            if (slot.drained.has_value())
++                slot.drained->event->synchronize();
++        }
+         const auto compute_stream = stream_control_prologue(previous_event, allocate_on_comm_stream, async_with_compute_stream);
+ 
+         // The number of received tokens per expert
+@@ -1314,7 +1355,6 @@ public:
+ 
+         // Do dispatch into the buffers (with SM limitation)
+         EP_HOST_ASSERT(num_sms <= jit::device_runtime->get_num_sms());
+-        const bool export_streaming_lanes = get_env<int>("EP_EXPERIMENTAL_STREAMING_LANES") != 0;
+         const bool run_streaming_shadow = get_env<int>("EP_EXPERIMENTAL_STREAMING_COPY_SHADOW") != 0;
+         const bool run_rank_ready = get_env<int>("EP_EXPERIMENTAL_RANK_READY") != 0;
+         const bool instrument_streaming_bulk =
+@@ -1516,7 +1556,11 @@ public:
+ 
+         // Allocate received tensors
+         // `recv_src_metadata` includes source token indices and buffer slot indices
+-        const auto num_allocated_tokens = do_expand ? num_expanded_tokens : num_recv_tokens;
++        // Exported lanes consume the sidecar only; the ordinary bulk epilogue
++        // below is skipped. Preserve the return types with empty data tensors
++        // instead of allocating unused worst-case payload/scale storage.
++        const auto num_allocated_tokens = skip_streaming_bulk_alloc ? 0 :
++            (do_expand ? num_expanded_tokens : num_recv_tokens);
+         auto recv_x = torch::empty({num_allocated_tokens, hidden}, x.options());
+         auto recv_sf = std::optional<torch::Tensor>();
+         auto recv_topk_idx = std::optional<torch::Tensor>();
+@@ -1575,9 +1619,6 @@ public:
+                 nccl_context->num_ranks * lane_route_capacity;
+             EP_HOST_ASSERT(
+                 num_streaming_packed_tokens <= std::numeric_limits<int>::max());
+-            streaming_packed_x = torch::empty(
+-                {num_streaming_packed_tokens, hidden}, x.options());
+-
+             int streaming_sf_lane_stride = 0;
+             int streaming_sf_token_stride = 0, streaming_sf_hidden_stride = 0;
+             if (sf.has_value()) {
+@@ -1593,26 +1634,57 @@ public:
+                     streaming_sf_lane_stride =
+                         streaming_sf_hidden_stride * num_sf_packs;
+                 }
+-                streaming_packed_sf = torch::empty_strided(
+-                    {nccl_context->num_ranks, lane_route_capacity, num_sf_packs},
+-                    {streaming_sf_lane_stride, streaming_sf_token_stride,
+-                     streaming_sf_hidden_stride},
+-                    sf->options());
+             }
+-            if (topk_weights.has_value()) {
+-                streaming_packed_topk_weights = torch::empty(
+-                    {num_streaming_packed_tokens}, topk_weights->options());
++            StreamingPackedSlot* slot = latest_streaming_packed_slot >= 0 ?
++                &streaming_packed_slots[latest_streaming_packed_slot] : nullptr;
++            const std::vector<int64_t> packed_key = {
++                nccl_context->num_ranks, num_max_tokens_per_rank, hidden, num_topk,
++                num_local_experts, num_sf_packs, static_cast<int64_t>(x.scalar_type()),
++                sf.has_value() ? static_cast<int64_t>(sf->scalar_type()) : -1,
++                static_cast<int64_t>(topk_weights.has_value()),
++                static_cast<int64_t>(use_tma_aligned_col_major_sf)};
++            if (slot != nullptr and slot->key == packed_key) {
++                streaming_packed_x = slot->x;
++                streaming_packed_sf = slot->sf;
++                streaming_packed_topk_weights = slot->weights;
++                streaming_packed_src_metadata = slot->metadata;
++                streaming_packed_lane_control = slot->control;
++            } else {
++                streaming_packed_x = torch::empty(
++                    {num_streaming_packed_tokens, hidden}, x.options());
++                if (sf.has_value()) {
++                    streaming_packed_sf = torch::empty_strided(
++                        {nccl_context->num_ranks, lane_route_capacity, num_sf_packs},
++                        {streaming_sf_lane_stride, streaming_sf_token_stride,
++                         streaming_sf_hidden_stride}, sf->options());
++                }
++                if (topk_weights.has_value()) {
++                    streaming_packed_topk_weights = torch::empty(
++                        {num_streaming_packed_tokens}, topk_weights->options());
++                }
++                streaming_packed_src_metadata = torch::empty(
++                    {static_cast<int64_t>(nccl_context->num_ranks) * num_max_tokens_per_rank,
++                     num_topk + 2}, torch::TensorOptions(torch::kCUDA).dtype(torch::kInt));
++                // Downstream control must not alias the single-slot ingress
++                // workspace. A pooled slot retains it through consumer drain.
++                streaming_packed_lane_control = torch::empty(
++                    {nccl_context->num_ranks, 2 + num_local_experts},
++                    torch::TensorOptions(torch::kCUDA).dtype(torch::kInt));
++                if (slot != nullptr) {
++                    slot->key = packed_key;
++                    slot->x = streaming_packed_x;
++                    slot->sf = streaming_packed_sf;
++                    slot->weights = streaming_packed_topk_weights;
++                    slot->metadata = streaming_packed_src_metadata;
++                    slot->control = streaming_packed_lane_control;
++                    // First use (or a shape change) may get allocator-reused
++                    // storage. Order the copy streams after its allocation
++                    // stream once; steady slot reuse already drained on host.
++                    const auto allocated = EventHandle(at::cuda::getCurrentCUDAStream());
++                    for (const auto& source_stream : streaming_lane_copy_streams)
++                        stream_wait(source_stream, allocated);
++                }
+             }
+-            streaming_packed_src_metadata = torch::empty(
+-                {static_cast<int64_t>(nccl_context->num_ranks) * num_max_tokens_per_rank,
+-                 num_topk + 2},
+-                torch::TensorOptions(torch::kCUDA).dtype(torch::kInt));
+-            // Generation-owned downstream control. This must not alias the
+-            // single-slot workspace because ingress may be acknowledged as
+-            // soon as packing completes.
+-            streaming_packed_lane_control = torch::empty(
+-                {nccl_context->num_ranks, 2 + num_local_experts},
+-                torch::TensorOptions(torch::kCUDA).dtype(torch::kInt));
+ 
+             launch_dispatch_streaming_copy(
+                 buffer, workspace,

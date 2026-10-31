@@ -1,0 +1,19 @@
+{
+  "copy_sources_in_launch_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "copy_order_evidence": {
+    "symbol": "launch_dispatch_streaming_copy",
+    "source": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/source-waves-20261004/DeepEP/csrc/kernels/elastic/dispatch.hpp",
+    "sha256": "b532578a3ada6bd748fa7a35754e7a83532f1d5d43f1c3c030c8ff56b24b9343"
+  },
+  "arm": "fullwave",
+  "diagnostic_only": true
+}

@@ -1,0 +1,98 @@
+{
+  "single": {
+    "single": {
+      "baseline": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 16,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 0,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8
+      },
+      "baseline_repeat": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 16,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 0,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8
+      },
+      "cta64": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 0,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8
+      },
+      "compact64": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8
+      },
+      "direct64": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 1,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8
+      },
+      "compact64x32": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32
+      }
+    },
+    "direct-x-single": {
+      "baseline": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32,
+        "EP_STREAMING_DIRECT_MERGED_X": 0
+      },
+      "direct": {
+        "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+        "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+        "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+        "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32,
+        "EP_STREAMING_DIRECT_MERGED_X": 1
+      }
+    }
+  },
+  "single_reference": {
+    "single": "baseline_repeat",
+    "direct-x-single": "baseline"
+  },
+  "cohorts": {
+    "baseline": {
+      "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 16,
+      "EP_STREAMING_REDUCE_COMPACT_SLOTS": 0,
+      "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+      "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 8,
+      "EP_STREAMING_DIRECT_MERGED_X": 0
+    },
+    "compact64x32": {
+      "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+      "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+      "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+      "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32,
+      "EP_STREAMING_DIRECT_MERGED_X": 0
+    },
+    "direct": {
+      "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+      "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+      "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+      "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32,
+      "EP_STREAMING_DIRECT_MERGED_X": 1
+    }
+  },
+  "candidate": "compact64x32",
+  "default_enablement": "Experimental flags remain opt-in; no global default change.",
+  "recommended_flags": {
+    "EP_STREAMING_COMBINE_REDUCE_BLOCKS": 64,
+    "EP_STREAMING_REDUCE_COMPACT_SLOTS": 1,
+    "EP_STREAMING_REDUCE_DIRECT_STORE": 0,
+    "SGLANG_DEEPEP_STREAMING_X_PACK_ROWS": 32,
+    "EP_STREAMING_DIRECT_MERGED_X": 0
+  },
+  "optional_memory_variant": {
+    "EP_STREAMING_DIRECT_MERGED_X": 1
+  },
+  "rationale": "Prefer compact 64-CTA TMA reduce plus 32-row X pack. Direct reduce store is slower in the pre-ready microbenchmark and its 0.12% single-request advantage is not established. Direct merged X saves 892 MiB/card after warmup, but the matched single-request advantage is only 0.15% and the one-startup cohort advantage over packed X is 0.61%; retain it as an optional memory experiment."
+}

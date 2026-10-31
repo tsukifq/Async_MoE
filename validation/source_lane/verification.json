@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "kind": "historical-component-evidence-recomputed",
+  "hardware": "4x B200 / SM100",
+  "shape": {
+    "hidden": 7168,
+    "intermediate": 2048,
+    "topk": 8
+  },
+  "total_measured_rank_generations": 240,
+  "not_new_gpu_measurements": true,
+  "not_full_model_numerical_equivalence": true,
+  "not_end_to_end_service_speedup": true,
+  "rows": [
+    {
+      "tokens_per_rank": 256,
+      "samples_per_arm": 40,
+      "wave4_p50_ms": 3.3652799129486084,
+      "rank_merge_p50_ms": 2.0285120010375977,
+      "p50_reduction_pct": 39.72233949299494,
+      "wave4_p90_ms": 3.504256010055542,
+      "rank_merge_p90_ms": 2.1309759616851807,
+      "p90_reduction_pct": 39.18891897252094,
+      "all_measured_checksums_match": true
+    },
+    {
+      "tokens_per_rank": 512,
+      "samples_per_arm": 40,
+      "wave4_p50_ms": 3.765471935272217,
+      "rank_merge_p50_ms": 2.6237120628356934,
+      "p50_reduction_pct": 30.321826641206464,
+      "wave4_p90_ms": 3.7985599040985107,
+      "rank_merge_p90_ms": 2.8368639945983887,
+      "p90_reduction_pct": 25.317381686214468,
+      "all_measured_checksums_match": true
+    },
+    {
+      "tokens_per_rank": 1024,
+      "samples_per_arm": 40,
+      "wave4_p50_ms": 5.784063816070557,
+      "rank_merge_p50_ms": 4.292960166931152,
+      "p50_reduction_pct": 25.779515865583857,
+      "wave4_p90_ms": 6.075295925140381,
+      "rank_merge_p90_ms": 4.368959903717041,
+      "p90_reduction_pct": 28.086467596784793,
+      "all_measured_checksums_match": true
+    }
+  ]
+}

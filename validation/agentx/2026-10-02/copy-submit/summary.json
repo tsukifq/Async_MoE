@@ -1,0 +1,20 @@
+{
+  "scope": "Exploratory bounded H20 prefill measurements; no defaults promoted",
+  "baseline_latency_s": 19.256278976798058,
+  "first_candidate_latency_s": 15.54251591861248,
+  "final_latency_s": 15.584314957261086,
+  "final_samples_s": [
+    15.590943045914173,
+    15.572910025715828,
+    15.584314957261086
+  ],
+  "latency_reduction_percent": 19.068917852516222,
+  "standalone_candidate_restarts": 2,
+  "baseline_restarts": 1,
+  "requests_per_restart": 3,
+  "paired_interval_qualified": false,
+  "short_output_sha256": "a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca",
+  "final_sglang_revision": "6073226e002e617051e87961c3c4c9fac0b17577",
+  "final_deepep_revision": "cbe4f03389dbffed0de7a1e7045e4e94f5355d0c",
+  "deferred_root_branch": "deferred/h20-full-wave-device-wait"
+}

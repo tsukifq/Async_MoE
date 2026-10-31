@@ -1,0 +1,5728 @@
+{
+  "schema": "async-moe-migration-model-v1",
+  "input_files": [
+    {
+      "path": "validation/agentx/2026-10-05/migration-model/inputs/gemm.json",
+      "sha256": "90aede39f0e1bba92b377e491be604e27393890010527f06d5d1a4a76460b861",
+      "bytes": 4308
+    },
+    {
+      "path": "validation/agentx/2026-10-05/async-hardening-a/attention-cost.json",
+      "sha256": "0bc84772215c94d98bd4494a9aff2d90c427f2f5953fd3ccf9b50b19cbbbbbaf",
+      "bytes": 19717
+    },
+    {
+      "path": "validation/agentx/2026-10-05/async-hardening-a/fixed2/chain.json.gz",
+      "sha256": "e435e9f4b745f76c1a95bff6a13926339033ea60e6a8520884aa9031c178e4c3",
+      "bytes": 25687983
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-model/inputs/fixed2-attention-service.json.gz",
+      "sha256": "b239da1e4b7535376cae1528c5a3faa832e1928ce6514ce9b5f68ab5af70c3b8",
+      "bytes": 2855644
+    },
+    {
+      "path": "validation/agentx/2026-10-05/async-hardening-a/lane/chain.json.gz",
+      "sha256": "8d1d366d683d458f5bf0595f9935682237e16e1dca810d6f89a4049c3cc792ca",
+      "bytes": 25475927
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-model/inputs/lane-attention-service.json.gz",
+      "sha256": "6dc36b401b60afb43abdaaeaf27cb9b6e5f058b9f5f3debad04172bb4c23849d",
+      "bytes": 2933995
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/weight-fetch.json.gz",
+      "sha256": "bad69af80b91caf93bf69897f4a5ed15426da5562e0abe0a3a258f027c2bdf8b",
+      "bytes": 235179
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/memory-headroom.json",
+      "sha256": "cd364b04732a2cb4f4a5d53f3a1d5ea7df0ae748e4195b217ba3c4a6f44815dd",
+      "bytes": 4611
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/forward-rows.json.gz",
+      "sha256": "4bb4f9b7f7920527f2e0b4d59476c4eec2de79a72594c98fa5bb561969b943a1",
+      "bytes": 5441620
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/fixed2-drift.json.gz",
+      "sha256": "4571dc6a8f6e17ee854fb0f8f62725d8e44219d46ac3a50f7335214c7295484c",
+      "bytes": 647877
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/lane-drift.json.gz",
+      "sha256": "20421bc70b256502b2aa796a181b29e06ede8823884f4f151a092da867b8f057",
+      "bytes": 648602
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/fixed2-capacity.json.gz",
+      "sha256": "8fb343f5d4864ea4711ef5a1f641dcb90d397ae80e198a20fdbc289e4f557480",
+      "bytes": 804239
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/lane-capacity.json.gz",
+      "sha256": "ee6260adc7f10571722ec11673b75dfc70102c6081b991379420d9431ca97f53",
+      "bytes": 802581
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/no-dispatch-windows.json.gz",
+      "sha256": "d3712d1365c0ccac8d2e1fc29ba95501dbb68c57045ea1746c562ce67ae7809e",
+      "bytes": 2005923
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp0.json",
+      "sha256": "dfd1049bc17213185b55ec4304c13c12c3209dc741e32502412d15a42437224a",
+      "bytes": 215
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp1.json",
+      "sha256": "c466d08b6946203fe8a335c62edea9e8447d136368670249c8084da491199e0e",
+      "bytes": 119
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp2.json",
+      "sha256": "2e119894ceee9c57dd90aab49c75bb9d30b6d579511e5d4f3462c8954e4e689c",
+      "bytes": 118
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp3.json",
+      "sha256": "e6ce788221c29a02ff09d54f8d9ea763769398e0222d0813f182d96d627b4f55",
+      "bytes": 120
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp4.json",
+      "sha256": "d1faa84102c332fd126946ee5a8d99f41d094507d989b66a593a0fdeba1626fd",
+      "bytes": 116
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp5.json",
+      "sha256": "07d6d1e588b9653817d4249cfab6a6f657be4da7f64c0cd288fb5cdb28d1566e",
+      "bytes": 118
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp6.json",
+      "sha256": "1c71c4b2a160bf4e632eeaf3a953dea507651a1871929bdf9e8dfb49bb72ed45",
+      "bytes": 119
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/clock-dp7.json",
+      "sha256": "4bea921a0008c1c9ff4d9e31e780fc1e70e53974b639b57f03d1483b0130d940",
+      "bytes": 120
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp0-pid450.jsonl.gz",
+      "sha256": "ff706e5a6cc4ae922fceefd3d05d0de30b542d0d128418ee7bea1a1bc3e5da2e",
+      "bytes": 5177010
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp1-pid451.jsonl.gz",
+      "sha256": "905f8489351881b0bffa9364f80ca099f31b7d0617d5f41abe9d903e3d90bd0e",
+      "bytes": 5936705
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp2-pid452.jsonl.gz",
+      "sha256": "a4b653b9afc91f292220acf68a3d5a9315d578d925ca272b7732fdc269dacabb",
+      "bytes": 6662062
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp3-pid453.jsonl.gz",
+      "sha256": "7a8880b32f593b8e466898f63421df146476843b852ba63f92201b8243a438b4",
+      "bytes": 7855247
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp4-pid454.jsonl.gz",
+      "sha256": "7d1be38ee1e224894ba1a8a54dcf9e9f7934968d441ae165084236ec8de9a7f4",
+      "bytes": 5764267
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp5-pid455.jsonl.gz",
+      "sha256": "9fbfeea5d8ca7c62111aeb821506c3bf16f1da7d58a1705cae76149378e1068e",
+      "bytes": 6522245
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp6-pid456.jsonl.gz",
+      "sha256": "2c0e76b98c7795a310f12b27e6a17d036e8145de020ad8c64ece6cd690f185b9",
+      "bytes": 5465632
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/rows-dp7-pid457.jsonl.gz",
+      "sha256": "2c17140e7e5ddb776c9d1e593bb6003250c75f9581f6ce395285ef92141e4776",
+      "bytes": 5916891
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp0-pid450.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp1-pid451.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp2-pid452.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp3-pid453.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp4-pid454.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp5-pid455.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp6-pid456.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/rows/status-dp7-pid457.json",
+      "sha256": "556e35b78c5ef8074c4af80103eb2ed1cd106b21beda85d4045261bccdb375ea",
+      "bytes": 140
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/case-boundaries.json",
+      "sha256": "fa68632c33e707b10c7a75d27e55d997456d52543b12d9a2ea16b08889f34229",
+      "bytes": 2671
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/raw/expert-on-v7/model-config.json",
+      "sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+      "bytes": 1724
+    },
+    {
+      "path": "validation/agentx/2026-10-05/migration-inputs/runtime-source-audit.json",
+      "sha256": "f27cdaf26751b94dc87ac328ba5d2f51cd0e512f9c8dbd6e823cdde21f536899",
+      "bytes": 1385
+    }
+  ],
+  "source_files": [
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-model-20261005/repo/profiler/migration_sim.py",
+      "sha256": "80ec0dcfc9aaa6498401cde28e3ab41274ab8bfc0893253f72bf26e7dc01efd9",
+      "bytes": 27812
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-model-20261005/repo/profiler/migration_sim_inputs.py",
+      "sha256": "33ec8902bab725b130f710e3a222a8f46e5d171cd23037d60c80f9fea06ed829",
+      "bytes": 16573
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-model-20261005/repo/tools/run_migration_sim.py",
+      "sha256": "75947b49a022cfae3b66f0845501c50860e9e51a21184142d58a4c7f8f860551",
+      "bytes": 26526
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/m2-model-20261005/repo/tools/extract_migration_attention.py",
+      "sha256": "06a5e0884a7ca50b9a60936c078a37dc657be4e139f11543765623aea54784cf",
+      "bytes": 4443
+    }
+  ],
+  "parameters": {
+    "group_overhead_ms": 0.3,
+    "helper_gemm_multiplier": 1.0,
+    "fetch_bandwidth": 346045087.47535825,
+    "inbound_bandwidth": 381176885.9261735,
+    "overlap_bandwidth": 193040267.40376475,
+    "communication_multiplier": 1.8447749874956965,
+    "overlap_fetch": false,
+    "pessimistic_duplicates": false,
+    "direct_return": false,
+    "oracle": false,
+    "credit": 3
+  },
+  "curve": {
+    "w13": [
+      [
+        24.0,
+        0.009098095297813413
+      ],
+      [
+        48.0,
+        0.009098095297813413
+      ],
+      [
+        96.0,
+        0.016691540479660035
+      ],
+      [
+        192.0,
+        0.0338717794418335
+      ],
+      [
+        384.0,
+        0.05683835983276367
+      ],
+      [
+        768.0,
+        0.10522068023681641
+      ]
+    ],
+    "w2": [
+      [
+        24.0,
+        0.004918927550315858
+      ],
+      [
+        48.0,
+        0.004918927550315858
+      ],
+      [
+        96.0,
+        0.008736477494239807
+      ],
+      [
+        192.0,
+        0.017509139776229858
+      ],
+      [
+        384.0,
+        0.029379520416259765
+      ],
+      [
+        768.0,
+        0.05274089813232421
+      ]
+    ]
+  },
+  "transfer_functions": {
+    "C0": {
+      "gap": 0.008656,
+      "publish": 1.0775260000000002,
+      "reduce": 0.1369485,
+      "scale": 0.7440022979349008,
+      "returns": 0.2175375,
+      "copy": 0.45633349999999995,
+      "empty_cost": 0.05284799999999999,
+      "dispatch": 0.009072
+    },
+    "C4": {
+      "gap": 0.267168,
+      "publish": 1.0810305,
+      "reduce": 0.134403,
+      "scale": 0.8541850067905619,
+      "returns": 0.19392,
+      "copy": 0.44645999999999997,
+      "empty_cost": 0.07276025,
+      "dispatch": 0.008704
+    },
+    "C128": {
+      "gap": 0.267393,
+      "publish": 1.0807715,
+      "reduce": 0.134542,
+      "scale": 0.8330595873039949,
+      "returns": 0.19693,
+      "copy": 0.4776455,
+      "empty_cost": 0.07763225000000001,
+      "dispatch": 0.008672
+    }
+  },
+  "row_alignment": {
+    "frames": 184,
+    "exact_query_vectors": 182,
+    "exact_query_fraction": 0.9891304347826086,
+    "exact_prefix_vectors": 140,
+    "detail": [
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 82,
+        "exact_query_vector": true,
+        "row_forward": 82,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 83,
+        "exact_query_vector": true,
+        "row_forward": 83,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 84,
+        "exact_query_vector": true,
+        "row_forward": 84,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 85,
+        "exact_query_vector": true,
+        "row_forward": 85,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 86,
+        "exact_query_vector": true,
+        "row_forward": 85,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 87,
+        "exact_query_vector": true,
+        "row_forward": 86,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 88,
+        "exact_query_vector": true,
+        "row_forward": 87,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 89,
+        "exact_query_vector": true,
+        "row_forward": 88,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 90,
+        "exact_query_vector": true,
+        "row_forward": 90,
+        "query_tokens": [
+          0,
+          32,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          32,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 91,
+        "exact_query_vector": true,
+        "row_forward": 91,
+        "query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 1019904.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 92,
+        "exact_query_vector": true,
+        "row_forward": 92,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 93,
+        "exact_query_vector": true,
+        "row_forward": 92,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 94,
+        "exact_query_vector": true,
+        "row_forward": 94,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 95,
+        "exact_query_vector": true,
+        "row_forward": 95,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 96,
+        "exact_query_vector": true,
+        "row_forward": 95,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 8192.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 97,
+        "exact_query_vector": false,
+        "row_forward": 97,
+        "query_tokens": [
+          0,
+          0,
+          2185,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 89456640.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 98,
+        "exact_query_vector": true,
+        "row_forward": 97,
+        "query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 89468928.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 99,
+        "exact_query_vector": true,
+        "row_forward": 99,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 100,
+        "exact_query_vector": true,
+        "row_forward": 100,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 101,
+        "exact_query_vector": true,
+        "row_forward": 101,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 102,
+        "exact_query_vector": true,
+        "row_forward": 102,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 103,
+        "exact_query_vector": true,
+        "row_forward": 103,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 104,
+        "exact_query_vector": true,
+        "row_forward": 104,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 105,
+        "exact_query_vector": true,
+        "row_forward": 105,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 106,
+        "exact_query_vector": true,
+        "row_forward": 106,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          71,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          71,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 107,
+        "exact_query_vector": true,
+        "row_forward": 107,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4587520.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 108,
+        "exact_query_vector": true,
+        "row_forward": 108,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 109,
+        "exact_query_vector": true,
+        "row_forward": 109,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 110,
+        "exact_query_vector": true,
+        "row_forward": 110,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 111,
+        "exact_query_vector": true,
+        "row_forward": 111,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 112,
+        "exact_query_vector": true,
+        "row_forward": 112,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 113,
+        "exact_query_vector": true,
+        "row_forward": 113,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 114,
+        "exact_query_vector": true,
+        "row_forward": 114,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          72,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          72,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 115,
+        "exact_query_vector": true,
+        "row_forward": 115,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 5816320.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 116,
+        "exact_query_vector": true,
+        "row_forward": 116,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 117,
+        "exact_query_vector": true,
+        "row_forward": 117,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 118,
+        "exact_query_vector": true,
+        "row_forward": 118,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 119,
+        "exact_query_vector": true,
+        "row_forward": 119,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 120,
+        "exact_query_vector": true,
+        "row_forward": 120,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 121,
+        "exact_query_vector": true,
+        "row_forward": 121,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          625,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          625,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 122,
+        "exact_query_vector": true,
+        "row_forward": 122,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 61341696.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 123,
+        "exact_query_vector": true,
+        "row_forward": 123,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 124,
+        "exact_query_vector": true,
+        "row_forward": 124,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 125,
+        "exact_query_vector": true,
+        "row_forward": 125,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 126,
+        "exact_query_vector": true,
+        "row_forward": 126,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2974,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2974,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 127,
+        "exact_query_vector": true,
+        "row_forward": 127,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 316612608.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 128,
+        "exact_query_vector": true,
+        "row_forward": 128,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 129,
+        "exact_query_vector": true,
+        "row_forward": 129,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 130,
+        "exact_query_vector": true,
+        "row_forward": 130,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 131,
+        "exact_query_vector": true,
+        "row_forward": 131,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 132,
+        "exact_query_vector": true,
+        "row_forward": 132,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          662
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          662
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 133,
+        "exact_query_vector": true,
+        "row_forward": 133,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "donor_sources": [],
+        "prefix_l1": 78516224.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 134,
+        "exact_query_vector": true,
+        "row_forward": 134,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 135,
+        "exact_query_vector": true,
+        "row_forward": 135,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 136,
+        "exact_query_vector": true,
+        "row_forward": 136,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered",
+        "forward": 137,
+        "exact_query_vector": true,
+        "row_forward": 137,
+        "query_tokens": [
+          2349,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          2349,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 139,
+        "exact_query_vector": true,
+        "row_forward": 139,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 140,
+        "exact_query_vector": true,
+        "row_forward": 140,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 141,
+        "exact_query_vector": true,
+        "row_forward": 141,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 142,
+        "exact_query_vector": true,
+        "row_forward": 142,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 143,
+        "exact_query_vector": true,
+        "row_forward": 143,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 144,
+        "exact_query_vector": true,
+        "row_forward": 144,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 145,
+        "exact_query_vector": true,
+        "row_forward": 145,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 146,
+        "exact_query_vector": true,
+        "row_forward": 146,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 147,
+        "exact_query_vector": true,
+        "row_forward": 147,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 148,
+        "exact_query_vector": true,
+        "row_forward": 148,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 149,
+        "exact_query_vector": true,
+        "row_forward": 149,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 150,
+        "exact_query_vector": true,
+        "row_forward": 150,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 151,
+        "exact_query_vector": true,
+        "row_forward": 151,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 152,
+        "exact_query_vector": true,
+        "row_forward": 152,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 153,
+        "exact_query_vector": true,
+        "row_forward": 153,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 154,
+        "exact_query_vector": true,
+        "row_forward": 154,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 155,
+        "exact_query_vector": true,
+        "row_forward": 155,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 156,
+        "exact_query_vector": true,
+        "row_forward": 156,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 157,
+        "exact_query_vector": true,
+        "row_forward": 157,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 158,
+        "exact_query_vector": true,
+        "row_forward": 158,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 159,
+        "exact_query_vector": true,
+        "row_forward": 159,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 160,
+        "exact_query_vector": true,
+        "row_forward": 160,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 161,
+        "exact_query_vector": true,
+        "row_forward": 161,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 162,
+        "exact_query_vector": true,
+        "row_forward": 162,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 163,
+        "exact_query_vector": true,
+        "row_forward": 163,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 164,
+        "exact_query_vector": true,
+        "row_forward": 164,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 165,
+        "exact_query_vector": true,
+        "row_forward": 165,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 166,
+        "exact_query_vector": true,
+        "row_forward": 166,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 167,
+        "exact_query_vector": true,
+        "row_forward": 167,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 168,
+        "exact_query_vector": true,
+        "row_forward": 168,
+        "query_tokens": [
+          32,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          2185
+        ],
+        "row_query_tokens": [
+          32,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          2185
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 169,
+        "exact_query_vector": true,
+        "row_forward": 169,
+        "query_tokens": [
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          1
+        ],
+        "row_query_tokens": [
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          1
+        ],
+        "donor_sources": [],
+        "prefix_l1": 90472448.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 170,
+        "exact_query_vector": true,
+        "row_forward": 170,
+        "query_tokens": [
+          0,
+          2349,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          2349,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 171,
+        "exact_query_vector": true,
+        "row_forward": 171,
+        "query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 298139648.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 172,
+        "exact_query_vector": true,
+        "row_forward": 172,
+        "query_tokens": [
+          0,
+          0,
+          662,
+          4096,
+          4096,
+          4096,
+          71,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          662,
+          4096,
+          4096,
+          4096,
+          71,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 173,
+        "exact_query_vector": true,
+        "row_forward": 173,
+        "query_tokens": [
+          0,
+          0,
+          1,
+          2974,
+          4096,
+          72,
+          1,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          2974,
+          4096,
+          72,
+          1,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 83103744.0
+      },
+      {
+        "arm": "fixed2",
+        "case": "wide-staggered-reversed",
+        "forward": 174,
+        "exact_query_vector": true,
+        "row_forward": 174,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          1,
+          625,
+          1,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          1,
+          625,
+          1,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 322428928.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 83,
+        "exact_query_vector": true,
+        "row_forward": 82,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 84,
+        "exact_query_vector": true,
+        "row_forward": 83,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 85,
+        "exact_query_vector": true,
+        "row_forward": 84,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 86,
+        "exact_query_vector": true,
+        "row_forward": 85,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 87,
+        "exact_query_vector": true,
+        "row_forward": 85,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 88,
+        "exact_query_vector": true,
+        "row_forward": 86,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 89,
+        "exact_query_vector": true,
+        "row_forward": 87,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 90,
+        "exact_query_vector": true,
+        "row_forward": 88,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 91,
+        "exact_query_vector": true,
+        "row_forward": 90,
+        "query_tokens": [
+          0,
+          32,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          32,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 92,
+        "exact_query_vector": true,
+        "row_forward": 91,
+        "query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 1019904.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 93,
+        "exact_query_vector": true,
+        "row_forward": 92,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 94,
+        "exact_query_vector": true,
+        "row_forward": 92,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 95,
+        "exact_query_vector": true,
+        "row_forward": 94,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 96,
+        "exact_query_vector": true,
+        "row_forward": 95,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4096.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 97,
+        "exact_query_vector": true,
+        "row_forward": 95,
+        "query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 8192.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 98,
+        "exact_query_vector": false,
+        "row_forward": 97,
+        "query_tokens": [
+          0,
+          0,
+          2185,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 89456640.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 99,
+        "exact_query_vector": true,
+        "row_forward": 97,
+        "query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 89468928.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 100,
+        "exact_query_vector": true,
+        "row_forward": 99,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 101,
+        "exact_query_vector": true,
+        "row_forward": 100,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 102,
+        "exact_query_vector": true,
+        "row_forward": 101,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 103,
+        "exact_query_vector": true,
+        "row_forward": 102,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 104,
+        "exact_query_vector": true,
+        "row_forward": 103,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 105,
+        "exact_query_vector": true,
+        "row_forward": 104,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 106,
+        "exact_query_vector": true,
+        "row_forward": 105,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 107,
+        "exact_query_vector": true,
+        "row_forward": 106,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          71,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          71,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 108,
+        "exact_query_vector": true,
+        "row_forward": 107,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 4587520.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 109,
+        "exact_query_vector": true,
+        "row_forward": 108,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 110,
+        "exact_query_vector": true,
+        "row_forward": 109,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 111,
+        "exact_query_vector": true,
+        "row_forward": 110,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 112,
+        "exact_query_vector": true,
+        "row_forward": 111,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 113,
+        "exact_query_vector": true,
+        "row_forward": 112,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 114,
+        "exact_query_vector": true,
+        "row_forward": 113,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 115,
+        "exact_query_vector": true,
+        "row_forward": 114,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          72,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          72,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 116,
+        "exact_query_vector": true,
+        "row_forward": 115,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 5816320.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 117,
+        "exact_query_vector": true,
+        "row_forward": 116,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 118,
+        "exact_query_vector": true,
+        "row_forward": 117,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 119,
+        "exact_query_vector": true,
+        "row_forward": 118,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 120,
+        "exact_query_vector": true,
+        "row_forward": 119,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 121,
+        "exact_query_vector": true,
+        "row_forward": 120,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 122,
+        "exact_query_vector": true,
+        "row_forward": 121,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          625,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          625,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 123,
+        "exact_query_vector": true,
+        "row_forward": 122,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 61341696.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 124,
+        "exact_query_vector": true,
+        "row_forward": 123,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 125,
+        "exact_query_vector": true,
+        "row_forward": 124,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 126,
+        "exact_query_vector": true,
+        "row_forward": 125,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 127,
+        "exact_query_vector": true,
+        "row_forward": 126,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2974,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2974,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 128,
+        "exact_query_vector": true,
+        "row_forward": 127,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 316612608.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 129,
+        "exact_query_vector": true,
+        "row_forward": 128,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 130,
+        "exact_query_vector": true,
+        "row_forward": 129,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 131,
+        "exact_query_vector": true,
+        "row_forward": 130,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 132,
+        "exact_query_vector": true,
+        "row_forward": 131,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 133,
+        "exact_query_vector": true,
+        "row_forward": 132,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          662
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          662
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 134,
+        "exact_query_vector": true,
+        "row_forward": 133,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "donor_sources": [],
+        "prefix_l1": 78516224.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 135,
+        "exact_query_vector": true,
+        "row_forward": 134,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 136,
+        "exact_query_vector": true,
+        "row_forward": 135,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 137,
+        "exact_query_vector": true,
+        "row_forward": 136,
+        "query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered",
+        "forward": 138,
+        "exact_query_vector": true,
+        "row_forward": 137,
+        "query_tokens": [
+          2349,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          2349,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 140,
+        "exact_query_vector": true,
+        "row_forward": 139,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 141,
+        "exact_query_vector": true,
+        "row_forward": 140,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 142,
+        "exact_query_vector": true,
+        "row_forward": 141,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 143,
+        "exact_query_vector": true,
+        "row_forward": 142,
+        "query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 144,
+        "exact_query_vector": true,
+        "row_forward": 143,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 145,
+        "exact_query_vector": true,
+        "row_forward": 144,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 146,
+        "exact_query_vector": true,
+        "row_forward": 145,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 147,
+        "exact_query_vector": true,
+        "row_forward": 146,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 148,
+        "exact_query_vector": true,
+        "row_forward": 147,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 149,
+        "exact_query_vector": true,
+        "row_forward": 148,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 150,
+        "exact_query_vector": true,
+        "row_forward": 149,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 151,
+        "exact_query_vector": true,
+        "row_forward": 150,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 152,
+        "exact_query_vector": true,
+        "row_forward": 151,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 153,
+        "exact_query_vector": true,
+        "row_forward": 152,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 154,
+        "exact_query_vector": true,
+        "row_forward": 153,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 155,
+        "exact_query_vector": true,
+        "row_forward": 154,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 156,
+        "exact_query_vector": true,
+        "row_forward": 155,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 157,
+        "exact_query_vector": true,
+        "row_forward": 156,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 158,
+        "exact_query_vector": true,
+        "row_forward": 157,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 159,
+        "exact_query_vector": true,
+        "row_forward": 158,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 160,
+        "exact_query_vector": true,
+        "row_forward": 159,
+        "query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          0,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 161,
+        "exact_query_vector": true,
+        "row_forward": 160,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 162,
+        "exact_query_vector": true,
+        "row_forward": 161,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 163,
+        "exact_query_vector": true,
+        "row_forward": 162,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 164,
+        "exact_query_vector": true,
+        "row_forward": 163,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 165,
+        "exact_query_vector": true,
+        "row_forward": 164,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 166,
+        "exact_query_vector": true,
+        "row_forward": 165,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 167,
+        "exact_query_vector": true,
+        "row_forward": 166,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 168,
+        "exact_query_vector": true,
+        "row_forward": 167,
+        "query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "row_query_tokens": [
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 169,
+        "exact_query_vector": true,
+        "row_forward": 168,
+        "query_tokens": [
+          32,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          2185
+        ],
+        "row_query_tokens": [
+          32,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          2185
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 170,
+        "exact_query_vector": true,
+        "row_forward": 169,
+        "query_tokens": [
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          1
+        ],
+        "row_query_tokens": [
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          1
+        ],
+        "donor_sources": [],
+        "prefix_l1": 90472448.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 171,
+        "exact_query_vector": true,
+        "row_forward": 170,
+        "query_tokens": [
+          0,
+          2349,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          2349,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 172,
+        "exact_query_vector": true,
+        "row_forward": 171,
+        "query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          1,
+          4096,
+          4096,
+          4096,
+          4096,
+          4096,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 298139648.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 173,
+        "exact_query_vector": true,
+        "row_forward": 172,
+        "query_tokens": [
+          0,
+          0,
+          662,
+          4096,
+          4096,
+          4096,
+          71,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          662,
+          4096,
+          4096,
+          4096,
+          71,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 0.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 174,
+        "exact_query_vector": true,
+        "row_forward": 173,
+        "query_tokens": [
+          0,
+          0,
+          1,
+          2974,
+          4096,
+          72,
+          1,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          1,
+          2974,
+          4096,
+          72,
+          1,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 83103744.0
+      },
+      {
+        "arm": "lane",
+        "case": "wide-staggered-reversed",
+        "forward": 175,
+        "exact_query_vector": true,
+        "row_forward": 174,
+        "query_tokens": [
+          0,
+          0,
+          0,
+          1,
+          625,
+          1,
+          0,
+          0
+        ],
+        "row_query_tokens": [
+          0,
+          0,
+          0,
+          1,
+          625,
+          1,
+          0,
+          0
+        ],
+        "donor_sources": [],
+        "prefix_l1": 322428928.0
+      }
+    ]
+  },
+  "hot_coverage": {
+    "C4-hot8": {
+      "eligible_expert_rows": 109290780,
+      "oracle_coverage": 0.7370480474199196,
+      "previous_forward_coverage": 0.7312412904363936
+    },
+    "C4-hot16": {
+      "eligible_expert_rows": 109290780,
+      "oracle_coverage": 0.9109695895664758,
+      "previous_forward_coverage": 0.9064286209687588
+    },
+    "C128-hot8": {
+      "eligible_expert_rows": 102818006,
+      "oracle_coverage": 0.6942345682136648,
+      "previous_forward_coverage": 0.6878801462070758
+    },
+    "C128-hot16": {
+      "eligible_expert_rows": 102818006,
+      "oracle_coverage": 0.8931959738647334,
+      "previous_forward_coverage": 0.8881890006697855
+    }
+  },
+  "calibration_passed": false,
+  "policy_sweep_ran": false,
+  "loads": {
+    "cohort": 92,
+    "agentx64-0p375": 235,
+    "agentx64-0p5": 195
+  },
+  "source_prediction": {
+    "cohort": {
+      "n": 92,
+      "mean": 1.0,
+      "p50": 1.0,
+      "p90": 1.0,
+      "max": 1.0
+    },
+    "agentx64-0p375": {
+      "n": 235,
+      "mean": 0.9829787234042553,
+      "p50": 1.0,
+      "p90": 1.0,
+      "max": 1.0
+    },
+    "agentx64-0p5": {
+      "n": 195,
+      "mean": 0.958974358974359,
+      "p50": 1.0,
+      "p90": 1.0,
+      "max": 1.0
+    }
+  },
+  "normalization": "Cohort per-layer owner FFN occupied union; AgentX uses cohort type medians. No fit to AgentX output/forward labels."
+}

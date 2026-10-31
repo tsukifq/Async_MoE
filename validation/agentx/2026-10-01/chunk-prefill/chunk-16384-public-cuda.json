@@ -1,0 +1,374 @@
+{
+  "file": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384/public/nsys.1.sqlite",
+  "closed_forward_count": 7,
+  "frames": [
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 463.510433,
+      "allocation_api_per_rank": {
+        "cudaMalloc_v3020": {
+          "calls": 10.5,
+          "ms": 11.659254875000006,
+          "failed_calls": 0.0
+        }
+      }
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 301.377825,
+      "allocation_api_per_rank": {
+        "cudaMalloc_v3020": {
+          "calls": 0.25,
+          "ms": 0.47579275,
+          "failed_calls": 0.0
+        }
+      }
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 293.088477,
+      "allocation_api_per_rank": {
+        "cudaMalloc_v3020": {
+          "calls": 0.25,
+          "ms": 0.086490625,
+          "failed_calls": 0.0
+        }
+      }
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 294.244834,
+      "allocation_api_per_rank": {
+        "cudaMalloc_v3020": {
+          "calls": 0.375,
+          "ms": 0.14033337499999998,
+          "failed_calls": 0.0
+        }
+      }
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 296.766711
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 295.282431
+    },
+    {
+      "stage": "prefill",
+      "input_tokens": 2048,
+      "active_dp_ranks": 1,
+      "host_interval_ms": 297.563434
+    }
+  ],
+  "stages": {
+    "prefill": {
+      "forward_count": 7,
+      "mean_host_interval_ms": 320.2620207142857,
+      "cpu_module_inclusive_ms_per_rank_forward": {
+        ".self_attn": 11.131411,
+        ".mlp.experts": 277.152747,
+        ".mlp.shared_experts": 2.60457
+      },
+      "gpu_ms_per_rank_forward": {
+        "legacy_expert_pack": 0.758844,
+        "expert_activation_quant": 4.990281,
+        "expert_gemm": 36.402182,
+        "other": 10.925288,
+        "other_activation_quant": 1.022598,
+        "ep_transport_or_wait": 227.036797,
+        "other_gemm": 9.297096,
+        "attention": 5.014455
+      },
+      "kernel_calls_per_rank_forward": {
+        "legacy_expert_pack": 129.0,
+        "expert_activation_quant": 268.75,
+        "expert_gemm": 86.0,
+        "other": 162.125,
+        "other_activation_quant": 80.304,
+        "ep_transport_or_wait": 217.875,
+        "other_gemm": 40.25,
+        "attention": 5.5
+      },
+      "cuda_api": {
+        "cuLaunchKernelEx": {
+          "calls_per_rank_forward": 408.375,
+          "ms_per_rank_forward": 2.92304,
+          "return_value_counts": {
+            "0": 22869
+          }
+        },
+        "cuTensorMapEncodeTiled": {
+          "calls_per_rank_forward": 515.5,
+          "ms_per_rank_forward": 0.166429,
+          "return_value_counts": {
+            "0": 28868
+          }
+        },
+        "cuKernelGetName": {
+          "calls_per_rank_forward": 170.929,
+          "ms_per_rank_forward": 0.062662,
+          "return_value_counts": {
+            "0": 9572
+          }
+        },
+        "cuKernelGetAttribute": {
+          "calls_per_rank_forward": 44.25,
+          "ms_per_rank_forward": 0.016456,
+          "return_value_counts": {
+            "0": 2478
+          }
+        },
+        "cudaEventCreateWithFlags_v3020": {
+          "calls_per_rank_forward": 231.25,
+          "ms_per_rank_forward": 0.331359,
+          "return_value_counts": {
+            "0": 12950
+          }
+        },
+        "cudaEventRecord_v3020": {
+          "calls_per_rank_forward": 725.75,
+          "ms_per_rank_forward": 0.838947,
+          "return_value_counts": {
+            "0": 40642
+          }
+        },
+        "cudaStreamWaitEvent_v3020": {
+          "calls_per_rank_forward": 230.25,
+          "ms_per_rank_forward": 0.379559,
+          "return_value_counts": {
+            "0": 12894
+          }
+        },
+        "cudaStreamIsCapturing_v10000": {
+          "calls_per_rank_forward": 127.357,
+          "ms_per_rank_forward": 0.085991,
+          "return_value_counts": {
+            "0": 7132
+          }
+        },
+        "cudaMalloc_v3020": {
+          "calls_per_rank_forward": 1.625,
+          "ms_per_rank_forward": 1.765982,
+          "return_value_counts": {
+            "0": 91
+          }
+        },
+        "cudaLaunchKernelExC_v11060": {
+          "calls_per_rank_forward": 410.5,
+          "ms_per_rank_forward": 3.275377,
+          "return_value_counts": {
+            "0": 22988
+          }
+        },
+        "cudaEventDestroy_v3020": {
+          "calls_per_rank_forward": 231.107,
+          "ms_per_rank_forward": 0.14082,
+          "return_value_counts": {
+            "0": 12942
+          }
+        },
+        "cudaEventQuery_v3020": {
+          "calls_per_rank_forward": 1016.875,
+          "ms_per_rank_forward": 2.135733,
+          "return_value_counts": {
+            "0": 31128,
+            "600": 25817
+          }
+        },
+        "cudaMemcpyAsync_v3020": {
+          "calls_per_rank_forward": 51.661,
+          "ms_per_rank_forward": 0.630667,
+          "return_value_counts": {
+            "0": 2893
+          }
+        },
+        "cudaEventRecordWithFlags_v11010": {
+          "calls_per_rank_forward": 61.357,
+          "ms_per_rank_forward": 0.121738,
+          "return_value_counts": {
+            "0": 3436
+          }
+        },
+        "cudaLaunchKernel_v7000": {
+          "calls_per_rank_forward": 170.929,
+          "ms_per_rank_forward": 1.234447,
+          "return_value_counts": {
+            "0": 9572
+          }
+        },
+        "cudaMemsetAsync_v3020": {
+          "calls_per_rank_forward": 9.0,
+          "ms_per_rank_forward": 0.080027,
+          "return_value_counts": {
+            "0": 504
+          }
+        },
+        "cudaEventSynchronize_v3020": {
+          "calls_per_rank_forward": 0.857,
+          "ms_per_rank_forward": 0.00796,
+          "return_value_counts": {
+            "0": 48
+          }
+        },
+        "cuLibraryLoadData": {
+          "calls_per_rank_forward": 0.143,
+          "ms_per_rank_forward": 0.084422,
+          "return_value_counts": {
+            "0": 8
+          }
+        },
+        "cuLibraryGetKernel": {
+          "calls_per_rank_forward": 0.214,
+          "ms_per_rank_forward": 0.000231,
+          "return_value_counts": {
+            "0": 12
+          }
+        },
+        "cuLibraryLoadFromFile": {
+          "calls_per_rank_forward": 0.107,
+          "ms_per_rank_forward": 0.009569,
+          "return_value_counts": {
+            "0": 6
+          }
+        },
+        "cuLibraryGetKernelCount": {
+          "calls_per_rank_forward": 0.107,
+          "ms_per_rank_forward": 3.6e-05,
+          "return_value_counts": {
+            "0": 6
+          }
+        },
+        "cuLibraryEnumerateKernels": {
+          "calls_per_rank_forward": 0.107,
+          "ms_per_rank_forward": 2.6e-05,
+          "return_value_counts": {
+            "0": 6
+          }
+        },
+        "cuKernelGetFunction": {
+          "calls_per_rank_forward": 0.107,
+          "ms_per_rank_forward": 0.024372,
+          "return_value_counts": {
+            "0": 6
+          }
+        },
+        "cuKernelSetAttribute": {
+          "calls_per_rank_forward": 0.214,
+          "ms_per_rank_forward": 0.077568,
+          "return_value_counts": {
+            "0": 12
+          }
+        },
+        "cuModuleLoadData": {
+          "calls_per_rank_forward": 0.125,
+          "ms_per_rank_forward": 0.009389,
+          "return_value_counts": {
+            "0": 7
+          }
+        },
+        "cudaStreamSynchronize_v3020": {
+          "calls_per_rank_forward": 0.125,
+          "ms_per_rank_forward": 0.01825,
+          "return_value_counts": {
+            "0": 7
+          }
+        },
+        "cudaGetDriverEntryPointByVersion_v12050": {
+          "calls_per_rank_forward": 10.75,
+          "ms_per_rank_forward": 0.007792,
+          "return_value_counts": {
+            "0": 602
+          }
+        },
+        "cudaHostAlloc_v3020": {
+          "calls_per_rank_forward": 0.036,
+          "ms_per_rank_forward": 0.000721,
+          "return_value_counts": {
+            "0": 2
+          }
+        }
+      },
+      "gpu_by_rank_ms_per_forward": {
+        "3": {
+          "legacy_expert_pack": 0.742493,
+          "expert_activation_quant": 4.70974,
+          "expert_gemm": 35.91533,
+          "other": 1.385352,
+          "other_activation_quant": 0.003237,
+          "ep_transport_or_wait": 253.46035
+        },
+        "5": {
+          "legacy_expert_pack": 0.762091,
+          "expert_activation_quant": 4.797343,
+          "expert_gemm": 36.710385,
+          "other": 1.487418,
+          "other_activation_quant": 0.003113,
+          "ep_transport_or_wait": 254.517477
+        },
+        "1": {
+          "legacy_expert_pack": 0.777892,
+          "expert_activation_quant": 4.872397,
+          "expert_gemm": 36.972249,
+          "other": 1.219056,
+          "other_activation_quant": 0.003159,
+          "ep_transport_or_wait": 252.01075
+        },
+        "7": {
+          "ep_transport_or_wait": 256.201055,
+          "legacy_expert_pack": 0.748631,
+          "expert_activation_quant": 4.739303,
+          "expert_gemm": 36.306885,
+          "other": 1.496541,
+          "other_activation_quant": 0.003337
+        },
+        "4": {
+          "other_activation_quant": 8.157596,
+          "other": 77.468225,
+          "other_gemm": 74.376766,
+          "ep_transport_or_wait": 40.634457,
+          "attention": 40.115643,
+          "expert_activation_quant": 6.491687,
+          "legacy_expert_pack": 0.746011,
+          "expert_gemm": 35.771274
+        },
+        "2": {
+          "ep_transport_or_wait": 255.485829,
+          "legacy_expert_pack": 0.737194,
+          "expert_activation_quant": 4.650857,
+          "expert_gemm": 35.464227,
+          "other": 1.340331,
+          "other_activation_quant": 0.003122
+        },
+        "6": {
+          "legacy_expert_pack": 0.780079,
+          "expert_activation_quant": 4.861942,
+          "expert_gemm": 37.30295,
+          "other": 1.525947,
+          "other_activation_quant": 0.003246,
+          "ep_transport_or_wait": 251.623196
+        },
+        "0": {
+          "ep_transport_or_wait": 252.361262,
+          "legacy_expert_pack": 0.776358,
+          "expert_activation_quant": 4.798981,
+          "expert_gemm": 36.774158,
+          "other": 1.479431,
+          "other_activation_quant": 0.003973
+        }
+      }
+    }
+  }
+}

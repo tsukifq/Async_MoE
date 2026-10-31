@@ -1,0 +1,38 @@
+{
+  "schema": "async-moe-gate-checks-v1",
+  "cpu_unit_tests": {
+    "command": [
+      "/home/o_qinjin/.venvs/llm-base/bin/python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit"
+    ],
+    "passed": 98
+  },
+  "runtime_gpu_tests": "Actual gate execution: burst passed; soak failed on latency drift. Existing correctness evidence reused.",
+  "dry_run_from_main": "main-tool-dry-run/plan.json; formal source/binary/subset hashes verified",
+  "native_lane_commit": "8f0d458d086845a679976598295d0bb17d73152b",
+  "native_lane_branch": "experiment/h20-host-slot-sync",
+  "native_buffer_sha256": "d5fc8191efeea086b89b4ad43cae32922823ef3944f1d0820f267aae2d654308",
+  "source_sha256": {
+    "profiler/async_chain.py": "860aa5aefcfb3f7261dc26c08dc8b60d89732ba28044bd39396e6e7d7a754ed7",
+    "profiler/hooks/sitecustomize.py": "7190915fd7487a807107433893d1bb17f7618dee838c8adcfe334871c25e0449",
+    "tests/unit/test_async_chain.py": "9c217e951c606fdd6ad61c91465ddfe38d55f1c65d47671df68c81cb29025ad7",
+    "tools/analyze_async_chain.py": "4c25507c80f1b5cd24a2db5a0c5710dd9863f83c50af7f7d599c445346187891",
+    "tools/calibrate_attention_cost.py": "485d628cc819222e3b313a2d536c8cfd8013f44f6b7ece1e89da302833eb1e09",
+    "tools/compare_async_chains.py": "c7160dfc4e8dc6cece234ef644ea783baeab249e3892df424b16d2fce0110478",
+    "tools/plot_async_chain.py": "9e445b6d87d8bd60a59419aa4a6f4ea2be786938ec095746048e22a413e9cbc4",
+    "tools/profile_async_chain.py": "45dec657c084916712c96d6fdf956748cfdab8e1c4b12e654029dd8e20d6288c",
+    "tools/summarize_async_chain.py": "cbba19664d60dcef7c20503d7412b1725d335fea678f02f0a9406763bc47f6c2",
+    "benchmarks/common/async_gate.py": "7aa87e74c5015472e1838b91d4c9b9ec23815c892fb62082bd3bd4f5e1218b3e",
+    "benchmarks/hooks/allocator/sitecustomize.py": "1adbcf6cae19fd0ef062d96ac7163eceda602ccc45466945f59c430498349a64",
+    "profiler/ASYNC_CHAIN.md": "b0de1cf69883f091b3a8cca071299eaf6ef640f19280c70e8470b269c379f1e5",
+    "profiler/migration.py": "055ce42e8daf0cf6f12e93fdfa0770a0982ad4b9f0ecccc4b05e3152c16caa04",
+    "tests/unit/test_async_gate.py": "ba5a361672b74a9aa46c1c3eb77bd9535d78a8d65fef8d730d6b87c787aaee7f",
+    "tools/run_async_gate.py": "2ab118431b64b936ce57acee0c9a085cc1b5a9aaaf29e8c217ff685ab8f10c1c"
+  },
+  "owned_gpu_services_stopped": true,
+  "all_gpu_memory_used_mib": 0,
+  "superseded_d0_included": false
+}

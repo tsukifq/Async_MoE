@@ -1,0 +1,73 @@
+{
+  "dataset": "semianalysisai/cc-traces-weka-062126",
+  "revision": "23f152f6f0f9399a85901b89a6458def0ef16729",
+  "scope": "fixed_complete_trace_subset",
+  "source_file": "traces.jsonl",
+  "source_sha256": "582d436e9a0dcd95b8e247ff10d8df3c607b939a066af1243f958bc6a8d5e1c0",
+  "parent_source_sha256": "29b6a19e751ff5230771519aab755f80a0f43a4ba9cf96b72d3a6a437ec99276",
+  "selection": "lowest recorded output token cost, tie-break by root id; original bytes/order retained",
+  "limitation": "Iteration sample biased toward inexpensive traces; not a representative full-corpus estimate",
+  "selected_root_ids": [
+    "240cd2e1b10e5b738ac6fee166b2aca7eff2",
+    "979ae6377c88be0e93531cdb9632795b6a7a",
+    "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+    "bbdcb12440a7ab3496b9fac8b5f9824b1672"
+  ],
+  "root_sessions": 4,
+  "roots": [
+    {
+      "id": "979ae6377c88be0e93531cdb9632795b6a7a",
+      "main_requests": 29,
+      "child_sessions": 0,
+      "child_requests": 0,
+      "requests": 29,
+      "input_tokens": 1200896,
+      "output_tokens": 3875,
+      "zero_output_requests": 0,
+      "zero_input_requests": 0,
+      "peak_input_plus_output": 48970
+    },
+    {
+      "id": "bbdcb12440a7ab3496b9fac8b5f9824b1672",
+      "main_requests": 2,
+      "child_sessions": 1,
+      "child_requests": 19,
+      "requests": 21,
+      "input_tokens": 818752,
+      "output_tokens": 3949,
+      "zero_output_requests": 0,
+      "zero_input_requests": 0,
+      "peak_input_plus_output": 54926
+    },
+    {
+      "id": "9ec047754f4ddd94a59fcd0d85213d5f3b1b",
+      "main_requests": 21,
+      "child_sessions": 0,
+      "child_requests": 0,
+      "requests": 21,
+      "input_tokens": 1069952,
+      "output_tokens": 4258,
+      "zero_output_requests": 0,
+      "zero_input_requests": 0,
+      "peak_input_plus_output": 89868
+    },
+    {
+      "id": "240cd2e1b10e5b738ac6fee166b2aca7eff2",
+      "main_requests": 20,
+      "child_sessions": 0,
+      "child_requests": 0,
+      "requests": 20,
+      "input_tokens": 1433856,
+      "output_tokens": 4266,
+      "zero_output_requests": 0,
+      "zero_input_requests": 0,
+      "peak_input_plus_output": 114435
+    }
+  ],
+  "requests": 91,
+  "input_tokens": 4523456,
+  "output_tokens": 16348,
+  "zero_output_requests": 0,
+  "expected_wire_output_tokens": 16348,
+  "replay_directory": "replay"
+}

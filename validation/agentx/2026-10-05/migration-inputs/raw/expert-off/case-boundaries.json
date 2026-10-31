@@ -1,0 +1,50 @@
+[
+  {
+    "case": "warmup-wide-staggered",
+    "start_host_monotonic_ns": 40354567539255286,
+    "end_host_monotonic_ns": 40354594975724379,
+    "indices": [
+      11,
+      1,
+      4,
+      7,
+      17,
+      12,
+      48,
+      14
+    ],
+    "rate": 1000000.0
+  },
+  {
+    "case": "warmup-wide-staggered-reversed",
+    "start_host_monotonic_ns": 40354595115344111,
+    "end_host_monotonic_ns": 40354620950005757,
+    "indices": [
+      14,
+      48,
+      12,
+      17,
+      7,
+      4,
+      1,
+      11
+    ],
+    "rate": 1000000.0
+  },
+  {
+    "case": "wide-staggered",
+    "start_host_monotonic_ns": 40354621029199210,
+    "end_host_monotonic_ns": 40354659859835333,
+    "indices": [
+      11,
+      1,
+      4,
+      7,
+      17,
+      12,
+      48,
+      14
+    ],
+    "rate": 0.5
+  }
+]

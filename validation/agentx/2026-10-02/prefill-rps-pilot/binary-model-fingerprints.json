@@ -1,0 +1,22 @@
+{
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_ep/_C.cpython-312-x86_64-linux-gnu.so": {
+    "bytes": 35263872,
+    "sha256": "e0c9d8af67733ee23a1800a78b38449c113055e19babe70e6fb4ca40554aa5a3"
+  },
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_gemm/_C.cpython-312-x86_64-linux-gnu.so": {
+    "bytes": 20283440,
+    "sha256": "b242f6ae3adfe1a68c2b35311c8fd1480864863d6398ba19dcadc7f27194ec57"
+  },
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps/sgl_kernel/sm90/common_ops.abi3.so": {
+    "bytes": 18635976,
+    "sha256": "fdff847e8f2033a7cfb1d0c021f2e9f3659541cc70c150ff757f6a81f935d385"
+  },
+  "/home/o_qinjin/models/DeepSeek-V4-Flash-FP8/config.json": {
+    "bytes": 1724,
+    "sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5"
+  },
+  "/home/o_qinjin/models/DeepSeek-V4-Flash-FP8/model.safetensors.index.json": {
+    "bytes": 5371381,
+    "sha256": "7e975ba3bef8947a94e7da0abd60888375b232b4dfad883d59653e65c6ba522a"
+  }
+}

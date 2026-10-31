@@ -1,0 +1,7 @@
+{
+  "analyzer_source": "tools/analyze_ffn_gaps.py",
+  "analyzer_sha256": "0213b2cadb0027532755dd6a49450b61cdfa500b803c7aa73d5e395db823517e",
+  "new_gpu_run": false,
+  "excluded_first_forward": true,
+  "no_wait_free_transport_estimate": true
+}

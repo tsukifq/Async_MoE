@@ -1,0 +1,34 @@
+{
+  "scope": "two arms, rates 0.25/0.375/0.5, three independent restart blocks",
+  "kind": "estimated; actual GPU supplement measured only 0.375",
+  "old_nonload_s": [
+    118.0245258407092,
+    134.37161361629342,
+    132.84251401096964,
+    133.74383218398617,
+    117.36089665533922,
+    133.9339587497759,
+    136.22381391155386,
+    134.39654205616807,
+    135.05615521303463,
+    119.6853326325259,
+    119.49950124164343,
+    133.78739949709654
+  ],
+  "new_nonload_s": [
+    111.97776407654237,
+    111.87906244445992,
+    111.89678021941614,
+    110.14802430112888,
+    111.64447410884998,
+    112.05342566688728
+  ],
+  "old_nonload_median_s": 133.76561584054136,
+  "new_nonload_median_s": 111.88792133193803,
+  "payload_total_s": 3590.0664045736194,
+  "old_estimated_s": 5997.847489703364,
+  "reuse_estimated_s": 4286.906388685966,
+  "saving_estimated_s": 1710.941101017398,
+  "saving_fraction": 0.2852591873925785,
+  "caveats": "Historical .25/.5 measured independently; multi-rate cache/allocator warm history and source revision can change cohort time. No claim of measured multi-rate walltime."
+}

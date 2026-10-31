@@ -1,0 +1,521 @@
+{
+  "schema": "async-moe-bench-comparison-v1",
+  "independent_pairs": 5,
+  "threshold_fraction": 0.03,
+  "allowed_differences": {
+    "treatment.server_overrides.deepep_config": {
+      "baseline": null,
+      "candidate": {
+        "path": "benchmarks/configs/deepep-normal-h20.json",
+        "sha256": "99f43b87fa55f6734f6205aeef85c78ec95f9e0afab6341d5cdd666ca58551fd"
+      }
+    }
+  },
+  "confidence_method": "paired_block_percentile_bootstrap_median_ratio_5000_seed0",
+  "cases": {
+    "cold-prefill": {
+      "status": "WITHIN_TOLERANCE",
+      "metric": "one_token_request_latency_median_s",
+      "median_latency_ratio": 0.9821726069861001,
+      "latency_change_percent": -1.7827393013899906,
+      "ratio_ci95": [
+        0.9738792734656961,
+        0.9831430557475992
+      ],
+      "pairs": [
+        {
+          "pair_id": "public-deepep-tuned-cold-32768",
+          "repeat_id": "0",
+          "baseline": 13.343344010412693,
+          "candidate": 12.994806170463562,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 70846,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70880,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 72898,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70312,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 70588,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 70564,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70372,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 70700,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 71168,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70722,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 73344,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70894,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 71034,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 71010,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70818,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71394,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cold-32768",
+          "repeat_id": "1",
+          "baseline": 13.321806624531746,
+          "candidate": 13.023475341498852,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 70722,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70880,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 72898,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70312,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 70724,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 70564,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70372,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 70940,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 71168,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70644,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 73344,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70762,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 71038,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 71006,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70818,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71390,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cold-32768",
+          "repeat_id": "2",
+          "baseline": 13.302034303545952,
+          "candidate": 13.073746748268604,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 70726,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 71036,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 72898,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70312,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 70592,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 70564,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70372,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 70964,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 71172,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70644,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 73344,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70758,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 71170,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 71014,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70818,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71386,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cold-32768",
+          "repeat_id": "3",
+          "baseline": 13.29469645023346,
+          "candidate": 13.057686671614647,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 70846,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 71036,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 72898,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70316,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 70592,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 70564,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70372,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71060,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 71168,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 71342,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 73344,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70762,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 71034,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 71010,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70818,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71510,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cold-32768",
+          "repeat_id": "4",
+          "baseline": 13.290581621229649,
+          "candidate": 13.066543027758598,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 70726,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70880,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 72898,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70308,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 70592,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 70564,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70372,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71196,
+              "total_mib": 97871
+            }
+          ],
+          "candidate_memory": [
+            {
+              "gpu": 0,
+              "used_mib": 71168,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 1,
+              "used_mib": 70644,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 2,
+              "used_mib": 73344,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 3,
+              "used_mib": 70758,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 4,
+              "used_mib": 71038,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 5,
+              "used_mib": 71010,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 6,
+              "used_mib": 70818,
+              "total_mib": 97871
+            },
+            {
+              "gpu": 7,
+              "used_mib": 71510,
+              "total_mib": 97871
+            }
+          ],
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        }
+      ],
+      "environment_verified": true,
+      "reference_checked_both_arms": false
+    }
+  }
+}

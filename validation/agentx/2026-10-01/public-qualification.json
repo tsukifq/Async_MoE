@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "probes": [
+    {
+      "id": "5a28b62afe7c4642aabb87a533d91422",
+      "object": "chat.completion",
+      "created": 1790831217,
+      "model": "deepseek-v4-flash-fp8",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "**Expert parallelism** is a distributed training strategy where different parts of a deep learning model (e.g., different layers or groups of layers) are placed on separate",
+            "reasoning_content": null,
+            "tool_calls": null
+          },
+          "logprobs": null,
+          "finish_reason": "length",
+          "matched_stop": null
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 13,
+        "total_tokens": 45,
+        "completion_tokens": 32,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "metadata": {
+        "weight_version": "default"
+      }
+    },
+    {
+      "id": "0faebd19c9b54eeabf5260728bfc41dc",
+      "object": "chat.completion",
+      "created": 1790831225,
+      "model": "deepseek-v4-flash-fp8",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "It appears you've repeated the phrase **\"Engineering validation of expert dispatch\"** many times. This seems like a request for information or a definition regarding that specific",
+            "reasoning_content": null,
+            "tool_calls": null
+          },
+          "logprobs": null,
+          "finish_reason": "length",
+          "matched_stop": null
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 12293,
+        "total_tokens": 12325,
+        "completion_tokens": 32,
+        "prompt_tokens_details": null,
+        "reasoning_tokens": 0
+      },
+      "metadata": {
+        "weight_version": "default"
+      }
+    }
+  ]
+}

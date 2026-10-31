@@ -1,0 +1,13 @@
+{
+  "cpu_unit_tests": {
+    "command": "python -m pytest -q tests/unit",
+    "passed": 136,
+    "new_model_cases": 30,
+    "isolated_worktree_passed": 109,
+    "isolated_worktree_exclusion": "Uninitialized SGLang submodule; parser tests included in the main-checkout 136 passes."
+  },
+  "calibration_cli_exit_code": 2,
+  "gpu_runs": 0,
+  "runtime_changes": 0,
+  "policy_sweep": "not_run_calibration_failed"
+}

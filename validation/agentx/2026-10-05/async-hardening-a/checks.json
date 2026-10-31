@@ -1,0 +1,79 @@
+{
+  "unit_tests": 10,
+  "old_new_gpu_metrics_and_host_api_aggregates_identical": [
+    "fixed2",
+    "lane"
+  ],
+  "readiness_order_violations": 0,
+  "cleanup": {
+    "gpu_memory_used_mib": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "gpu_utilization_pct": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "active_compute_processes": 0,
+    "sampling_containers": {
+      "asyncep-chain-a-fixed2-fixed2": "stopped",
+      "asyncep-chain-a-lane-lane": "stopped"
+    }
+  },
+  "code_sha256": {
+    "profiler/async_chain.py": "860aa5aefcfb3f7261dc26c08dc8b60d89732ba28044bd39396e6e7d7a754ed7",
+    "profiler/hooks/sitecustomize.py": "7190915fd7487a807107433893d1bb17f7618dee838c8adcfe334871c25e0449",
+    "tools/analyze_async_chain.py": "4c25507c80f1b5cd24a2db5a0c5710dd9863f83c50af7f7d599c445346187891",
+    "tools/calibrate_attention_cost.py": "485d628cc819222e3b313a2d536c8cfd8013f44f6b7ece1e89da302833eb1e09",
+    "tools/compare_async_chains.py": "c7160dfc4e8dc6cece234ef644ea783baeab249e3892df424b16d2fce0110478",
+    "tools/profile_async_chain.py": "45dec657c084916712c96d6fdf956748cfdab8e1c4b12e654029dd8e20d6288c",
+    "tools/summarize_async_chain.py": "9a9d7b96783ca271a073faa93837c4d2b1cc17433c9e2554ed11b338ce68986c",
+    "tools/plot_async_chain.py": "9e445b6d87d8bd60a59419aa4a6f4ea2be786938ec095746048e22a413e9cbc4",
+    "tests/unit/test_async_chain.py": "9c217e951c606fdd6ad61c91465ddfe38d55f1c65d47671df68c81cb29025ad7"
+  },
+  "plan_sha256": "81ed663836f0c3ecb67de09622f10397a2b2b3879f3a1566a41325a01910bc1e",
+  "capture_qualification": {
+    "public/wide-staggered": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    },
+    "public/wide-staggered-reversed": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    },
+    "fixed2/wide-staggered": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    },
+    "fixed2/wide-staggered-reversed": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    },
+    "lane/wide-staggered": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    },
+    "lane/wide-staggered-reversed": {
+      "requests": 8,
+      "prompt_tokens_match": true,
+      "completed_and_done_marker": true
+    }
+  }
+}

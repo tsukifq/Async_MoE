@@ -1,0 +1,159 @@
+{
+  "schema": "async-moe-memory-headroom-v1",
+  "hardware_sha256": "d6a982fb8ee5843014f762053b51b6b81983a6bccf33d36e6c3472f3c5cbf0a0",
+  "scope": "Observed maxima across soak/burst, excludes warmup. Storage fit only, no staging, allocator or GEMM workspace reserved. Public has burst only.",
+  "arms": {
+    "fixed2": {
+      "sources": [
+        {
+          "path": "validation/agentx/2026-10-05/async-gate/run/fixed2/soak/gpu-monitor.jsonl.gz",
+          "sha256": "f1b6d4eaaf2bfa844733d71154b3ab79fc8d37120f1d2b867f37feb247c0be06"
+        },
+        {
+          "path": "validation/agentx/2026-10-05/async-gate/run/fixed2/burst/gpu-monitor.jsonl.gz",
+          "sha256": "b34903151c7591bdc4a67799dfe8b94067ee5a802f08539248b731fda86ec700"
+        }
+      ],
+      "gpus": [
+        {
+          "dp": 0,
+          "peak_mib": 85456.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 12415.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 517
+        },
+        {
+          "dp": 1,
+          "peak_mib": 85706.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 12165.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 506
+        },
+        {
+          "dp": 2,
+          "peak_mib": 84442.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 13429.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 559
+        },
+        {
+          "dp": 3,
+          "peak_mib": 86366.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 11505.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 479
+        },
+        {
+          "dp": 4,
+          "peak_mib": 82316.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 15555.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 647
+        },
+        {
+          "dp": 5,
+          "peak_mib": 85866.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 12005.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 500
+        },
+        {
+          "dp": 6,
+          "peak_mib": 84478.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 13393.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 557
+        },
+        {
+          "dp": 7,
+          "peak_mib": 85450.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 12421.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 517
+        }
+      ]
+    },
+    "public": {
+      "sources": [
+        {
+          "path": "validation/agentx/2026-10-05/async-gate/run/public/burst/gpu-monitor.jsonl.gz",
+          "sha256": "3275edd110e39137fc3684d392c110bbfbc583a20f23aa00f345dc30758fc488"
+        }
+      ],
+      "gpus": [
+        {
+          "dp": 0,
+          "peak_mib": 78276.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 19595.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 816
+        },
+        {
+          "dp": 1,
+          "peak_mib": 77386.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 20485.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 853
+        },
+        {
+          "dp": 2,
+          "peak_mib": 78564.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 19307.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 804
+        },
+        {
+          "dp": 3,
+          "peak_mib": 75466.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 22405.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 933
+        },
+        {
+          "dp": 4,
+          "peak_mib": 77060.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 20811.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 866
+        },
+        {
+          "dp": 5,
+          "peak_mib": 76312.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 21559.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 898
+        },
+        {
+          "dp": 6,
+          "peak_mib": 77232.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 20639.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 859
+        },
+        {
+          "dp": 7,
+          "peak_mib": 80176.0,
+          "total_mib": 97871.0,
+          "headroom_mib": 17695.0,
+          "b2_4p5GB_fits": true,
+          "max_experts_at_24MiB_plus_scales": 737
+        }
+      ]
+    }
+  }
+}

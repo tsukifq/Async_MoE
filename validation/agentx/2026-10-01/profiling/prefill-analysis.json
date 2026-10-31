@@ -1,0 +1,243 @@
+{
+  "scope": "Pure prefill-only request, but single active DP rank: first seven closed 1024-token chunks of the 89016-token prompt; not saturated 8-DP prefill",
+  "routed_rows_per_layer_mean_per_expert_rank": 768,
+  "full_capacity_rows_per_expert_rank": 80896,
+  "hypothetical_8dp_full_load_mean_valid_rows": 6144,
+  "hypothetical_8dp_full_load_not_measured": true,
+  "arms": {
+    "public": {
+      "nsight_file": "nsys.4.nsys-rep",
+      "forward_count": 7,
+      "global_input_tokens_per_chunk": [
+        1024,
+        1024,
+        1024,
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "active_dp_ranks_per_chunk": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expert_gemm_grid": [
+        [
+          {
+            "grid": [
+              78,
+              1,
+              1
+            ],
+            "calls": 4816
+          }
+        ]
+      ],
+      "api_by_chunk_per_rank": [
+        {
+          "chunk": 0,
+          "api": {
+            "cudaMalloc_v3020": {
+              "calls": 8.125,
+              "ms": 4.67140725
+            },
+            "cudaEventQuery_v3020": {
+              "calls": 906.0,
+              "ms": 1.985620125000002
+            }
+          }
+        },
+        {
+          "chunk": 1,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 834.625,
+              "ms": 1.931303624999996
+            },
+            "cudaMalloc_v3020": {
+              "calls": 0.125,
+              "ms": 0.06642725
+            }
+          }
+        },
+        {
+          "chunk": 2,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 854.25,
+              "ms": 1.9596043749999936
+            },
+            "cudaMalloc_v3020": {
+              "calls": 0.5,
+              "ms": 0.15712775
+            }
+          }
+        },
+        {
+          "chunk": 3,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 848.5,
+              "ms": 1.9219198749999957
+            }
+          }
+        },
+        {
+          "chunk": 4,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 870.25,
+              "ms": 1.926836374999999
+            }
+          }
+        },
+        {
+          "chunk": 5,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 848.0,
+              "ms": 1.9411627500000053
+            }
+          }
+        },
+        {
+          "chunk": 6,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 866.625,
+              "ms": 1.9593939999999992
+            },
+            "cudaMalloc_v3020": {
+              "calls": 0.5,
+              "ms": 0.16408775
+            }
+          }
+        }
+      ],
+      "method": "CPU API calls grouped by embedding NVTX CPU intervals, normalized across eight ranks; GPU/CPU cumulative durations not additive critical path"
+    },
+    "asyncep": {
+      "nsight_file": "nsys.3.nsys-rep",
+      "forward_count": 7,
+      "global_input_tokens_per_chunk": [
+        1024,
+        1024,
+        1024,
+        1024,
+        1024,
+        1024,
+        1024
+      ],
+      "active_dp_ranks_per_chunk": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expert_gemm_grid": [
+        [
+          {
+            "grid": [
+              54,
+              1,
+              1
+            ],
+            "calls": 4816
+          }
+        ]
+      ],
+      "api_by_chunk_per_rank": [
+        {
+          "chunk": 0,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7865.5,
+              "ms": 13.363696249999743
+            },
+            "cudaMalloc_v3020": {
+              "calls": 69.125,
+              "ms": 85.06302175000006
+            }
+          }
+        },
+        {
+          "chunk": 1,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7550.875,
+              "ms": 13.068463749999774
+            }
+          }
+        },
+        {
+          "chunk": 2,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7550.25,
+              "ms": 13.074290249999754
+            }
+          }
+        },
+        {
+          "chunk": 3,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7558.625,
+              "ms": 13.208037749999727
+            }
+          }
+        },
+        {
+          "chunk": 4,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7580.875,
+              "ms": 13.198311124999895
+            }
+          }
+        },
+        {
+          "chunk": 5,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7576.25,
+              "ms": 13.142321749999597
+            }
+          }
+        },
+        {
+          "chunk": 6,
+          "api": {
+            "cudaEventQuery_v3020": {
+              "calls": 7553.0,
+              "ms": 13.228470999999843
+            }
+          }
+        }
+      ],
+      "method": "CPU API calls grouped by embedding NVTX CPU intervals, normalized across eight ranks; GPU/CPU cumulative durations not additive critical path"
+    }
+  },
+  "unused_lane_down_input": {
+    "path": "third_party/sglang/python/sglang/srt/layers/moe/deepep_streaming.py",
+    "shape": [
+      8,
+      10112,
+      2048
+    ],
+    "dtype": "bfloat16",
+    "bytes": 331350016,
+    "mib": 316.0,
+    "observation": "allocated for swiglu_limit, retained as persistent tensor, not consumed by Hopper rank-merge wave_compute; merged_activation allocated separately",
+    "cpu_trace_allocations_per_8_forwards": 344,
+    "peak_memory_reduction_not_measured": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "version": "f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb",
+  "generic_defaults": {
+    "decode_graph": "full",
+    "cuda_prefill_graph": "breakable",
+    "disable_shared_experts_fusion": false,
+    "deepep_mode": "auto (normal for prefill, low_latency for decode)"
+  },
+  "effective_current_configuration": {
+    "model": "DeepSeek-V4-Flash-FP8",
+    "moe_a2a_backend": "deepep",
+    "deepep_mode": "normal",
+    "decode_graph": "disabled by DeepEP normal",
+    "prefill_graph": "disabled by DeepEP normal",
+    "shared_expert_fusion": "disabled by DeepSeek-V4 model unless explicitly enforced"
+  },
+  "evidence_sha256": {
+    ".runtime-cache/agentx/public-sglang/python/sglang/srt/server_args.py": "e04556de6d99ba8a76b91fffa49aa70ea9d65cd99f09d0da5d4cfe1228e28500",
+    ".runtime-cache/agentx/public-sglang/python/sglang/srt/model_executor/cuda_graph_config.py": "80c7af4449686618632ceb6625ed2057255067c29da729a5d4b6a36e52e496f2",
+    ".runtime-cache/agentx/public-sglang/python/sglang/srt/models/deepseek_v4.py": "cbf7f358cb173ca07019554a8a37474fd5416c20c493870d9917734b29399870"
+  },
+  "fusion_disable_flag_removed_run": {
+    "path": ".runtime-cache/agentx-chunk-32768-public-fusion-cold-32768-0-public-fusion/public-server.log",
+    "sha256": "7fff539e87d60380c6fa406739141b935804ae60b5ef62def14f120e1394b801",
+    "message": "Config does not support fused shared expert(s). Shared experts fusion optimization is disabled."
+  },
+  "scope": "Generic defaults are distinct from resolved backend/model defaults. Merely removing the two explicit disable flags does not enable these optimizations in this pinned DeepSeek-V4 + DeepEP normal configuration. The runner explicitly selects normal for this prefill-only study; it is not a default auto-mode decode benchmark."
+}

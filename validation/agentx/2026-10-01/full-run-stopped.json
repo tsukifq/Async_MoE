@@ -1,0 +1,20 @@
+{
+  "status": "stopped_for_subset",
+  "full_corpus_completed": false,
+  "completed_requests": 236,
+  "target_requests": 98827,
+  "output_tokens": 235481,
+  "elapsed_s": 8381.31874094,
+  "output_tokens_s": 28.095936603598233,
+  "estimated_public_full_days_at_current_rate": 43.862008189150856,
+  "request_errors": 0,
+  "reason": "User requested only part of the dataset",
+  "live_status": {
+    "phase": "stopped_by_user_scope_change",
+    "updated_at": "2026-10-01 15:42:59 +0800",
+    "arm": "public",
+    "completed_records": 236,
+    "expected_requests": 98827,
+    "reason": "Switch to fixed small complete-trace subset; full corpus abandoned"
+  }
+}

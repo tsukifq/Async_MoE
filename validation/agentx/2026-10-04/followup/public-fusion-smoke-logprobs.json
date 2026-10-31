@@ -1,0 +1,68 @@
+{
+  "positions": 4088,
+  "top1_agreement": 0.46966731898238745,
+  "mean_abs_logprob_delta": 2.7462161231262954,
+  "p99_abs_logprob_delta": 10.761985570192337,
+  "max_abs_logprob_delta": 15.840644717216492,
+  "bitwise_identical": false,
+  "prompts": [
+    {
+      "id": "0bc9c4f798d321286bf39f2543c0c4e4c059::sa:subagent_001_3539a803:8",
+      "positions": 511,
+      "top1_agreement": 0.44227005870841485,
+      "max_abs_logprob_delta": 10.694653408019803,
+      "output_token_equal": false
+    },
+    {
+      "id": "0bed163ac9566086e14ffd85c7481096d49d:23",
+      "positions": 511,
+      "top1_agreement": 0.3835616438356164,
+      "max_abs_logprob_delta": 12.5866284314543,
+      "output_token_equal": true
+    },
+    {
+      "id": "12bd4c7c82ae413b035253cb800fc5312111::fa:000:1",
+      "positions": 511,
+      "top1_agreement": 0.4070450097847358,
+      "max_abs_logprob_delta": 13.670303225517273,
+      "output_token_equal": true
+    },
+    {
+      "id": "1fc68c514c7fb89dbc498ae9da77d5476cec::fa:003:92",
+      "positions": 511,
+      "top1_agreement": 0.538160469667319,
+      "max_abs_logprob_delta": 13.54628587514162,
+      "output_token_equal": false
+    },
+    {
+      "id": "21cde366f5bd2f0ff2031b0538496c7e2a05::sa:subagent_076_86ba07ed:1",
+      "positions": 511,
+      "top1_agreement": 0.5264187866927593,
+      "max_abs_logprob_delta": 15.840644717216492,
+      "output_token_equal": false
+    },
+    {
+      "id": "2a2da059b7425d9dc1f999fca1177bc1cdb9::sa:subagent_004_f01ffaac:5",
+      "positions": 511,
+      "top1_agreement": 0.4207436399217221,
+      "max_abs_logprob_delta": 13.212913513183594,
+      "output_token_equal": true
+    },
+    {
+      "id": "3cb1c6dc71a21714587287306ebe52748568::sa:subagent_041_9d957aed:3",
+      "positions": 511,
+      "top1_agreement": 0.5362035225048923,
+      "max_abs_logprob_delta": 12.058264851581043,
+      "output_token_equal": true
+    },
+    {
+      "id": "439e5f9ed3159bd826529d8ae5bd1536903f::sa:subagent_060_3f63b958:2",
+      "positions": 511,
+      "top1_agreement": 0.50293542074364,
+      "max_abs_logprob_delta": 11.379426252271514,
+      "output_token_equal": false
+    }
+  ],
+  "smoke_guard_pass": false,
+  "quality_equivalence_claimed": false
+}

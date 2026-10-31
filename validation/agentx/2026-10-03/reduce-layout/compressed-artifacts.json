@@ -1,0 +1,17 @@
+[
+  {
+    "path": "cohorts/direct/r0-asyncep/metrics-samples.jsonl",
+    "bytes": 11468692,
+    "sha256": "9299b841e06f101385a06f4ba900c63235a5672209849dfa5e260353496fd2d6"
+  },
+  {
+    "path": "cohorts/compact64x32/r0-asyncep/metrics-samples.jsonl",
+    "bytes": 11827379,
+    "sha256": "2e1821c003aacdd8feabdbea73439a6e009636f2c0d0be9b7dc6d3994f65419d"
+  },
+  {
+    "path": "cohorts/baseline/r0-asyncep/metrics-samples.jsonl",
+    "bytes": 11827726,
+    "sha256": "9b811dc80b5bfccde6b1d469400468b3fd9d5053d938185519aab3cacda2924c"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "status": "complete",
+  "completed": true,
+  "unit": "asyncep-agentx-subset-20261001.service",
+  "live_status": ".runtime-cache/agentx-subset/status.json",
+  "latest_runtime_state": {
+    "phase": "complete",
+    "updated_at": "2026-10-01 16:28:50 +0800",
+    "arms": [
+      "public",
+      "asyncep"
+    ]
+  },
+  "initial_checked_records": 9,
+  "initial_request_errors": 0,
+  "initial_output_length_mismatches": 0,
+  "previous_full_run": "../full-run-stopped.json",
+  "input_format": "one complete JSON trace per replay/*.json file; bytes checked against checksummed subset JSONL",
+  "command": "tools/run_agentx_compare.py --run --subset-manifest .runtime-cache/agentx-subset/subset-manifest.json",
+  "comparison_status": "PASS",
+  "same_input_token_counts": true,
+  "result": "AsyncEP output throughput -20.0918%; makespan +25.1436% on this iteration subset",
+  "unit_result": "success",
+  "unit_exit_code": 0,
+  "gpu_compute_processes_after_completion": 0
+}

@@ -1,0 +1,7 @@
+{
+  "runner": "cohort",
+  "pair_id": "public-aa-cohort-0p5",
+  "common_args": ["--subset", ".runtime-cache/prefill-rps-20261002/subset", "--rates", "0.5", "--arms", "public"],
+  "baseline": {"label": "public-a", "args": []},
+  "candidate": {"label": "public-b", "args": []}
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "async-moe-bench-comparison-v1",
+  "independent_pairs": 5,
+  "threshold_fraction": 0.01,
+  "allowed_differences": {
+    "treatment.server_overrides.deepep_config": {
+      "baseline": null,
+      "candidate": {
+        "path": "benchmarks/configs/deepep-normal-h20.json",
+        "sha256": "99f43b87fa55f6734f6205aeef85c78ec95f9e0afab6341d5cdd666ca58551fd"
+      }
+    }
+  },
+  "confidence_method": "paired_block_percentile_bootstrap_median_ratio_5000_seed0",
+  "cases": {
+    "cohort": {
+      "status": "INCONCLUSIVE",
+      "metric": "request_latency_geomean_s",
+      "median_latency_ratio": 0.9790824138714841,
+      "latency_change_percent": -2.091758612851591,
+      "ratio_ci95": [
+        0.957515932263068,
+        0.9908324630562069
+      ],
+      "pairs": [
+        {
+          "pair_id": "public-deepep-tuned-cohort-0p5-r0",
+          "repeat_id": "0",
+          "baseline": 15.511340506171814,
+          "candidate": 14.852355665416994,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cohort-0p5-r0",
+          "repeat_id": "1",
+          "baseline": 15.376513191068662,
+          "candidate": 15.235548438322818,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cohort-0p5-r0",
+          "repeat_id": "2",
+          "baseline": 15.536955460374694,
+          "candidate": 15.150291832357473,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cohort-0p5-r0",
+          "repeat_id": "3",
+          "baseline": 15.34248415283072,
+          "candidate": 15.077511653799272,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        },
+        {
+          "pair_id": "public-deepep-tuned-cohort-0p5-r0",
+          "repeat_id": "4",
+          "baseline": 15.29677955155737,
+          "candidate": 14.976807847798748,
+          "environment_qualified": [
+            true,
+            true
+          ],
+          "baseline_memory": null,
+          "candidate_memory": null,
+          "correctness": [
+            "PASS",
+            "PASS"
+          ]
+        }
+      ],
+      "environment_verified": true,
+      "reference_checked_both_arms": false
+    }
+  }
+}

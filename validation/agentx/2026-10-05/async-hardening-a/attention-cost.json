@@ -1,0 +1,947 @@
+{
+  "schema": "async-moe-attention-cost-v1",
+  "provenance": {
+    "analysis": "/home/o_qinjin/Async_MoE/validation/agentx/2026-10-05/attention-tail/public-staggered/analysis.json.gz",
+    "analysis_sha256": "8915015c0d93e621c90beed311e980d1b8d1128dfcefc902101a6870b114c269",
+    "trace_sha256": "fa25ca3b17796e7848254ea69c6788aaca6b9e9c2ca696181f7495ff5aa63b45"
+  },
+  "scope": "Offline host prefix/query/layer-type predictor. Kernel cost, not CPU allocation or queueing. Query buckets 512 tokens; prefix interpolation. No runtime grouping policy is installed.",
+  "bins": [
+    {
+      "layer_type": "C0",
+      "query_bucket": 1,
+      "prefix": 32768.0,
+      "n": 4,
+      "median_query": 32.0,
+      "cost_ms": 0.1327845
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 1,
+      "prefix": 65536.0,
+      "n": 4,
+      "median_query": 71.0,
+      "cost_ms": 0.18777749999999999
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 1,
+      "prefix": 81920.0,
+      "n": 4,
+      "median_query": 72.0,
+      "cost_ms": 0.18521700000000002
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 2,
+      "prefix": 98304.0,
+      "n": 4,
+      "median_query": 625.0,
+      "cost_ms": 0.899829
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 2,
+      "prefix": 118784.0,
+      "n": 4,
+      "median_query": 662.0,
+      "cost_ms": 0.9840025
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 5,
+      "prefix": 40960.0,
+      "n": 4,
+      "median_query": 2185.0,
+      "cost_ms": 3.0686970000000002
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 5,
+      "prefix": 126976.0,
+      "n": 4,
+      "median_query": 2349.0,
+      "cost_ms": 3.268369
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 6,
+      "prefix": 106496.0,
+      "n": 4,
+      "median_query": 2974.0,
+      "cost_ms": 3.988593
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 0.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.5413084999999995
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 4096.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.5228545
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 8192.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.524777500000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 12288.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.5225670000000004
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 16384.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.522288
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 20480.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.523364
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 24576.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.523998000000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 28672.0,
+      "n": 32,
+      "median_query": 4096.0,
+      "cost_ms": 5.531917
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 32768.0,
+      "n": 28,
+      "median_query": 4096.0,
+      "cost_ms": 5.5242255
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 36864.0,
+      "n": 28,
+      "median_query": 4096.0,
+      "cost_ms": 5.527457
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 40960.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.532247
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 45056.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.527798499999999
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 49152.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.526277
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 53248.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.524944
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 57344.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.529549
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 61440.0,
+      "n": 24,
+      "median_query": 4096.0,
+      "cost_ms": 5.529861
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 65536.0,
+      "n": 20,
+      "median_query": 4096.0,
+      "cost_ms": 5.5297325
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 69632.0,
+      "n": 20,
+      "median_query": 4096.0,
+      "cost_ms": 5.522652000000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 73728.0,
+      "n": 20,
+      "median_query": 4096.0,
+      "cost_ms": 5.5195799999999995
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 77824.0,
+      "n": 20,
+      "median_query": 4096.0,
+      "cost_ms": 5.52306
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 81920.0,
+      "n": 16,
+      "median_query": 4096.0,
+      "cost_ms": 5.526972000000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 86016.0,
+      "n": 16,
+      "median_query": 4096.0,
+      "cost_ms": 5.524767000000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 90112.0,
+      "n": 16,
+      "median_query": 4096.0,
+      "cost_ms": 5.533682
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 94208.0,
+      "n": 16,
+      "median_query": 4096.0,
+      "cost_ms": 5.528449999999999
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 98304.0,
+      "n": 12,
+      "median_query": 4096.0,
+      "cost_ms": 5.5193335
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 102400.0,
+      "n": 12,
+      "median_query": 4096.0,
+      "cost_ms": 5.522156000000001
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 106496.0,
+      "n": 8,
+      "median_query": 4096.0,
+      "cost_ms": 5.5174995
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 110592.0,
+      "n": 8,
+      "median_query": 4096.0,
+      "cost_ms": 5.523372
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 114688.0,
+      "n": 8,
+      "median_query": 4096.0,
+      "cost_ms": 5.5293735
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 118784.0,
+      "n": 4,
+      "median_query": 4096.0,
+      "cost_ms": 5.514141
+    },
+    {
+      "layer_type": "C0",
+      "query_bucket": 8,
+      "prefix": 122880.0,
+      "n": 4,
+      "median_query": 4096.0,
+      "cost_ms": 5.5016935
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 1,
+      "prefix": 32768.0,
+      "n": 40,
+      "median_query": 32.0,
+      "cost_ms": 0.155745
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 1,
+      "prefix": 65536.0,
+      "n": 40,
+      "median_query": 71.0,
+      "cost_ms": 0.230081
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 1,
+      "prefix": 81920.0,
+      "n": 40,
+      "median_query": 72.0,
+      "cost_ms": 0.238354
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 2,
+      "prefix": 98304.0,
+      "n": 40,
+      "median_query": 625.0,
+      "cost_ms": 1.512838
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 2,
+      "prefix": 118784.0,
+      "n": 40,
+      "median_query": 662.0,
+      "cost_ms": 1.7097015
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 5,
+      "prefix": 40960.0,
+      "n": 40,
+      "median_query": 2185.0,
+      "cost_ms": 4.022251499999999
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 5,
+      "prefix": 126976.0,
+      "n": 40,
+      "median_query": 2349.0,
+      "cost_ms": 5.731902
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 6,
+      "prefix": 106496.0,
+      "n": 40,
+      "median_query": 2974.0,
+      "cost_ms": 6.7424135
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 0.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.284364500000001
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 4096.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.304973
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 8192.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.300508499999999
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 12288.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.299297
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 16384.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.7842395
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 20480.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.8020005
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 24576.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.8010755
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 28672.0,
+      "n": 320,
+      "median_query": 4096.0,
+      "cost_ms": 6.798736
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 32768.0,
+      "n": 280,
+      "median_query": 4096.0,
+      "cost_ms": 7.2832685
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 36864.0,
+      "n": 280,
+      "median_query": 4096.0,
+      "cost_ms": 7.301992
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 40960.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.3011605
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 45056.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.298725
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 49152.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.776007
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 53248.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.786789000000001
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 57344.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.7840055
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 61440.0,
+      "n": 240,
+      "median_query": 4096.0,
+      "cost_ms": 7.7798645
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 65536.0,
+      "n": 200,
+      "median_query": 4096.0,
+      "cost_ms": 8.254649
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 69632.0,
+      "n": 200,
+      "median_query": 4096.0,
+      "cost_ms": 8.2699965
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 73728.0,
+      "n": 200,
+      "median_query": 4096.0,
+      "cost_ms": 8.269085
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 77824.0,
+      "n": 200,
+      "median_query": 4096.0,
+      "cost_ms": 8.2674025
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 81920.0,
+      "n": 160,
+      "median_query": 4096.0,
+      "cost_ms": 8.7550215
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 86016.0,
+      "n": 160,
+      "median_query": 4096.0,
+      "cost_ms": 8.772907
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 90112.0,
+      "n": 160,
+      "median_query": 4096.0,
+      "cost_ms": 8.7698085
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 94208.0,
+      "n": 160,
+      "median_query": 4096.0,
+      "cost_ms": 8.769400000000001
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 98304.0,
+      "n": 120,
+      "median_query": 4096.0,
+      "cost_ms": 9.275157499999999
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 102400.0,
+      "n": 120,
+      "median_query": 4096.0,
+      "cost_ms": 9.2940385
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 106496.0,
+      "n": 80,
+      "median_query": 4096.0,
+      "cost_ms": 9.253446
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 110592.0,
+      "n": 80,
+      "median_query": 4096.0,
+      "cost_ms": 9.2526175
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 114688.0,
+      "n": 80,
+      "median_query": 4096.0,
+      "cost_ms": 9.7323225
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 118784.0,
+      "n": 40,
+      "median_query": 4096.0,
+      "cost_ms": 9.7438585
+    },
+    {
+      "layer_type": "C128",
+      "query_bucket": 8,
+      "prefix": 122880.0,
+      "n": 40,
+      "median_query": 4096.0,
+      "cost_ms": 9.74345
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 1,
+      "prefix": 32768.0,
+      "n": 42,
+      "median_query": 32.0,
+      "cost_ms": 0.2732175
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 1,
+      "prefix": 65536.0,
+      "n": 42,
+      "median_query": 71.0,
+      "cost_ms": 0.4250425
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 1,
+      "prefix": 81920.0,
+      "n": 42,
+      "median_query": 72.0,
+      "cost_ms": 0.45729949999999997
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 2,
+      "prefix": 98304.0,
+      "n": 42,
+      "median_query": 625.0,
+      "cost_ms": 2.5561475
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 2,
+      "prefix": 118784.0,
+      "n": 42,
+      "median_query": 662.0,
+      "cost_ms": 2.955786
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 5,
+      "prefix": 40960.0,
+      "n": 42,
+      "median_query": 2185.0,
+      "cost_ms": 6.385155
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 5,
+      "prefix": 126976.0,
+      "n": 42,
+      "median_query": 2349.0,
+      "cost_ms": 10.171782
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 6,
+      "prefix": 106496.0,
+      "n": 42,
+      "median_query": 2974.0,
+      "cost_ms": 11.705175
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 0.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 8.455665
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 4096.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 9.154817000000001
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 8192.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 9.4488185
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 12288.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 9.736196
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 16384.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 10.018367
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 20480.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 10.294774
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 24576.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 10.573988
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 28672.0,
+      "n": 336,
+      "median_query": 4096.0,
+      "cost_ms": 10.8525515
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 32768.0,
+      "n": 294,
+      "median_query": 4096.0,
+      "cost_ms": 11.1341665
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 36864.0,
+      "n": 294,
+      "median_query": 4096.0,
+      "cost_ms": 11.4110495
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 40960.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 11.6855725
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 45056.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 11.962087499999999
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 49152.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 12.2320615
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 53248.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 12.4978555
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 57344.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 12.776648999999999
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 61440.0,
+      "n": 252,
+      "median_query": 4096.0,
+      "cost_ms": 13.0447385
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 65536.0,
+      "n": 210,
+      "median_query": 4096.0,
+      "cost_ms": 13.3066025
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 69632.0,
+      "n": 210,
+      "median_query": 4096.0,
+      "cost_ms": 13.576087000000001
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 73728.0,
+      "n": 210,
+      "median_query": 4096.0,
+      "cost_ms": 13.8568995
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 77824.0,
+      "n": 210,
+      "median_query": 4096.0,
+      "cost_ms": 14.133494500000001
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 81920.0,
+      "n": 168,
+      "median_query": 4096.0,
+      "cost_ms": 14.416809
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 86016.0,
+      "n": 168,
+      "median_query": 4096.0,
+      "cost_ms": 14.686299
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 90112.0,
+      "n": 168,
+      "median_query": 4096.0,
+      "cost_ms": 14.9724465
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 94208.0,
+      "n": 168,
+      "median_query": 4096.0,
+      "cost_ms": 15.2412955
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 98304.0,
+      "n": 126,
+      "median_query": 4096.0,
+      "cost_ms": 15.542837
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 102400.0,
+      "n": 126,
+      "median_query": 4096.0,
+      "cost_ms": 15.804178
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 106496.0,
+      "n": 84,
+      "median_query": 4096.0,
+      "cost_ms": 16.040183
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 110592.0,
+      "n": 84,
+      "median_query": 4096.0,
+      "cost_ms": 16.3054245
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 114688.0,
+      "n": 84,
+      "median_query": 4096.0,
+      "cost_ms": 16.585318
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 118784.0,
+      "n": 42,
+      "median_query": 4096.0,
+      "cost_ms": 16.8419605
+    },
+    {
+      "layer_type": "C4",
+      "query_bucket": 8,
+      "prefix": 122880.0,
+      "n": 42,
+      "median_query": 4096.0,
+      "cost_ms": 17.107609
+    }
+  ]
+}

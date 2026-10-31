@@ -1,0 +1,11 @@
+{
+  "manifest_artifact_digests_verified": 406,
+  "comparisons_reproduced": [
+    "h20-fast-agentx64-0p375-20261004",
+    "h20-fixed-source2-agentx64-0p25-20261004",
+    "h20-fixed-source2-agentx64-0p5-20261004",
+    "h20-fullwave-inbound-agentx64-0p5-20261004",
+    "h20-group-direct-return-screen-agentx64-0p5-20261004",
+    "h20-group-pack-return-screen-agentx64-0p5-20261004"
+  ]
+}

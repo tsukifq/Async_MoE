@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "runs": [
+    {
+      "name": "routing-slots2",
+      "rank_generations": 144,
+      "gemm_calls": 672
+    },
+    {
+      "name": "large-profile",
+      "rank_generations": 48,
+      "gemm_calls": 224
+    },
+    {
+      "name": "unpooled",
+      "rank_generations": 144,
+      "gemm_calls": 672
+    }
+  ],
+  "comparisons": 224,
+  "all_bitwise_equal": true,
+  "oracle_checks": 288,
+  "max_oracle_nrmse": 0.023539317771792412,
+  "min_oracle_cosine": 0.999722957611084,
+  "gemm_scale_checks": 1568,
+  "all_scale_pointers_preserved": true,
+  "native_trace": {
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/scale-stride-20261004/large-profile.trace.json",
+    "sha256": "a594835eeeac6367ab48423fe17a87feb9d13837201c7b955a10adc7a36bcb1d",
+    "gemm_kernels": 28,
+    "fp32_nocast_copies": 0,
+    "fp32_transpose_kernels": 0,
+    "copies_inside_gemm": 0,
+    "copy_kernel_counts": {
+      "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1}>(at::TensorIteratorBase&, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#3}::operator()() const::{lambda(int)#1} const&)::{lambda(int)#1})": 14,
+      "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)": 8
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "rank_generations": 2688,
+  "comparisons": 2496,
+  "bitwise_equal": 2496,
+  "fp32_checks": 2016,
+  "max_fp32_nrmse": 0.023539317771792412,
+  "min_fp32_cosine": 0.999722957611084,
+  "cases": {
+    "group-small-slot1": {
+      "status": "PASS",
+      "rank_generations": 672,
+      "comparisons": 624,
+      "bitwise_equal": 624,
+      "fp32_checks": 672,
+      "max_paired_nrmse": 0.0,
+      "allocator_retries": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "group-large-slot1": {
+      "status": "PASS",
+      "rank_generations": 672,
+      "comparisons": 624,
+      "bitwise_equal": 624,
+      "fp32_checks": 0,
+      "max_paired_nrmse": 0.0,
+      "allocator_retries": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "group-small-slot2": {
+      "status": "PASS",
+      "rank_generations": 672,
+      "comparisons": 624,
+      "bitwise_equal": 624,
+      "fp32_checks": 672,
+      "max_paired_nrmse": 0.0,
+      "allocator_retries": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "group-small-unpooled": {
+      "status": "PASS",
+      "rank_generations": 672,
+      "comparisons": 624,
+      "bitwise_equal": 624,
+      "fp32_checks": 672,
+      "max_paired_nrmse": 0.0,
+      "allocator_retries": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "original_path": "cohorts/async78/r0-asyncep/metrics-samples.jsonl",
+    "original_sha256": "ecebfd0d9b4b03e16057cbaa2207c41eff75d544f62573d26dc5a1f64c344529",
+    "compressed_path": "cohorts/async78/r0-asyncep/metrics-samples.jsonl.gz",
+    "compressed_sha256": "be952ca6d6c6c483cfe95513fca3e6799b8e290860318cedbdfeffe5b5b6a382"
+  },
+  {
+    "original_path": "cohorts/baseline78/r0-asyncep/metrics-samples.jsonl",
+    "original_sha256": "596f8707fb697782bd9f25691c5260cf1932eeccd2ea154bbe387ae627ccf8ac",
+    "compressed_path": "cohorts/baseline78/r0-asyncep/metrics-samples.jsonl.gz",
+    "compressed_sha256": "635f1fe85f491b3524ec6c2f982b06806a8bc078306887860ab6d8f64751bcc8"
+  }
+]

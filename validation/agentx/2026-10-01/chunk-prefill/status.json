@@ -1,0 +1,40 @@
+{
+  "phase": "completed",
+  "at_utc": "2026-10-01T11:43:20.722567+00:00",
+  "owned_test_containers_stopped": 6,
+  "gpu_memory_used_mib": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "no_compute_processes_after_tests": true,
+  "cpu_tests_passed": 13,
+  "token_count_validation": "PASS for all unprofiled requests; not semantic quality evaluation",
+  "cuda_error_memory_allocation_definition": {
+    "path": "/usr/local/cuda/include/driver_types.h",
+    "line": 224,
+    "sha256": "e1e050d7437381fb36065c466861d53162ef9c97caac49cc9a5f737c58b40f20"
+  },
+  "source_core_revisions_unchanged": true,
+  "engineering_merge": false,
+  "tools_sha256": {
+    "tools/run_chunk_prefill_compare.py": "69380a5a7d057b7c4e079f40aad6631440a1f6d72c503dafe6bfee18e9961f09",
+    "tools/analyze_cuda_trace.py": "29b62a83e25a5fd6fcfb3cace03d57e0586537625849f64dd251b5e3815d4f6c"
+  },
+  "latest_addition": {
+    "per_rank_chunk": 512,
+    "global_chunk": 4096,
+    "asyncep_dispatch_capacity": 512,
+    "repetitions_per_arm": 2,
+    "cuda_captures": 2,
+    "matched_layer_pairs": 4816,
+    "cuda_malloc_failures": 0,
+    "cuda_free_calls": 0,
+    "core_source_untouched": true
+  }
+}

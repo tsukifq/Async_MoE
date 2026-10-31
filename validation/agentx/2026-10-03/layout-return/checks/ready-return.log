@@ -1,0 +1,11 @@
+PASS single 2
+PASS single 4
+PASS single 8
+PASS full 2
+PASS full 4
+PASS full 8
+Collecting data...
+Generating '/tmp/nsys-1076/nsys-report-1b1b.qdstrm'
+[1/1] [0%                          ] ready-return.nsys-rep[1/1] [0%                          ] ready-return.nsys-rep[1/1] [1%                          ] ready-return.nsys-rep[1/1] [2%                          ] ready-return.nsys-rep[1/1] [5%                          ] ready-return.nsys-rep[1/1] [6%                          ] ready-return.nsys-rep[1/1] [7%                          ] ready-return.nsys-rep[1/1] [8%                          ] ready-return.nsys-rep[1/1] [9%                          ] ready-return.nsys-rep[1/1] [10%                         ] ready-return.nsys-rep[1/1] [11%                         ] ready-return.nsys-rep[1/1] [12%                         ] ready-return.nsys-rep[1/1] [13%                         ] ready-return.nsys-rep[1/1] [14%                         ] ready-return.nsys-rep[1/1] [=15%                        ] ready-return.nsys-rep[1/1] [=16%                        ] ready-return.nsys-rep[1/1] [=17%                        ] ready-return.nsys-rep[1/1] [==18%                       ] ready-return.nsys-rep[1/1] [==19%                       ] ready-return.nsys-rep[1/1] [==20%                       ] ready-return.nsys-rep[1/1] [======================91%   ] ready-return.nsys-rep[1/1] [=======================96%  ] ready-return.nsys-rep[1/1] [========================98% ] ready-return.nsys-rep[1/1] [========================100%] ready-return.nsys-rep[1/1] [========================100%] ready-return.nsys-rep
+Generated:
+	/cache/layout-return-20261003/ready-return.nsys-rep

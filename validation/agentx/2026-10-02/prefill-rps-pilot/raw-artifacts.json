@@ -1,0 +1,86 @@
+{
+  "r1-asyncep": {
+    "raw_directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r1-asyncep",
+    "files": {
+      "backlog.jsonl": "89b0415fe5d9438f2d6c3f8723939369a075152d902c4c7087a8dc17dbb3a668",
+      "manifest.json": "ee7750830281ab4dcd7279abd381926f101ce145880d233351d44145a12763d4",
+      "metrics-after.txt": "811feba731336a6fdea04009e4197216da523e33e38d14ebf5a246da49c6ec5c",
+      "metrics-before.txt": "66567c8544133add97a615a50f9be5da8450e9e895510798c57fdd00547a843e",
+      "metrics-samples.jsonl": "ff60ffd5623c5504e01064cc7e391f144070a6588f437dc5cc02fe698ff6cefc",
+      "requests.jsonl": "66cc2721eeb074a3b11214e66d57d1f30009ee02af010783b5e54b649c595edf",
+      "server-info.json": "c9d73523c089b09022498513f74680ee49b9fa62680320689e767d126404253a",
+      "server.log": "94ac73c72c3ef048edb4e90a1a53fa6a2c7f991128395e957776a2e55c3e8c9b",
+      "source/DeepEP.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/DeepGEMM.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/root.patch": "25fd63f3b504ab58fd142fab482b659295dd8787841d0cae991026a249004f22",
+      "source/sglang.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/sources.json": "ab051051727cfa984af4fe6167323d783016de39828a8f7bdde622f7e58aa63b",
+      "status.json": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d",
+      "summary.json": "1cd837d416f415e20c406b836f7dd9c80e3dafa6c9bb7be09a3df40b6d68154a",
+      "warmup.json": "c5becc92d3e294fd24b00bb9702ba6b561334c9e17bec8f306243dcc1c4c66e8"
+    }
+  },
+  "r1-public": {
+    "raw_directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r1-public",
+    "files": {
+      "backlog.jsonl": "3d0928ac3e033cda6d966c92ffa3e73b0a9c5ee5b8c312db95ee55ee06f17fd6",
+      "manifest.json": "c83cfbb9cae85ea2cd7397b2433e4b81c1871780de327fa87ac184d652671668",
+      "metrics-after.txt": "237e2644948d34f4716bdb969bc65b58fdeabfa63d6dfa858da0f7ce948510cb",
+      "metrics-before.txt": "d0b18fd7e39e18a880a6cc48efc49916d001e0e3744bae341ddf2245edda230d",
+      "metrics-samples.jsonl": "c160feaeba1fdf3fb3ed6e0b89c52e2039de876209408d9fa28be768f257c08a",
+      "requests.jsonl": "d983c17f795c5a38ea11f05059ddce19129a40730271d14768e36a8c86fa8273",
+      "server-info.json": "ee1c4d9475d690225bf76c16cdc419c91a087cb0ade9894c33c825c4e8ff785c",
+      "server.log": "e7be7191edc9f46a1e8290028e834fbc8e556c95e100ea329f60e4fef2551690",
+      "source/DeepEP.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/DeepGEMM.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/root.patch": "25fd63f3b504ab58fd142fab482b659295dd8787841d0cae991026a249004f22",
+      "source/sglang.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/sources.json": "ab051051727cfa984af4fe6167323d783016de39828a8f7bdde622f7e58aa63b",
+      "status.json": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d",
+      "summary.json": "af9542fe3f936a44c91c05b8279b4a52cf9c69cee0afeb039ab36ad05ef41cc0",
+      "warmup.json": "a2b26390bdfc81c0b5a5e73b993dba52fcfffabdfa30a85fcd01ade90949075e"
+    }
+  },
+  "r0-public": {
+    "raw_directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r0-public",
+    "files": {
+      "backlog.jsonl": "9e64c1d28e9823340c8723786c36da3ea0a6c67cb4adc61b04d3c4808c874abb",
+      "manifest.json": "5ffd300db0b193964330a47606d009f2b337db88bb00de3822e88117bdbe15f7",
+      "metrics-after.txt": "5b7a3729762fecc07efcfcf6ae3ed8df4ad0777c95df3b9011d8baeeb7f0223e",
+      "metrics-before.txt": "a80268ad5c6973da64d34aff3b9286d34b0e90ab5aa75c11abfb7014edcf6ebd",
+      "metrics-samples.jsonl": "e69621708d94024bc34a50b6b43982340aa114426110b3e9af3296be4091abc0",
+      "requests.jsonl": "435e0a647954ddab6567ea207789fd32db510d9042dd89388314cd46e2e953a0",
+      "server-info.json": "e5149b09d2b6411462fdbd8f4016f59b3899b534f037aca53e05603db6324ff4",
+      "server.log": "1dc661225b6ba31ca213de8cff08f6bdaabf9700a88b02128da7f7880f06ca51",
+      "source/DeepEP.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/DeepGEMM.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/root.patch": "25fd63f3b504ab58fd142fab482b659295dd8787841d0cae991026a249004f22",
+      "source/sglang.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/sources.json": "ab051051727cfa984af4fe6167323d783016de39828a8f7bdde622f7e58aa63b",
+      "status.json": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d",
+      "summary.json": "6389d16ef28d17383a1d4a325cd43d2afa4f2c91906ef044f555468fa2e46c37",
+      "warmup.json": "ac34137ef0bf92f153409f4e3ab2b0749ef53e5b0faebc837008e2bbba5bdb6d"
+    }
+  },
+  "r0-asyncep": {
+    "raw_directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r0-asyncep",
+    "files": {
+      "backlog.jsonl": "03868d04803b6966800566bb80029b6d927eab872cde744208df52a16c958468",
+      "manifest.json": "68c6b951c5a5448b7d4092fdd937c4eaf00eda787e711cbe052412a16eea1632",
+      "metrics-after.txt": "7e1830320381369b2792886e2a1d696cb07d7b19e082cecce81f6d44c82a0652",
+      "metrics-before.txt": "5135ad9c4758a223b9b63238ead70c1537cc4374ee2da873a7a8b449b28fdb25",
+      "metrics-samples.jsonl": "cdfeb2403b48f3f2aa7ac6b275007c0da47c96b979abea4c56454bc7f4736acd",
+      "requests.jsonl": "a252273708df7c77a54e87b25768e0d2eeeead5e7f0df8efd4b2fb85a84bbb4b",
+      "server-info.json": "f00b01ae4ae15d297c247f143f42f38024093e65dbdcbb824bfaba35a2d7f65f",
+      "server.log": "13c026826eda3b9080ec67bb8ec50545c020fd71dd19d51228d64ac278267865",
+      "source/DeepEP.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/DeepGEMM.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/root.patch": "25fd63f3b504ab58fd142fab482b659295dd8787841d0cae991026a249004f22",
+      "source/sglang.patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source/sources.json": "ab051051727cfa984af4fe6167323d783016de39828a8f7bdde622f7e58aa63b",
+      "status.json": "4d6f7f9222532161ad2c02292cfe00598a506f008ec850c7f9935f58cab5ec6d",
+      "summary.json": "e733f1ea393ab0d647ef2fd97e72525d5e0bfb7152869cf2d5902fa36ad32c57",
+      "warmup.json": "fea1178a90680e41bb69bfa226c74b17a8d4e103dc6e9572335487fe8069ce59"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "matched_requests": 91,
+  "scope": "sum of per-request durations; includes concurrency, not elapsed-wall-time decomposition",
+  "arms": {
+    "public": {
+      "request_latency": 3203.879693290001,
+      "time_to_first_token": 458.55337277999996,
+      "full_decode_duration": 2745.763921360998
+    },
+    "asyncep": {
+      "request_latency": 4009.930343655,
+      "time_to_first_token": 563.3378459099999,
+      "full_decode_duration": 3446.7985167979996
+    }
+  },
+  "delta_s": {
+    "request_latency": 806.050650364999,
+    "time_to_first_token": 104.78447312999998,
+    "full_decode_duration": 701.0345954370014
+  },
+  "decode_share_of_added_request_duration": 0.8697153151846676
+}

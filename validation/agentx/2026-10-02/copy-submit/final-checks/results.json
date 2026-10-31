@@ -1,0 +1,344 @@
+[
+  {
+    "name": "spread-t16-all-w8-wait0",
+    "timing_ms": {
+      "samples": 16,
+      "p50": 2.1913599967956543,
+      "p90": 2.2993600368499756,
+      "max": 2.352735996246338
+    },
+    "max_rank_local_latency_p50_ms": 2.234463930130005,
+    "rank_aggregation": {
+      "scope": "isolated_rank_local_intervals_not_cross_device_makespan",
+      "independent_runs": 1,
+      "max_rank_local_latency_ms": {
+        "samples": 2,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.234463930130005,
+        "p90": 2.352735996246338,
+        "p95": 2.352735996246338,
+        "max": 2.352735996246338
+      },
+      "rank_pooled_ms": {
+        "samples": 16,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.1913599967956543,
+        "p90": 2.2993600368499756,
+        "p95": 2.2993600368499756,
+        "max": 2.352735996246338
+      },
+      "per_rank_ms": {
+        "0": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1563520431518555,
+          "p90": 2.352735996246338,
+          "p95": 2.352735996246338,
+          "max": 2.352735996246338
+        },
+        "1": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0880959033966064,
+          "p90": 2.2993600368499756,
+          "p95": 2.2993600368499756,
+          "max": 2.2993600368499756
+        },
+        "2": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1913599967956543,
+          "p90": 2.234463930130005,
+          "p95": 2.234463930130005,
+          "max": 2.234463930130005
+        },
+        "3": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1599040031433105,
+          "p90": 2.2299840450286865,
+          "p95": 2.2299840450286865,
+          "max": 2.2299840450286865
+        },
+        "4": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.157151937484741,
+          "p90": 2.222111940383911,
+          "p95": 2.222111940383911,
+          "max": 2.222111940383911
+        },
+        "5": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.2205119132995605,
+          "p90": 2.23801589012146,
+          "p95": 2.23801589012146,
+          "max": 2.23801589012146
+        },
+        "6": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0984959602355957,
+          "p90": 2.1613121032714844,
+          "p95": 2.1613121032714844,
+          "max": 2.1613121032714844
+        },
+        "7": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0835518836975098,
+          "p90": 2.1048319339752197,
+          "p95": 2.1048319339752197,
+          "max": 2.1048319339752197
+        }
+      },
+      "generations": [
+        {
+          "iteration": 2,
+          "generation": 3,
+          "max_rank_local_latency_ms": 2.352735996246338,
+          "slowest_ranks": [
+            0
+          ]
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "max_rank_local_latency_ms": 2.234463930130005,
+          "slowest_ranks": [
+            2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "single-destination-t16-all-w8-wait0",
+    "timing_ms": {
+      "samples": 16,
+      "p50": 2.250335931777954,
+      "p90": 2.509984016418457,
+      "max": 2.523808002471924
+    },
+    "max_rank_local_latency_p50_ms": 2.1407039165496826,
+    "rank_aggregation": {
+      "scope": "isolated_rank_local_intervals_not_cross_device_makespan",
+      "independent_runs": 1,
+      "max_rank_local_latency_ms": {
+        "samples": 2,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.1407039165496826,
+        "p90": 2.523808002471924,
+        "p95": 2.523808002471924,
+        "max": 2.523808002471924
+      },
+      "rank_pooled_ms": {
+        "samples": 16,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.250335931777954,
+        "p90": 2.509984016418457,
+        "p95": 2.509984016418457,
+        "max": 2.523808002471924
+      },
+      "per_rank_ms": {
+        "0": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1407039165496826,
+          "p90": 2.4527359008789062,
+          "p95": 2.4527359008789062,
+          "max": 2.4527359008789062
+        },
+        "1": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.108896017074585,
+          "p90": 2.3124799728393555,
+          "p95": 2.3124799728393555,
+          "max": 2.3124799728393555
+        },
+        "2": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0788800716400146,
+          "p90": 2.3240959644317627,
+          "p95": 2.3240959644317627,
+          "max": 2.3240959644317627
+        },
+        "3": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.073983907699585,
+          "p90": 2.250335931777954,
+          "p95": 2.250335931777954,
+          "max": 2.250335931777954
+        },
+        "4": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1125121116638184,
+          "p90": 2.475584030151367,
+          "p95": 2.475584030151367,
+          "max": 2.475584030151367
+        },
+        "5": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.109312057495117,
+          "p90": 2.523808002471924,
+          "p95": 2.523808002471924,
+          "max": 2.523808002471924
+        },
+        "6": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.111840009689331,
+          "p90": 2.509984016418457,
+          "p95": 2.509984016418457,
+          "max": 2.509984016418457
+        },
+        "7": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1213760375976562,
+          "p90": 2.506880044937134,
+          "p95": 2.506880044937134,
+          "max": 2.506880044937134
+        }
+      },
+      "generations": [
+        {
+          "iteration": 2,
+          "generation": 3,
+          "max_rank_local_latency_ms": 2.523808002471924,
+          "slowest_ranks": [
+            5
+          ]
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "max_rank_local_latency_ms": 2.1407039165496826,
+          "slowest_ranks": [
+            0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "spread-t128-source0-w8-wait0",
+    "timing_ms": {
+      "samples": 16,
+      "p50": 2.1222400665283203,
+      "p90": 2.2254080772399902,
+      "max": 2.30515193939209
+    },
+    "max_rank_local_latency_p50_ms": 2.1222400665283203,
+    "rank_aggregation": {
+      "scope": "isolated_rank_local_intervals_not_cross_device_makespan",
+      "independent_runs": 1,
+      "max_rank_local_latency_ms": {
+        "samples": 2,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.1222400665283203,
+        "p90": 2.30515193939209,
+        "p95": 2.30515193939209,
+        "max": 2.30515193939209
+      },
+      "rank_pooled_ms": {
+        "samples": 16,
+        "quantile_method": "nearest_index_python_round",
+        "p50": 2.1222400665283203,
+        "p90": 2.2254080772399902,
+        "p95": 2.2254080772399902,
+        "max": 2.30515193939209
+      },
+      "per_rank_ms": {
+        "0": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0181119441986084,
+          "p90": 2.043839931488037,
+          "p95": 2.043839931488037,
+          "max": 2.043839931488037
+        },
+        "1": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.1222400665283203,
+          "p90": 2.1619200706481934,
+          "p95": 2.1619200706481934,
+          "max": 2.1619200706481934
+        },
+        "2": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 1.9742079973220825,
+          "p90": 2.30515193939209,
+          "p95": 2.30515193939209,
+          "max": 2.30515193939209
+        },
+        "3": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0690879821777344,
+          "p90": 2.165343999862671,
+          "p95": 2.165343999862671,
+          "max": 2.165343999862671
+        },
+        "4": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0194239616394043,
+          "p90": 2.2254080772399902,
+          "p95": 2.2254080772399902,
+          "max": 2.2254080772399902
+        },
+        "5": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0232319831848145,
+          "p90": 2.222464084625244,
+          "p95": 2.222464084625244,
+          "max": 2.222464084625244
+        },
+        "6": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0427839756011963,
+          "p90": 2.184864044189453,
+          "p95": 2.184864044189453,
+          "max": 2.184864044189453
+        },
+        "7": {
+          "samples": 2,
+          "quantile_method": "nearest_index_python_round",
+          "p50": 2.0584959983825684,
+          "p90": 2.215456008911133,
+          "p95": 2.215456008911133,
+          "max": 2.215456008911133
+        }
+      },
+      "generations": [
+        {
+          "iteration": 2,
+          "generation": 3,
+          "max_rank_local_latency_ms": 2.30515193939209,
+          "slowest_ranks": [
+            2
+          ]
+        },
+        {
+          "iteration": 3,
+          "generation": 4,
+          "max_rank_local_latency_ms": 2.1222400665283203,
+          "slowest_ranks": [
+            1
+          ]
+        }
+      ]
+    }
+  }
+]

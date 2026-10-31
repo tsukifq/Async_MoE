@@ -1,0 +1,73 @@
+{
+  "runner": "cohort",
+  "pair_id": "h20-source-waves-cohort-20261004",
+  "common_args": [
+    "--subset",
+    ".runtime-cache/prefill-rps-20261002/subset",
+    "--rates",
+    "0.5"
+  ],
+  "baseline": {
+    "label": "wave8",
+    "args": [
+      "--arms",
+      "asyncep",
+      "--asyncep-revision",
+      "35978746a48bed8252d23f7ce2bc6a1d3cc98b2b",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--scale-pack",
+      "--combine-return-blocks",
+      "8",
+      "--deepep-overlay",
+      ".runtime-cache/h20/source-waves-20261004/runtime",
+      "--async-gemm",
+      "--skip-streaming-bulk",
+      "--streaming-buffer-slots",
+      "1",
+      "--combine-reduce-blocks",
+      "64",
+      "--reduce-compact-slots",
+      "--x-pack-rows",
+      "32",
+      "--source-wave-size",
+      "8"
+    ]
+  },
+  "candidate": {
+    "label": "wave2",
+    "args": [
+      "--arms",
+      "asyncep",
+      "--asyncep-revision",
+      "35978746a48bed8252d23f7ce2bc6a1d3cc98b2b",
+      "--gemm-num-sms",
+      "78",
+      "--copy-warps",
+      "8",
+      "--copy-device-wait",
+      "--scale-pack",
+      "--combine-return-blocks",
+      "8",
+      "--deepep-overlay",
+      ".runtime-cache/h20/source-waves-20261004/runtime",
+      "--async-gemm",
+      "--skip-streaming-bulk",
+      "--streaming-buffer-slots",
+      "1",
+      "--combine-reduce-blocks",
+      "64",
+      "--reduce-compact-slots",
+      "--x-pack-rows",
+      "32",
+      "--source-wave-size",
+      "2"
+    ]
+  },
+  "allow_differences": [
+    "treatment.*"
+  ]
+}

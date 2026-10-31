@@ -1,0 +1,178 @@
+[
+  {
+    "global_chunk": 16384,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384/public/nsys.1.nsys-rep",
+    "bytes": 10449697,
+    "sha256": "00a14a38fb393acbb7b08b7417b262be3067aeaac4e64594e0cbc6eb89259411"
+  },
+  {
+    "global_chunk": 16384,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384/public/nsys.1.sqlite",
+    "bytes": 26644480,
+    "sha256": "e9799be85e6bc4bee3035b1b9f4202848619826bad62b4d7fb8b5bc23fe86953"
+  },
+  {
+    "global_chunk": 16384,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384/asyncep/nsys.1.nsys-rep",
+    "bytes": 60602854,
+    "sha256": "7fcbcc4deced8f35c486f8cd0abac49a4a72a6df6574e4b89a6ec10eb525736a"
+  },
+  {
+    "global_chunk": 16384,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384/asyncep/nsys.1.sqlite",
+    "bytes": 140075008,
+    "sha256": "3a1a3009dc62055bd7da4214fa042092c4c27c6a80399ebf6fbdbddae3e776d5"
+  },
+  {
+    "global_chunk": 32768,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768/public/nsys.1.nsys-rep",
+    "bytes": 10896899,
+    "sha256": "750e1485ad6bdda7ef74c440019c484a0824beb7b7c9f544b4aa034254e80e4c"
+  },
+  {
+    "global_chunk": 32768,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768/public/nsys.1.sqlite",
+    "bytes": 28143616,
+    "sha256": "c1924c583414c67b2be8543a489c1cafd092a51798444041a3fd5acc6de3d8aa"
+  },
+  {
+    "global_chunk": 32768,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768/asyncep/nsys.1.nsys-rep",
+    "bytes": 81611284,
+    "sha256": "fa908cc1ebb88934e10d0d6b4172e48aa0e3c3c3bb1e296c6c26c14850c5b407"
+  },
+  {
+    "global_chunk": 32768,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768/asyncep/nsys.1.sqlite",
+    "bytes": 202895360,
+    "sha256": "647e8fa271e8534a9016e95d21ef8191897a7dd75563a28d701fff3fa890c74d"
+  },
+  {
+    "kind": "server_log",
+    "global_chunk": 16384,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-16384/public-server.log",
+    "bytes": 106574,
+    "sha256": "500961fec2b2ee780944184399d413b72416292034ef8114aa73a1c8ebb2373a"
+  },
+  {
+    "kind": "client_log",
+    "global_chunk": 16384,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-16384-public.log",
+    "bytes": 243,
+    "sha256": "df8d3a5dcad8f1a58b17505260d5453ec527249255348c89fb2646c76d859f98"
+  },
+  {
+    "kind": "server_log",
+    "global_chunk": 16384,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-16384/asyncep-server.log",
+    "bytes": 103801,
+    "sha256": "21f15ab16f6192eb43b9d92658bdd1984c639c3910c110e7f81fbc1fff5efa1e"
+  },
+  {
+    "kind": "client_log",
+    "global_chunk": 16384,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-16384-asyncep.log",
+    "bytes": 289,
+    "sha256": "7a70af86b0641c91476b4aea444180d7fb00e730aedc2b731e8a54dc62e35c16"
+  },
+  {
+    "kind": "server_log",
+    "global_chunk": 32768,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768/public-server.log",
+    "bytes": 90998,
+    "sha256": "cb2cdacdfec3551d2d04554863944b0e0b59154775b3f437eaa6cba1377495dc"
+  },
+  {
+    "kind": "client_log",
+    "global_chunk": 32768,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-public.log",
+    "bytes": 294,
+    "sha256": "a5e5a1a8c01461888b37c905bc5da19c7850ae6171775a051231bd6e062be497"
+  },
+  {
+    "kind": "server_log",
+    "global_chunk": 32768,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768/asyncep-server.log",
+    "bytes": 87917,
+    "sha256": "c32cc5b204007a27b34e9d1df9b42c2516e7bfde17b02a0e27ff3ddcb694a036"
+  },
+  {
+    "kind": "client_log",
+    "global_chunk": 32768,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-asyncep.log",
+    "bytes": 851,
+    "sha256": "2d6162e7b447b1550f36fa83a5f63d74fe9a89937b41ae3ee246069b31346a7f"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-4096-20261001-512/public/nsys.1.nsys-rep",
+    "bytes": 9501145,
+    "sha256": "ed12984581855ed2cdb521ea822740665e617c4d4cd98b636c2ecadaac069af8"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-4096-20261001-512/public/nsys.1.sqlite",
+    "bytes": 24203264,
+    "sha256": "8a1411b2aa0e05b1a40392fa5509bdf92545da5491823cc53d73e30b3f33dee7"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-4096-20261001-512/public-server.log",
+    "bytes": 237839,
+    "sha256": "0890ddb9103b11f36727bdf9f503548ca87a6642358a6ccd877368f1f9d85267"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-4096-public.log",
+    "bytes": 285,
+    "sha256": "c6826b70f6784e9697bdd10c12fe5d97d346bbfca5c3bf7d25111553b650b80d"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-4096-20261001-512/asyncep/nsys.1.nsys-rep",
+    "bytes": 56058077,
+    "sha256": "fbc01a650a14b2036dd5e39c073efaa817a5f98eaf13d66c6401f4977d512025"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-4096-20261001-512/asyncep/nsys.1.sqlite",
+    "bytes": 127115264,
+    "sha256": "c75791b0d0b92c5c0dacbaa47374464f300b88d88a1302fc49ccde05b21f03fa"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-4096-20261001-512/asyncep-server.log",
+    "bytes": 235106,
+    "sha256": "7f24374e63ae24bc06e380084edf0a697c486f08cc6980262e969c652a59ae38"
+  },
+  {
+    "global_chunk": 4096,
+    "arm": "asyncep",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-4096-asyncep.log",
+    "bytes": 279,
+    "sha256": "16040dbc83eed46bfa877bc6903719a8d4f5bcfd58792d109ce693defdd0ece0"
+  }
+]

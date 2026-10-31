@@ -1,0 +1,44 @@
+commit f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb
+Author:     Codex <codex@local>
+AuthorDate: Thu Oct 1 01:25:29 2026 +0800
+Commit:     Codex <codex@local>
+CommitDate: Thu Oct 1 10:20:16 2026 +0800
+
+    Honor fused activation for float-scale FP8 quantization
+    
+    The float-scale dispatch instantiated FUSE_SILU_AND_MUL=false even when requested. H20 random-expert dense reference checks exposed near-zero output cosine despite finite, stable checksums. Honor the flag for row/column scale layouts and masked inputs. Ten CUDA cases pass against a PyTorch activation oracle, including NaN padding.
+
+diff --git a/python/sglang/jit_kernel/csrc/gemm/per_token_group_quant_8bit_v2.cuh b/python/sglang/jit_kernel/csrc/gemm/per_token_group_quant_8bit_v2.cuh
+index 022567398..0d5213bbb 100644
+--- a/python/sglang/jit_kernel/csrc/gemm/per_token_group_quant_8bit_v2.cuh
++++ b/python/sglang/jit_kernel/csrc/gemm/per_token_group_quant_8bit_v2.cuh
+@@ -464,13 +464,27 @@ struct PerTokenGroupQuant8bitV2Kernel {
+           launch_with_config(TypeTag<NaiveScheduler>{}, std::true_type{}, std::true_type{}, std::false_type{});
+         }
+       } else {
+-        launch_with_config(TypeTag<NaiveScheduler>{}, std::true_type{}, std::false_type{}, std::false_type{});
++        if (fuse_silu_and_mul) {
++          if (masked_layout)
++            launch_with_config(TypeTag<MaskedLayoutScheduler>{}, std::true_type{}, std::false_type{}, std::true_type{});
++          else
++            launch_with_config(TypeTag<NaiveScheduler>{}, std::true_type{}, std::false_type{}, std::true_type{});
++        } else {
++          launch_with_config(TypeTag<NaiveScheduler>{}, std::true_type{}, std::false_type{}, std::false_type{});
++        }
+       }
+     } else {
+       if (scale_ue8m0) {
+         launch_with_config(TypeTag<NaiveScheduler>{}, std::false_type{}, std::true_type{}, std::false_type{});
+       } else {
+-        launch_with_config(TypeTag<NaiveScheduler>{}, std::false_type{}, std::false_type{}, std::false_type{});
++        if (fuse_silu_and_mul) {
++          if (masked_layout)
++            launch_with_config(TypeTag<MaskedLayoutScheduler>{}, std::false_type{}, std::false_type{}, std::true_type{});
++          else
++            launch_with_config(TypeTag<NaiveScheduler>{}, std::false_type{}, std::false_type{}, std::true_type{});
++        } else {
++          launch_with_config(TypeTag<NaiveScheduler>{}, std::false_type{}, std::false_type{}, std::false_type{});
++        }
+       }
+     }
+   }

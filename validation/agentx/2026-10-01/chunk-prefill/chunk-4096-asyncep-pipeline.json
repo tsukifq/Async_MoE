@@ -1,0 +1,127 @@
+{
+  "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-4096-20261001-512/asyncep/nsys.1.sqlite",
+  "scope": "Observed GPU elapsed intervals, from first expert-associated kernel start to output combine/reduce completion, includes waiting and host submission gaps. Not isolated communication bandwidth or a node-level critical path.",
+  "stages": {
+    "prefill": {
+      "forward_count": 7,
+      "matched_layer_pairs": 2408,
+      "matched_layer_pairs_per_rank_forward": 43.0,
+      "missing_pair_patterns": {},
+      "negative_intervals": [],
+      "gemm_gpu_exec_ms_per_rank_forward": {
+        "w13": 14.570287214285711,
+        "w2": 7.688033160714288
+      },
+      "gemm_calls_per_rank_forward": {
+        "w13": 43.0,
+        "w2": 43.0
+      },
+      "gpu_elapsed_ms_per_rank_forward_over_matched_pairs": {
+        "before_w13": 198.12903064285712,
+        "w13": 14.570287214285715,
+        "between_w13_w2": 17.775415660714298,
+        "w2": 7.688033160714288,
+        "after_w2_to_output": 23.808160446428612,
+        "total": 261.9709271250001
+      },
+      "gpu_elapsed_by_forward": [
+        {
+          "forward_index": 0,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 318.17940349999986,
+            "w13": 14.820904624999985,
+            "between_w13_w2": 46.71404299999994,
+            "w2": 7.840360375000003,
+            "after_w2_to_output": 33.25032912500003,
+            "total": 420.8050406249999
+          }
+        },
+        {
+          "forward_index": 1,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 175.90097062500004,
+            "w13": 14.53480537499999,
+            "between_w13_w2": 12.953595374999997,
+            "w2": 7.669025375,
+            "after_w2_to_output": 21.309370124999987,
+            "total": 232.367766875
+          }
+        },
+        {
+          "forward_index": 2,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 182.848049625,
+            "w13": 14.143407250000006,
+            "between_w13_w2": 12.953606624999999,
+            "w2": 7.460608749999999,
+            "after_w2_to_output": 22.118966125000014,
+            "total": 239.52463837500017
+          }
+        },
+        {
+          "forward_index": 3,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 180.6351178750002,
+            "w13": 14.470870249999994,
+            "between_w13_w2": 12.953848249999991,
+            "w2": 7.636428249999995,
+            "after_w2_to_output": 22.226330625000006,
+            "total": 237.92259524999997
+          }
+        },
+        {
+          "forward_index": 4,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 176.24213924999998,
+            "w13": 14.430687249999991,
+            "between_w13_w2": 12.950130375000008,
+            "w2": 7.609837374999998,
+            "after_w2_to_output": 25.001395374999998,
+            "total": 236.2341896250001
+          }
+        },
+        {
+          "forward_index": 5,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 176.65079200000008,
+            "w13": 14.963694,
+            "between_w13_w2": 12.951696875,
+            "w2": 7.884284625000005,
+            "after_w2_to_output": 21.426699874999976,
+            "total": 233.877167375
+          }
+        },
+        {
+          "forward_index": 6,
+          "matched_pairs": 344,
+          "ms_per_rank": {
+            "before_w13": 176.446741625,
+            "w13": 14.627641749999988,
+            "between_w13_w2": 12.950989125000001,
+            "w2": 7.715687374999997,
+            "after_w2_to_output": 21.324031874999992,
+            "total": 233.06509175
+          }
+        }
+      ],
+      "kernel_signatures": [
+        {
+          "role": "w13",
+          "signature": "void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, (unsigned int)0, (unsigned int)4096, (unsigned int)4096, (unsigned int)32, (unsigned int)128, (unsigned int)192, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)4, (unsigned int)128, (unsigned int)256, (unsigned int)1, (bool)0, (unsigned int)54, (deep_gemm::GemmType)5, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(float *, int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+          "calls": 2408
+        },
+        {
+          "role": "w2",
+          "signature": "void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, (unsigned int)0, (unsigned int)4096, (unsigned int)2048, (unsigned int)32, (unsigned int)128, (unsigned int)192, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)128, (unsigned int)4, (unsigned int)128, (unsigned int)256, (unsigned int)1, (bool)0, (unsigned int)54, (deep_gemm::GemmType)5, cutlass::bfloat16_t, deep_gemm::epilogue::transform::EpilogueIdentity>(float *, int *, unsigned int, unsigned int, unsigned int, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st, CUtensorMap_st)",
+          "calls": 2408
+        }
+      ]
+    }
+  }
+}

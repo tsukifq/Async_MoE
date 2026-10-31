@@ -1,0 +1,46 @@
+[
+  {
+    "label": "baseline",
+    "directory": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-baseline-a",
+    "samples_s": [
+      13.998101212084293,
+      13.977307923138142,
+      13.992378257215023
+    ],
+    "median_s": 13.992378257215023,
+    "short_output_sha256": "a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca"
+  },
+  {
+    "label": "both",
+    "directory": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-both-a",
+    "samples_s": [
+      14.51555909961462,
+      14.465241216123104,
+      14.492371089756489
+    ],
+    "median_s": 14.492371089756489,
+    "short_output_sha256": "a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca"
+  },
+  {
+    "label": "scale",
+    "directory": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-scale-a",
+    "samples_s": [
+      13.911032877862453,
+      13.927728585898876,
+      13.937519967556
+    ],
+    "median_s": 13.927728585898876,
+    "short_output_sha256": "a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca"
+  },
+  {
+    "label": "return",
+    "directory": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-return-a",
+    "samples_s": [
+      14.557870529592037,
+      14.526147104799747,
+      14.571071080863476
+    ],
+    "median_s": 14.557870529592037,
+    "short_output_sha256": "a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca"
+  }
+]

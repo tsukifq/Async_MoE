@@ -1,0 +1,8 @@
+{
+  "owned_services_stopped": true,
+  "compute_apps": [],
+  "all_eight_gpu_memory_used_mib": 0,
+  "gpu_total_mib": 97871,
+  "native_lane_commit": "8f0d458",
+  "main_runtime_sglang_revision": "08354b72820df77227a01679a1246309efa9226b"
+}

@@ -1,0 +1,421 @@
+{
+  "status": "PASS",
+  "arms": [
+    [
+      "tma16",
+      16,
+      0,
+      0
+    ],
+    [
+      "compact16",
+      16,
+      0,
+      1
+    ],
+    [
+      "both64",
+      64,
+      1,
+      1
+    ],
+    [
+      "compact32",
+      32,
+      0,
+      1
+    ],
+    [
+      "compact64",
+      64,
+      0,
+      1
+    ]
+  ],
+  "ranks": [
+    {
+      "rank": 0,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 1,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 1,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 2,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 17,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 3,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 127,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 4,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 317,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 5,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 6,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 2048,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    },
+    {
+      "rank": 7,
+      "checks": [
+        {
+          "case": "single4096",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "full4096",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "ragged",
+          "tokens": 4096,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "one_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "two_dst",
+          "tokens": 1024,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        },
+        {
+          "case": "empty",
+          "tokens": 0,
+          "arms": 5,
+          "repeats": 6,
+          "bitwise_equal": true
+        }
+      ],
+      "allocator_retries": 0
+    }
+  ]
+}

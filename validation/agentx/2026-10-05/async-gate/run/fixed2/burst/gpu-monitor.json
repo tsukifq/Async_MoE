@@ -1,0 +1,150 @@
+{
+  "schema": "async-moe-gpu-monitor-v1",
+  "interval_s": 1,
+  "samples": 22,
+  "sampling_errors": 0,
+  "max_gap_s": 1.4032138660550117,
+  "foreign_processes": [],
+  "reason_gpu_samples": {},
+  "sw_power_cap_fraction": 0.0,
+  "per_gpu": {
+    "0": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 224.06,
+        "median": 380.735,
+        "max": 391.36
+      },
+      "temperature_c": {
+        "min": 48.0,
+        "median": 55.0,
+        "max": 57.0
+      }
+    },
+    "1": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 160.24,
+        "median": 232.64,
+        "max": 376.34
+      },
+      "temperature_c": {
+        "min": 44.0,
+        "median": 48.0,
+        "max": 52.0
+      }
+    },
+    "2": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 152.11,
+        "median": 216.625,
+        "max": 361.75
+      },
+      "temperature_c": {
+        "min": 38.0,
+        "median": 42.0,
+        "max": 46.0
+      }
+    },
+    "3": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 153.34,
+        "median": 229.63,
+        "max": 372.04
+      },
+      "temperature_c": {
+        "min": 38.0,
+        "median": 41.0,
+        "max": 45.0
+      }
+    },
+    "4": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 161.76,
+        "median": 351.22,
+        "max": 384.54
+      },
+      "temperature_c": {
+        "min": 45.0,
+        "median": 52.5,
+        "max": 56.0
+      }
+    },
+    "5": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 163.4,
+        "median": 380.135,
+        "max": 393.79
+      },
+      "temperature_c": {
+        "min": 46.0,
+        "median": 53.0,
+        "max": 56.0
+      }
+    },
+    "6": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 152.67,
+        "median": 361.26,
+        "max": 373.5
+      },
+      "temperature_c": {
+        "min": 39.0,
+        "median": 46.0,
+        "max": 47.0
+      }
+    },
+    "7": {
+      "sm_mhz": {
+        "min": 1980.0,
+        "median": 1980.0,
+        "max": 1980.0
+      },
+      "power_w": {
+        "min": 155.73,
+        "median": 367.19,
+        "max": 376.84
+      },
+      "temperature_c": {
+        "min": 41.0,
+        "median": 48.5,
+        "max": 50.0
+      }
+    }
+  },
+  "problems": [],
+  "qualified": true
+}

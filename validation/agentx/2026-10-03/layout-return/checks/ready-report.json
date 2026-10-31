@@ -1,0 +1,356 @@
+{
+  "scope": "Synthetic return/reduce with payload and previous ACK ready, all returns complete before reduce. Last two of four paired repeats. Nonempty return lanes only; each return is a separate source kernel, not an additive end-to-end cost. External protocol and host waits excluded; intrinsic memory dependencies remain.",
+  "sqlite_sha256": "c862d9346d4d151626bf801f4cbcd8df7a2af062ba83a0e5f91794f7d797e186",
+  "groups": {
+    "full/cta2/merged0": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 473.8635,
+        "p50_us": 474.017,
+        "p95_us": 476.449,
+        "max_us": 477.954
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 1057.9423359375,
+        "p50_us": 1060.0865,
+        "p95_us": 1080.321,
+        "max_us": 1087.971
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 123.7003125,
+        "p50_us": 123.6165,
+        "p95_us": 124.577,
+        "max_us": 124.992
+      }
+    },
+    "full/cta2/merged1": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 474.737375,
+        "p50_us": 474.5765,
+        "p95_us": 477.251,
+        "max_us": 484.066
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 1442.7106796875,
+        "p50_us": 1443.704,
+        "p95_us": 1459.106,
+        "max_us": 1466.884
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    },
+    "full/cta4/merged0": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 474.455375,
+        "p50_us": 474.9135,
+        "p95_us": 476.739,
+        "max_us": 476.769
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 563.2798984375,
+        "p50_us": 565.473,
+        "p95_us": 578.851,
+        "max_us": 588.033
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 123.238375,
+        "p50_us": 123.089,
+        "p95_us": 124.256,
+        "max_us": 124.672
+      }
+    },
+    "full/cta4/merged1": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 473.7494375,
+        "p50_us": 474.04949999999997,
+        "p95_us": 475.235,
+        "max_us": 476.577
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 754.5141328125,
+        "p50_us": 755.3465,
+        "p95_us": 765.026,
+        "max_us": 770.913
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    },
+    "full/cta8/merged0": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 473.05150000000003,
+        "p50_us": 473.121,
+        "p95_us": 475.009,
+        "max_us": 476.035
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 683.9097890625,
+        "p50_us": 695.4415,
+        "p95_us": 921.058,
+        "max_us": 956.994
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 123.7445,
+        "p50_us": 123.856,
+        "p95_us": 124.737,
+        "max_us": 125.697
+      }
+    },
+    "full/cta8/merged1": {
+      "reduce_kernel": {
+        "n": 16,
+        "mean_us": 472.269375,
+        "p50_us": 472.065,
+        "p95_us": 474.753,
+        "max_us": 477.059
+      },
+      "return_kernel": {
+        "n": 128,
+        "mean_us": 634.5888125,
+        "p50_us": 636.865,
+        "p95_us": 880.837,
+        "max_us": 935.683
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    },
+    "single/cta2/merged0": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 476.06449999999995,
+        "p50_us": 476.06449999999995,
+        "p95_us": 475.616,
+        "max_us": 476.513
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 791.43425,
+        "p50_us": 764.4975,
+        "p95_us": 986.049,
+        "max_us": 986.434
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 15.674125,
+        "p50_us": 15.744,
+        "p95_us": 16.096,
+        "max_us": 16.192
+      }
+    },
+    "single/cta2/merged1": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 476.2405,
+        "p50_us": 476.2405,
+        "p95_us": 475.841,
+        "max_us": 476.64
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 1149.4894375,
+        "p50_us": 1120.37,
+        "p95_us": 1359.235,
+        "max_us": 1359.266
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    },
+    "single/cta4/merged0": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 475.42449999999997,
+        "p50_us": 475.42449999999997,
+        "p95_us": 474.593,
+        "max_us": 476.256
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 500.3034375,
+        "p50_us": 497.409,
+        "p95_us": 517.217,
+        "max_us": 518.912
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 15.512062499999999,
+        "p50_us": 15.488,
+        "p95_us": 15.968,
+        "max_us": 16.192
+      }
+    },
+    "single/cta4/merged1": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 475.377,
+        "p50_us": 475.377,
+        "p95_us": 475.297,
+        "max_us": 475.457
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 584.89375,
+        "p50_us": 568.8665,
+        "p95_us": 699.105,
+        "max_us": 699.809
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    },
+    "single/cta8/merged0": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 471.80899999999997,
+        "p50_us": 471.80899999999997,
+        "p95_us": 471.489,
+        "max_us": 472.129
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 478.099375,
+        "p50_us": 509.506,
+        "p95_us": 516.129,
+        "max_us": 522.083
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 15.786,
+        "p50_us": 15.808,
+        "p95_us": 16.16,
+        "max_us": 16.48
+      }
+    },
+    "single/cta8/merged1": {
+      "reduce_kernel": {
+        "n": 2,
+        "mean_us": 472.353,
+        "p50_us": 472.353,
+        "p95_us": 472.065,
+        "max_us": 472.641
+      },
+      "return_kernel": {
+        "n": 16,
+        "mean_us": 517.7335625000001,
+        "p50_us": 538.2735,
+        "p95_us": 550.979,
+        "max_us": 552.481
+      },
+      "scatter_kernel": {
+        "n": 16,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p95_us": 0.0,
+        "max_us": 0.0
+      }
+    }
+  },
+  "return_registers_and_local_bytes": {
+    "full/cta2/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "full/cta2/merged1": [
+      [
+        183,
+        0
+      ]
+    ],
+    "full/cta4/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "full/cta4/merged1": [
+      [
+        183,
+        0
+      ]
+    ],
+    "full/cta8/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "full/cta8/merged1": [
+      [
+        183,
+        0
+      ]
+    ],
+    "single/cta2/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "single/cta2/merged1": [
+      [
+        183,
+        0
+      ]
+    ],
+    "single/cta4/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "single/cta4/merged1": [
+      [
+        183,
+        0
+      ]
+    ],
+    "single/cta8/merged0": [
+      [
+        174,
+        0
+      ]
+    ],
+    "single/cta8/merged1": [
+      [
+        183,
+        0
+      ]
+    ]
+  }
+}

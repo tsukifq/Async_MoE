@@ -1,0 +1,65 @@
+{
+  "cold-prefill": {
+    "schema": "async-moe-bench-analysis-v1",
+    "adapter": "cold_prefill",
+    "complete": true,
+    "correctness": "PASS",
+    "failed_checks": [],
+    "correctness_scope": "request_completion_and_token_coverage_only",
+    "reference_checked": false,
+    "metric": "one_token_request_latency_median_s",
+    "value": 13.049103505909443,
+    "samples_s": [
+      13.032555781304836,
+      13.049103505909443,
+      13.058999300003052
+    ],
+    "independent_runs": 1,
+    "within_process_measurements": 3,
+    "memory_snapshot_is_not_peak": true,
+    "gpu_memory_after_warmup_mib": [
+      {
+        "gpu": 0,
+        "used_mib": 78340,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 1,
+        "used_mib": 78578,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 2,
+        "used_mib": 81504,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 3,
+        "used_mib": 78336,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 4,
+        "used_mib": 78336,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 5,
+        "used_mib": 78336,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 6,
+        "used_mib": 78336,
+        "total_mib": 97871
+      },
+      {
+        "gpu": 7,
+        "used_mib": 78336,
+        "total_mib": 97871
+      }
+    ],
+    "environment_qualified": true,
+    "environment_problems": []
+  }
+}

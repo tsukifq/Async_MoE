@@ -1,0 +1,110 @@
+{
+  "schema": "async-moe-migration-preflight-v1",
+  "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+  "model_index_sha256": "7e975ba3bef8947a94e7da0abd60888375b232b4dfad883d59653e65c6ba522a",
+  "tensors": [
+    {
+      "name": "layers.0.ffn.experts.0.w1.scale",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F32",
+      "shape": [
+        16,
+        32
+      ],
+      "bytes": 2048,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    },
+    {
+      "name": "layers.0.ffn.experts.0.w1.weight",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F8_E4M3",
+      "shape": [
+        2048,
+        4096
+      ],
+      "bytes": 8388608,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    },
+    {
+      "name": "layers.0.ffn.experts.0.w2.scale",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F32",
+      "shape": [
+        32,
+        16
+      ],
+      "bytes": 2048,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    },
+    {
+      "name": "layers.0.ffn.experts.0.w2.weight",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F8_E4M3",
+      "shape": [
+        4096,
+        2048
+      ],
+      "bytes": 8388608,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    },
+    {
+      "name": "layers.0.ffn.experts.0.w3.scale",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F32",
+      "shape": [
+        16,
+        32
+      ],
+      "bytes": 2048,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    },
+    {
+      "name": "layers.0.ffn.experts.0.w3.weight",
+      "shard": "model-00002-of-00046.safetensors",
+      "dtype": "F8_E4M3",
+      "shape": [
+        2048,
+        4096
+      ],
+      "bytes": 8388608,
+      "header_sha256": "9c8b56ec5d9be2bca49116dc7b94ce144e9093ab10885434f2f869a26411f37b"
+    }
+  ],
+  "expert_weight_bytes": 25165824,
+  "expert_scale_bytes_on_disk": 6144,
+  "experts_per_owner": 32,
+  "layers": 43,
+  "one_owner_layer_weight_bytes": 805306368,
+  "double_buffer_one_owner_layer_weight_bytes": 1610612736,
+  "all_layer_one_owner_replica_weight_bytes": 34628173824,
+  "runtime_scale_layout_bytes": null,
+  "notes": [
+    "Header-only inspection; no weight data read or GPU allocation.",
+    "FP8 weights are 24 MiB per expert; runtime packing/scales may add padding.",
+    "Full replication of one owner across 43 layers is about 32.25 GiB plus scales, above likely service headroom.",
+    "Budget must be based on measured burst/soak peak memory with reserve for unmeasured workload shapes.",
+    "No weight-fetch implementation or transfer timing is qualified by these figures."
+  ],
+  "observed_fixed2_peak_mib": {
+    "0": 85456.0,
+    "1": 85706.0,
+    "2": 84442.0,
+    "3": 86366.0,
+    "4": 82316.0,
+    "5": 85866.0,
+    "6": 84478.0,
+    "7": 85450.0
+  },
+  "observed_headroom_mib": {
+    "0": 12415.0,
+    "1": 12165.0,
+    "2": 13429.0,
+    "3": 11505.0,
+    "4": 15555.0,
+    "5": 12005.0,
+    "6": 13393.0,
+    "7": 12421.0
+  },
+  "budget_qualified": false,
+  "budget_reason": "Gate latency stability failed; observed headroom is recorded, not an approved runtime cache budget."
+}

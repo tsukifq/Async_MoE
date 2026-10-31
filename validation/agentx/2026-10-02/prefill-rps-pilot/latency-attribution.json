@@ -1,0 +1,556 @@
+{
+  "scope": "Counter-delta attribution of completed request cohort; profiler off",
+  "boundaries": {
+    "queue": "scheduler wait-queue entry to first forward entry",
+    "prefill": "first forward entry to first prefill completion; includes inter-chunk scheduling and waits",
+    "residual": "server e2e minus queue minus prefill; not isolated tokenization or HTTP time",
+    "chunk": "previous chunk completion to next chunk completion, or first forward entry for initial chunk"
+  },
+  "limitations": "Cumulative request durations overlap under concurrency; not node wall-time attribution. Means are additive, p50/p95 are not. No new GPU trace.",
+  "rates": [
+    {
+      "rate": 0.125,
+      "public": {
+        "directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r0-public",
+        "artifact_sha256": {
+          "metrics-before.txt": "a80268ad5c6973da64d34aff3b9286d34b0e90ab5aa75c11abfb7014edcf6ebd",
+          "metrics-after.txt": "5b7a3729762fecc07efcfcf6ae3ed8df4ad0777c95df3b9011d8baeeb7f0223e",
+          "requests.jsonl": "435e0a647954ddab6567ea207789fd32db510d9042dd89388314cd46e2e953a0",
+          "summary.json": "6389d16ef28d17383a1d4a325cd43d2afa4f2c91906ef044f555468fa2e46c37"
+        },
+        "contract": {
+          "adapter": "prefill_open_loop",
+          "benchmark_level": "end_to_end",
+          "benchmark_scope": "agentx_subset_dp8_ep8_prefill",
+          "profile": "off",
+          "timing_boundary": "actual_send_to_stream_end",
+          "cache_state": "radix_disabled",
+          "image_digest": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+          "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+          "engine_arguments": [
+            "--model-path",
+            "/model",
+            "--served-model-name",
+            "deepseek-v4-flash-fp8",
+            "--trust-remote-code",
+            "--tp-size",
+            "8",
+            "--dp-size",
+            "8",
+            "--enable-dp-attention",
+            "--ep-size",
+            "8",
+            "--moe-a2a-backend",
+            "deepep",
+            "--deepep-mode",
+            "normal",
+            "--moe-runner-backend",
+            "deep_gemm",
+            "--attention-backend",
+            "dsv4",
+            "--mem-fraction-static",
+            "0.70",
+            "--kv-cache-dtype",
+            "fp8_e4m3",
+            "--context-length",
+            "1048576",
+            "--chunked-prefill-size",
+            "32768",
+            "--max-running-requests",
+            "32",
+            "--disable-cuda-graph",
+            "--disable-shared-experts-fusion",
+            "--dist-timeout",
+            "1800",
+            "--random-seed",
+            "20261001",
+            "--reasoning-parser",
+            "auto",
+            "--tool-call-parser",
+            "auto",
+            "--enable-metrics",
+            "--enable-cache-report",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "30000",
+            "--disable-radix-cache"
+          ],
+          "subset_sha256": "4bab3a6a9bd6897f679ff5f884cb88e8bc3678f84d30805fdc7080aeb759eb13",
+          "schedule": "fixed interval, frozen order",
+          "rate": 0.125,
+          "requests": 24,
+          "max_inflight": 32,
+          "request_timeout_s": 180,
+          "final_drain_s": 240,
+          "sender_lag_budget_s": 0.1,
+          "slo": null,
+          "environment": {
+            "python": "3.12.14",
+            "platform": "Linux-5.4.119-0009.32-x86_64-with-glibc2.31",
+            "packages": {
+              "torch": null,
+              "triton": null,
+              "deep-ep": null,
+              "deep-gemm": null,
+              "sglang": null
+            },
+            "gpu_inventory": "GPU-bad39f8c-ab4f-ca9a-2acc-d5271fe1a003, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-6ab960bc-1c0d-1488-1945-18dfe4d74a6b, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-14fef0f1-1fb8-f6a4-3cfa-63162533e351, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-05c3387f-63c5-8e10-e305-3f2eab932202, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-c5d5ad65-bf8c-c686-3041-0a61a2583789, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-1ca9c4e3-87c3-34ef-7061-8265f11403d3, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-0f65ba84-b599-1ea8-d8c7-dfdeca5b949a, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-524a82d0-7e3e-34e6-20d8-6e1e9e96799b, NVIDIA H20, 570.133.20, 97871 MiB",
+            "gpu_topology": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tGPU4\tGPU5\tGPU6\tGPU7\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tNIC5\tNIC6\tNIC7\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU4\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU5\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU6\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\t64-127\t1\t\tN/A\nGPU7\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\t64-127\t1\t\tN/A\nNIC0\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC3\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\t\t\t\t\nNIC5\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\t\t\t\t\nNIC6\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\t\t\t\t\nNIC7\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_bond_0\n  NIC1: mlx5_bond_1\n  NIC2: mlx5_bond_2\n  NIC3: mlx5_bond_3\n  NIC4: mlx5_bond_4\n  NIC5: mlx5_bond_5\n  NIC6: mlx5_bond_6\n  NIC7: mlx5_bond_7",
+            "cuda_visible_devices": null,
+            "cuda_device_order": null
+          }
+        },
+        "completed_requests": 24,
+        "input_tokens": 1507017,
+        "request_cumulative_s": {
+          "server_e2e": 259.9619237482548,
+          "queue_before_first_forward": 0.006620466709136963,
+          "prefill_interval": 251.9030897691846,
+          "residual": 8.05221351236105
+        },
+        "request_mean_s": {
+          "server_e2e": 10.831746822843948,
+          "queue_before_first_forward": 0.00027585277954737347,
+          "prefill_interval": 10.495962073716024,
+          "residual": 0.33550889634837705,
+          "client_send_to_stream_end": 10.839619537815452
+        },
+        "chunk_interval_count": 359.0,
+        "mean_chunk_interval_s": 0.666008337003939,
+        "short_requests": [
+          {
+            "sequence": 13,
+            "request_id": "46350c0355fa3f1922abb20cf7f5724bd7cd::sa:subagent_030_5388ec72:aux:000:0",
+            "input_tokens": 2947,
+            "latency_s": 0.5495182424783707
+          },
+          {
+            "sequence": 17,
+            "request_id": "b3063a45c5abbf0de6a8c18698d6d66b602b::sa:subagent_033_2f7eace2:aux:013:0",
+            "input_tokens": 2945,
+            "latency_s": 1.87629783898592
+          },
+          {
+            "sequence": 22,
+            "request_id": "5fc8495d01a2ad301e8ca7879579f2529029::sa:subagent_014_827e729e:aux:010:0",
+            "input_tokens": 2947,
+            "latency_s": 1.4007269144058228
+          }
+        ]
+      },
+      "asyncep": {
+        "directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r0-asyncep",
+        "artifact_sha256": {
+          "metrics-before.txt": "5135ad9c4758a223b9b63238ead70c1537cc4374ee2da873a7a8b449b28fdb25",
+          "metrics-after.txt": "7e1830320381369b2792886e2a1d696cb07d7b19e082cecce81f6d44c82a0652",
+          "requests.jsonl": "a252273708df7c77a54e87b25768e0d2eeeead5e7f0df8efd4b2fb85a84bbb4b",
+          "summary.json": "e733f1ea393ab0d647ef2fd97e72525d5e0bfb7152869cf2d5902fa36ad32c57"
+        },
+        "contract": {
+          "adapter": "prefill_open_loop",
+          "benchmark_level": "end_to_end",
+          "benchmark_scope": "agentx_subset_dp8_ep8_prefill",
+          "profile": "off",
+          "timing_boundary": "actual_send_to_stream_end",
+          "cache_state": "radix_disabled",
+          "image_digest": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+          "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+          "engine_arguments": [
+            "--model-path",
+            "/model",
+            "--served-model-name",
+            "deepseek-v4-flash-fp8",
+            "--trust-remote-code",
+            "--tp-size",
+            "8",
+            "--dp-size",
+            "8",
+            "--enable-dp-attention",
+            "--ep-size",
+            "8",
+            "--moe-a2a-backend",
+            "deepep",
+            "--deepep-mode",
+            "normal",
+            "--moe-runner-backend",
+            "deep_gemm",
+            "--attention-backend",
+            "dsv4",
+            "--mem-fraction-static",
+            "0.70",
+            "--kv-cache-dtype",
+            "fp8_e4m3",
+            "--context-length",
+            "1048576",
+            "--chunked-prefill-size",
+            "32768",
+            "--max-running-requests",
+            "32",
+            "--disable-cuda-graph",
+            "--disable-shared-experts-fusion",
+            "--dist-timeout",
+            "1800",
+            "--random-seed",
+            "20261001",
+            "--reasoning-parser",
+            "auto",
+            "--tool-call-parser",
+            "auto",
+            "--enable-metrics",
+            "--enable-cache-report",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "30000",
+            "--disable-radix-cache"
+          ],
+          "subset_sha256": "4bab3a6a9bd6897f679ff5f884cb88e8bc3678f84d30805fdc7080aeb759eb13",
+          "schedule": "fixed interval, frozen order",
+          "rate": 0.125,
+          "requests": 24,
+          "max_inflight": 32,
+          "request_timeout_s": 180,
+          "final_drain_s": 240,
+          "sender_lag_budget_s": 0.1,
+          "slo": null,
+          "environment": {
+            "python": "3.12.14",
+            "platform": "Linux-5.4.119-0009.32-x86_64-with-glibc2.31",
+            "packages": {
+              "torch": null,
+              "triton": null,
+              "deep-ep": null,
+              "deep-gemm": null,
+              "sglang": null
+            },
+            "gpu_inventory": "GPU-bad39f8c-ab4f-ca9a-2acc-d5271fe1a003, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-6ab960bc-1c0d-1488-1945-18dfe4d74a6b, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-14fef0f1-1fb8-f6a4-3cfa-63162533e351, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-05c3387f-63c5-8e10-e305-3f2eab932202, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-c5d5ad65-bf8c-c686-3041-0a61a2583789, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-1ca9c4e3-87c3-34ef-7061-8265f11403d3, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-0f65ba84-b599-1ea8-d8c7-dfdeca5b949a, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-524a82d0-7e3e-34e6-20d8-6e1e9e96799b, NVIDIA H20, 570.133.20, 97871 MiB",
+            "gpu_topology": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tGPU4\tGPU5\tGPU6\tGPU7\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tNIC5\tNIC6\tNIC7\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU4\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU5\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU6\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\t64-127\t1\t\tN/A\nGPU7\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\t64-127\t1\t\tN/A\nNIC0\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC3\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\t\t\t\t\nNIC5\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\t\t\t\t\nNIC6\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\t\t\t\t\nNIC7\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_bond_0\n  NIC1: mlx5_bond_1\n  NIC2: mlx5_bond_2\n  NIC3: mlx5_bond_3\n  NIC4: mlx5_bond_4\n  NIC5: mlx5_bond_5\n  NIC6: mlx5_bond_6\n  NIC7: mlx5_bond_7",
+            "cuda_visible_devices": null,
+            "cuda_device_order": null
+          }
+        },
+        "completed_requests": 24,
+        "input_tokens": 1507017,
+        "request_cumulative_s": {
+          "server_e2e": 429.5292384773493,
+          "queue_before_first_forward": 0.00693192332983017,
+          "prefill_interval": 415.6689456105232,
+          "residual": 13.853360943496227
+        },
+        "request_mean_s": {
+          "server_e2e": 17.897051603222888,
+          "queue_before_first_forward": 0.00028883013874292374,
+          "prefill_interval": 17.31953940043847,
+          "residual": 0.5772233726456761,
+          "client_send_to_stream_end": 17.906105322763324
+        },
+        "chunk_interval_count": 359.0,
+        "mean_chunk_interval_s": 1.0904946245854943,
+        "short_requests": [
+          {
+            "sequence": 13,
+            "request_id": "46350c0355fa3f1922abb20cf7f5724bd7cd::sa:subagent_030_5388ec72:aux:000:0",
+            "input_tokens": 2947,
+            "latency_s": 2.3521187752485275
+          },
+          {
+            "sequence": 17,
+            "request_id": "b3063a45c5abbf0de6a8c18698d6d66b602b::sa:subagent_033_2f7eace2:aux:013:0",
+            "input_tokens": 2945,
+            "latency_s": 2.3440172374248505
+          },
+          {
+            "sequence": 22,
+            "request_id": "5fc8495d01a2ad301e8ca7879579f2529029::sa:subagent_014_827e729e:aux:010:0",
+            "input_tokens": 2947,
+            "latency_s": 2.632951870560646
+          }
+        ]
+      },
+      "cumulative_request_delta_s": {
+        "server_e2e": 169.5673147290945,
+        "queue_before_first_forward": 0.0003114566206932068,
+        "prefill_interval": 163.76585584133863,
+        "residual": 5.801147431135178
+      },
+      "share_of_cumulative_request_increase_percent": {
+        "queue_before_first_forward": 0.00018367727364840248,
+        "prefill_interval": 96.57866912793634,
+        "residual": 3.421147194790018
+      }
+    },
+    {
+      "rate": 0.5,
+      "public": {
+        "directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r1-public",
+        "artifact_sha256": {
+          "metrics-before.txt": "d0b18fd7e39e18a880a6cc48efc49916d001e0e3744bae341ddf2245edda230d",
+          "metrics-after.txt": "237e2644948d34f4716bdb969bc65b58fdeabfa63d6dfa858da0f7ce948510cb",
+          "requests.jsonl": "d983c17f795c5a38ea11f05059ddce19129a40730271d14768e36a8c86fa8273",
+          "summary.json": "af9542fe3f936a44c91c05b8279b4a52cf9c69cee0afeb039ab36ad05ef41cc0"
+        },
+        "contract": {
+          "adapter": "prefill_open_loop",
+          "benchmark_level": "end_to_end",
+          "benchmark_scope": "agentx_subset_dp8_ep8_prefill",
+          "profile": "off",
+          "timing_boundary": "actual_send_to_stream_end",
+          "cache_state": "radix_disabled",
+          "image_digest": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+          "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+          "engine_arguments": [
+            "--model-path",
+            "/model",
+            "--served-model-name",
+            "deepseek-v4-flash-fp8",
+            "--trust-remote-code",
+            "--tp-size",
+            "8",
+            "--dp-size",
+            "8",
+            "--enable-dp-attention",
+            "--ep-size",
+            "8",
+            "--moe-a2a-backend",
+            "deepep",
+            "--deepep-mode",
+            "normal",
+            "--moe-runner-backend",
+            "deep_gemm",
+            "--attention-backend",
+            "dsv4",
+            "--mem-fraction-static",
+            "0.70",
+            "--kv-cache-dtype",
+            "fp8_e4m3",
+            "--context-length",
+            "1048576",
+            "--chunked-prefill-size",
+            "32768",
+            "--max-running-requests",
+            "32",
+            "--disable-cuda-graph",
+            "--disable-shared-experts-fusion",
+            "--dist-timeout",
+            "1800",
+            "--random-seed",
+            "20261001",
+            "--reasoning-parser",
+            "auto",
+            "--tool-call-parser",
+            "auto",
+            "--enable-metrics",
+            "--enable-cache-report",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "30000",
+            "--disable-radix-cache"
+          ],
+          "subset_sha256": "4bab3a6a9bd6897f679ff5f884cb88e8bc3678f84d30805fdc7080aeb759eb13",
+          "schedule": "fixed interval, frozen order",
+          "rate": 0.5,
+          "requests": 24,
+          "max_inflight": 32,
+          "request_timeout_s": 180,
+          "final_drain_s": 240,
+          "sender_lag_budget_s": 0.1,
+          "slo": null,
+          "environment": {
+            "python": "3.12.14",
+            "platform": "Linux-5.4.119-0009.32-x86_64-with-glibc2.31",
+            "packages": {
+              "torch": null,
+              "triton": null,
+              "deep-ep": null,
+              "deep-gemm": null,
+              "sglang": null
+            },
+            "gpu_inventory": "GPU-bad39f8c-ab4f-ca9a-2acc-d5271fe1a003, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-6ab960bc-1c0d-1488-1945-18dfe4d74a6b, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-14fef0f1-1fb8-f6a4-3cfa-63162533e351, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-05c3387f-63c5-8e10-e305-3f2eab932202, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-c5d5ad65-bf8c-c686-3041-0a61a2583789, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-1ca9c4e3-87c3-34ef-7061-8265f11403d3, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-0f65ba84-b599-1ea8-d8c7-dfdeca5b949a, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-524a82d0-7e3e-34e6-20d8-6e1e9e96799b, NVIDIA H20, 570.133.20, 97871 MiB",
+            "gpu_topology": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tGPU4\tGPU5\tGPU6\tGPU7\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tNIC5\tNIC6\tNIC7\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU4\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU5\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU6\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\t64-127\t1\t\tN/A\nGPU7\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\t64-127\t1\t\tN/A\nNIC0\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC3\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\t\t\t\t\nNIC5\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\t\t\t\t\nNIC6\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\t\t\t\t\nNIC7\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_bond_0\n  NIC1: mlx5_bond_1\n  NIC2: mlx5_bond_2\n  NIC3: mlx5_bond_3\n  NIC4: mlx5_bond_4\n  NIC5: mlx5_bond_5\n  NIC6: mlx5_bond_6\n  NIC7: mlx5_bond_7",
+            "cuda_visible_devices": null,
+            "cuda_device_order": null
+          }
+        },
+        "completed_requests": 24,
+        "input_tokens": 1507017,
+        "request_cumulative_s": {
+          "server_e2e": 439.7858359068632,
+          "queue_before_first_forward": 67.5906485170126,
+          "prefill_interval": 358.92776995152235,
+          "residual": 13.267417438328266
+        },
+        "request_mean_s": {
+          "server_e2e": 18.324409829452634,
+          "queue_before_first_forward": 2.8162770215421915,
+          "prefill_interval": 14.955323747980097,
+          "residual": 0.5528090599303445,
+          "client_send_to_stream_end": 18.33196922795226
+        },
+        "chunk_interval_count": 364.0,
+        "mean_chunk_interval_s": 0.9304895870551303,
+        "short_requests": [
+          {
+            "sequence": 13,
+            "request_id": "46350c0355fa3f1922abb20cf7f5724bd7cd::sa:subagent_030_5388ec72:aux:000:0",
+            "input_tokens": 2947,
+            "latency_s": 2.3138235211372375
+          },
+          {
+            "sequence": 17,
+            "request_id": "b3063a45c5abbf0de6a8c18698d6d66b602b::sa:subagent_033_2f7eace2:aux:013:0",
+            "input_tokens": 2945,
+            "latency_s": 18.519235596060753
+          },
+          {
+            "sequence": 22,
+            "request_id": "5fc8495d01a2ad301e8ca7879579f2529029::sa:subagent_014_827e729e:aux:010:0",
+            "input_tokens": 2947,
+            "latency_s": 9.385658368468285
+          }
+        ]
+      },
+      "asyncep": {
+        "directory": ".runtime-cache/prefill-rps-20261002/pilot-b/r1-asyncep",
+        "artifact_sha256": {
+          "metrics-before.txt": "66567c8544133add97a615a50f9be5da8450e9e895510798c57fdd00547a843e",
+          "metrics-after.txt": "811feba731336a6fdea04009e4197216da523e33e38d14ebf5a246da49c6ec5c",
+          "requests.jsonl": "66cc2721eeb074a3b11214e66d57d1f30009ee02af010783b5e54b649c595edf",
+          "summary.json": "1cd837d416f415e20c406b836f7dd9c80e3dafa6c9bb7be09a3df40b6d68154a"
+        },
+        "contract": {
+          "adapter": "prefill_open_loop",
+          "benchmark_level": "end_to_end",
+          "benchmark_scope": "agentx_subset_dp8_ep8_prefill",
+          "profile": "off",
+          "timing_boundary": "actual_send_to_stream_end",
+          "cache_state": "radix_disabled",
+          "image_digest": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+          "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+          "engine_arguments": [
+            "--model-path",
+            "/model",
+            "--served-model-name",
+            "deepseek-v4-flash-fp8",
+            "--trust-remote-code",
+            "--tp-size",
+            "8",
+            "--dp-size",
+            "8",
+            "--enable-dp-attention",
+            "--ep-size",
+            "8",
+            "--moe-a2a-backend",
+            "deepep",
+            "--deepep-mode",
+            "normal",
+            "--moe-runner-backend",
+            "deep_gemm",
+            "--attention-backend",
+            "dsv4",
+            "--mem-fraction-static",
+            "0.70",
+            "--kv-cache-dtype",
+            "fp8_e4m3",
+            "--context-length",
+            "1048576",
+            "--chunked-prefill-size",
+            "32768",
+            "--max-running-requests",
+            "32",
+            "--disable-cuda-graph",
+            "--disable-shared-experts-fusion",
+            "--dist-timeout",
+            "1800",
+            "--random-seed",
+            "20261001",
+            "--reasoning-parser",
+            "auto",
+            "--tool-call-parser",
+            "auto",
+            "--enable-metrics",
+            "--enable-cache-report",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "30000",
+            "--disable-radix-cache"
+          ],
+          "subset_sha256": "4bab3a6a9bd6897f679ff5f884cb88e8bc3678f84d30805fdc7080aeb759eb13",
+          "schedule": "fixed interval, frozen order",
+          "rate": 0.5,
+          "requests": 24,
+          "max_inflight": 32,
+          "request_timeout_s": 180,
+          "final_drain_s": 240,
+          "sender_lag_budget_s": 0.1,
+          "slo": null,
+          "environment": {
+            "python": "3.12.14",
+            "platform": "Linux-5.4.119-0009.32-x86_64-with-glibc2.31",
+            "packages": {
+              "torch": null,
+              "triton": null,
+              "deep-ep": null,
+              "deep-gemm": null,
+              "sglang": null
+            },
+            "gpu_inventory": "GPU-bad39f8c-ab4f-ca9a-2acc-d5271fe1a003, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-6ab960bc-1c0d-1488-1945-18dfe4d74a6b, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-14fef0f1-1fb8-f6a4-3cfa-63162533e351, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-05c3387f-63c5-8e10-e305-3f2eab932202, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-c5d5ad65-bf8c-c686-3041-0a61a2583789, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-1ca9c4e3-87c3-34ef-7061-8265f11403d3, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-0f65ba84-b599-1ea8-d8c7-dfdeca5b949a, NVIDIA H20, 570.133.20, 97871 MiB\nGPU-524a82d0-7e3e-34e6-20d8-6e1e9e96799b, NVIDIA H20, 570.133.20, 97871 MiB",
+            "gpu_topology": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tGPU4\tGPU5\tGPU6\tGPU7\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tNIC5\tNIC6\tNIC7\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\t0-63\t0\t\tN/A\nGPU4\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU5\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\t64-127\t1\t\tN/A\nGPU6\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\t64-127\t1\t\tN/A\nGPU7\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\t64-127\t1\t\tN/A\nNIC0\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC3\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\t\t\t\t\nNIC5\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\t\t\t\t\nNIC6\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\t\t\t\t\nNIC7\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_bond_0\n  NIC1: mlx5_bond_1\n  NIC2: mlx5_bond_2\n  NIC3: mlx5_bond_3\n  NIC4: mlx5_bond_4\n  NIC5: mlx5_bond_5\n  NIC6: mlx5_bond_6\n  NIC7: mlx5_bond_7",
+            "cuda_visible_devices": null,
+            "cuda_device_order": null
+          }
+        },
+        "completed_requests": 24,
+        "input_tokens": 1507017,
+        "request_cumulative_s": {
+          "server_e2e": 783.9661411345005,
+          "queue_before_first_forward": 220.00838501751423,
+          "prefill_interval": 546.7567135468125,
+          "residual": 17.20104257017374
+        },
+        "request_mean_s": {
+          "server_e2e": 32.665255880604185,
+          "queue_before_first_forward": 9.167016042396426,
+          "prefill_interval": 22.78152973111719,
+          "residual": 0.7167101070905725,
+          "client_send_to_stream_end": 32.672377259780966
+        },
+        "chunk_interval_count": 364.0,
+        "mean_chunk_interval_s": 1.4173897072304409,
+        "short_requests": [
+          {
+            "sequence": 13,
+            "request_id": "46350c0355fa3f1922abb20cf7f5724bd7cd::sa:subagent_030_5388ec72:aux:000:0",
+            "input_tokens": 2947,
+            "latency_s": 3.9718394353985786
+          },
+          {
+            "sequence": 17,
+            "request_id": "b3063a45c5abbf0de6a8c18698d6d66b602b::sa:subagent_033_2f7eace2:aux:013:0",
+            "input_tokens": 2945,
+            "latency_s": 44.75521232932806
+          },
+          {
+            "sequence": 22,
+            "request_id": "5fc8495d01a2ad301e8ca7879579f2529029::sa:subagent_014_827e729e:aux:010:0",
+            "input_tokens": 2947,
+            "latency_s": 30.177963986992836
+          }
+        ]
+      },
+      "cumulative_request_delta_s": {
+        "server_e2e": 344.1803052276373,
+        "queue_before_first_forward": 152.41773650050163,
+        "prefill_interval": 187.82894359529018,
+        "residual": 3.9336251318454742
+      },
+      "share_of_cumulative_request_increase_percent": {
+        "queue_before_first_forward": 44.28427024599624,
+        "prefill_interval": 54.57283311753183,
+        "residual": 1.1428966364719257
+      }
+    }
+  ]
+}

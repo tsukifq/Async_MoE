@@ -1,0 +1,10 @@
+STARTED asyncep-agentx-chunk-32768-h20-source-waves-cold-20261004-0-wave8-asyncep
+READY asyncep
+WARMED asyncep 0 12.92633032053709
+WARMED asyncep 1 12.914990663528442
+MEASURED asyncep 0 12.903185181319714
+MEASURED asyncep 1 12.881591409444809
+MEASURED asyncep 2 12.91639718413353
+ENVIRONMENT QUALIFIED
+COMPLETE asyncep one-token request latency 12.903185181319714
+STOPPED asyncep-agentx-chunk-32768-h20-source-waves-cold-20261004-0-wave8-asyncep

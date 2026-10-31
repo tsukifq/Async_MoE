@@ -1,0 +1,30 @@
+START both8
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-both8-a-asyncep
+READY asyncep
+WARMED asyncep 13.336287289857864
+MEASURED asyncep 0 13.328627772629261
+MEASURED asyncep 1 13.29407548904419
+MEASURED asyncep 2 13.335015311837196
+COMPLETE asyncep one-token request latency 13.328740380704403
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-both8-a-asyncep
+RESULT {'label': 'both8', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-both8-a', 'samples_s': [13.328740380704403, 13.294182032346725, 13.335121281445026], 'median_s': 13.328740380704403, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}
+START scale8
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-scale8-a-asyncep
+READY asyncep
+WARMED asyncep 13.282754875719547
+MEASURED asyncep 0 13.280842900276184
+MEASURED asyncep 1 13.249474041163921
+MEASURED asyncep 2 13.253276817500591
+COMPLETE asyncep one-token request latency 13.253376014530659
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-scale8-a-asyncep
+RESULT {'label': 'scale8', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-scale8-a', 'samples_s': [13.280963718891144, 13.249570146203041, 13.253376014530659], 'median_s': 13.253376014530659, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}
+START scale4
+STARTED asyncep-agentx-chunk-32768-20261003-layout-return-scale4-a-asyncep
+READY asyncep
+WARMED asyncep 13.466673210263252
+MEASURED asyncep 0 None
+MEASURED asyncep 1 13.433040112257004
+MEASURED asyncep 2 13.429189011454582
+COMPLETE asyncep one-token request latency 13.433141887187958
+STOPPED asyncep-agentx-chunk-32768-20261003-layout-return-scale4-a-asyncep
+RESULT {'label': 'scale4', 'directory': '/home/o_qinjin/Async_MoE/.runtime-cache/agentx-chunk-32768-20261003-layout-return-scale4-a', 'samples_s': [13.450542956590652, 13.433141887187958, 13.429286405444145], 'median_s': 13.433141887187958, 'short_output_sha256': 'a2482ce086421acfb922c2559777218332c88b0c6448281f0c6e71cf4b4499ca'}

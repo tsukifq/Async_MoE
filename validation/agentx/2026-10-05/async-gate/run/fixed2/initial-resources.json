@@ -1,0 +1,131 @@
+{
+  "allocators": [
+    {
+      "pid": 450,
+      "dp_rank": 0,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79151053312,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 453,
+      "dp_rank": 3,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 455,
+      "dp_rank": 5,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 451,
+      "dp_rank": 1,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 454,
+      "dp_rank": 4,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 452,
+      "dp_rank": 2,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 456,
+      "dp_rank": 6,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    },
+    {
+      "pid": 457,
+      "dp_rank": 7,
+      "num_alloc_retries": 0,
+      "num_ooms": 0,
+      "allocated_bytes": 79150932480,
+      "reserved_bytes": 79301705728
+    }
+  ],
+  "processes": [
+    {
+      "pid": 2761192,
+      "rss_kib": 1430896,
+      "process": "python"
+    },
+    {
+      "pid": 2763668,
+      "rss_kib": 16272,
+      "process": "python"
+    },
+    {
+      "pid": 2763670,
+      "rss_kib": 1148796,
+      "process": "sglang::data_pa"
+    },
+    {
+      "pid": 2763672,
+      "rss_kib": 1370924,
+      "process": "sglang::detoken"
+    },
+    {
+      "pid": 2766817,
+      "rss_kib": 3311652,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766818,
+      "rss_kib": 3331544,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766819,
+      "rss_kib": 3336824,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766820,
+      "rss_kib": 3341388,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766821,
+      "rss_kib": 3338256,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766822,
+      "rss_kib": 3334132,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766823,
+      "rss_kib": 3333680,
+      "process": "sglang::schedul"
+    },
+    {
+      "pid": 2766824,
+      "rss_kib": 3337440,
+      "process": "sglang::schedul"
+    }
+  ],
+  "rss_kib_total": 30631804
+}

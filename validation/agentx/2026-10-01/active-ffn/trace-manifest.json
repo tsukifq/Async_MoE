@@ -1,0 +1,74 @@
+[
+  {
+    "case": "prefill-2048-baseline",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-baseline/asyncep/nsys.1.sqlite",
+    "bytes": 140578816,
+    "sha256": "df97a4e6a5e3cafb01a35839e83a149fcf785d1fef669081e76a6fae6fd6c94b"
+  },
+  {
+    "case": "prefill-2048-baseline",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-baseline/asyncep/nsys.1.nsys-rep",
+    "bytes": 60695560,
+    "sha256": "fc2a699a65ba7ead70397a9a26b1d1096eb5d79a66b5534bd3d200280ebd30d6"
+  },
+  {
+    "case": "prefill-2048-active",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-active/asyncep/nsys.1.sqlite",
+    "bytes": 135663616,
+    "sha256": "42c8da081dd16342f09caa011c21b7e978361ab8d1102918b9544d2f1ed296f2"
+  },
+  {
+    "case": "prefill-2048-active",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-active/asyncep/nsys.1.nsys-rep",
+    "bytes": 58835678,
+    "sha256": "289a15b180dda8ef68ba1e73c389c50989acf67fab06cd0a897a8f465f6eccc0"
+  },
+  {
+    "case": "prefill-2048-active-pool",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-active-pool/asyncep/nsys.1.sqlite",
+    "bytes": 116662272,
+    "sha256": "c64f854927d0939bcc1f14ec1812eefece3d0b0403362cba8f14c61e2c2f6427"
+  },
+  {
+    "case": "prefill-2048-active-pool",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-active-pool/asyncep/nsys.1.nsys-rep",
+    "bytes": 49947714,
+    "sha256": "56f4b580f30b7a57dc2ee61329775ccdff68d745dfd7024f9a4fc3a39a4bc765"
+  },
+  {
+    "case": "prefill-2048-public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-public/public/nsys.1.sqlite",
+    "bytes": 26624000,
+    "sha256": "2a9be846387400f50216c46484214634493e788ea609414e779531ab71dea112"
+  },
+  {
+    "case": "prefill-2048-public",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-16384-20261001-ffn-public/public/nsys.1.nsys-rep",
+    "bytes": 10413885,
+    "sha256": "671f1db13a25b73c0b556b05c132139e54ed306c332b73797afc8a385a386425"
+  },
+  {
+    "case": "prefill-4096-active-pool",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768-20261001-ffn-4096-pool/asyncep/nsys.1.sqlite",
+    "bytes": 158806016,
+    "sha256": "20d6cce23dc42486969b946650a1864032c1514ed046b59fe24ac4e86dc8296e"
+  },
+  {
+    "case": "prefill-4096-active-pool",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768-20261001-ffn-4096-pool/asyncep/nsys.1.nsys-rep",
+    "bytes": 64517123,
+    "sha256": "0965592e997b734f11c4f30d88418ceeab60c2cf079bb5716ac04ea0cc884642"
+  },
+  {
+    "case": "prefill-4096-active",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768-20261001-ffn-4096-active/asyncep/nsys.1.sqlite",
+    "bytes": 187469824,
+    "sha256": "3964874b042e8127224aac9931c0e65bacad9779c755d1bddc068355335557de"
+  },
+  {
+    "case": "prefill-4096-active",
+    "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-chunk-32768-20261001-ffn-4096-active/asyncep/nsys.1.nsys-rep",
+    "bytes": 76563411,
+    "sha256": "2dee25fa48316f03a8e017bc67f77d4ac5e44ca6aef7a5ce5908dd906b9f2672"
+  }
+]

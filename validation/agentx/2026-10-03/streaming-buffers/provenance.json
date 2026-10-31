@@ -1,0 +1,48 @@
+{
+  "schema": "h20-streaming-buffers-v1",
+  "date_local": "2026-10-03",
+  "implementation_commit": "0d1e579",
+  "additional_check_commit": "49b6a85",
+  "deepep_revision": "51bacc7e4d78eae169fb06aaad77341661d7c24d",
+  "sglang_revision": "de8a23c175f20922fb509226bc645e28fff6b73a",
+  "deepep_overlay": ".runtime-cache/h20/streaming-buffer-pool-20261003/runtime",
+  "default_enabled": false,
+  "merged_into_engineering": false,
+  "cpu_tests_passed": 18,
+  "independent_cohort_pairs": 1,
+  "source_note": "Existing P0 benchmark workspace changes retained; executed measurement code frozen here. Queued check v2 adds optional routing transitions; original queued checks used v1.",
+  "model_config_sha256": "52b5a1aa87606cb5be4f3158d706594edb1c4ce97ce6b1cd6079f15df075d7f5",
+  "queued_check_variants": 5,
+  "standard_check_variants": 3,
+  "large_local_traces": {
+    ".runtime-cache/h20/agentx-chunk-32768-20261003-buffers-pool1-profile/asyncep/nsys.1.nsys-rep": {
+      "bytes": 28772337,
+      "sha256": "90eeca2e9343205d4804ba722b6867575b7b8ef922712ad0ad40baf26a2ed47e"
+    },
+    ".runtime-cache/h20/agentx-chunk-32768-20261003-buffers-pool1-profile/asyncep/nsys.1.sqlite": {
+      "bytes": 66666496,
+      "sha256": "864b53bf83828662248f36e93c6a3c0e586cdb7a96a1409f16ecc160ae076a68"
+    }
+  },
+  "frozen_source_sha256": {
+    "measurement-source/benchmarks/__init__.py": "5b46f6878e00b76a3ab944b5b2e51bd0a22fc92f68f88ee852c53a219c0b6382",
+    "measurement-source/benchmarks/async_deepep/fp8_streaming_layer_smoke.py": "c58ef1833ae96e78275e33aa468332a20c44440624352f4c7c2e1fd6770c75e7",
+    "measurement-source/benchmarks/async_deepep/streaming_buffer_reuse_smoke.py": "6df9102321a01f1773f71496e20a672a04cfb3bd14e7c028d9315fdb15bd7377",
+    "measurement-source/benchmarks/async_deepep/streaming_buffer_reuse_smoke_v2.py": "737feaf5bc954ac0eb4c2d05d841d5d2e5c3823f52328e4d4cc1a96d9f835f99",
+    "measurement-source/benchmarks/common/__init__.py": "234188abfaed46ae089e2ff9de51b45d9c7e9e5a943f631e08db58e909c84066",
+    "measurement-source/benchmarks/common/compare.py": "dbfabf326f9c2fb0a5a4cd8ee1be4fe61cdccb0635f77b0fa054c8657b5b5a17",
+    "measurement-source/benchmarks/common/layer.py": "6084b86889f41404ded71ba6ec39036bbd0fa116e1c660f31bfe89624dde23bb",
+    "measurement-source/benchmarks/common/records.py": "4fd981221f2400f820c4f80fc00756a5c570ae05a4cbbf4d2aa7a8d7d840eb2e",
+    "measurement-source/benchmarks/common/results.py": "b1d9f3f9954c024c5c9aa4bddfbc16e87d8469b921b045a4d943f9cf3f7a890b",
+    "measurement-source/tools/analyze_ffn_gaps.py": "0213b2cadb0027532755dd6a49450b61cdfa500b803c7aa73d5e395db823517e",
+    "measurement-source/tools/analyze_prefill_rate.py": "b222ef09f8aa6773c3e25450547710d8cdbae78573a7e7706e859e979e00b9b9",
+    "measurement-source/tools/build_h20_deepep.py": "1a36a2dc42a5788f1b13dd481ebc6f4a754c06c0a5ff59203733b7608a26dfcb",
+    "measurement-source/tools/h20_copy_submit_config.py": "c2bd5268910f67e765fc94d06107100e6b92217f772745189773ed2758c78989",
+    "measurement-source/tools/prefill_load.py": "d9639450bc607a8b9c3cb3cf272f83b094174ee3ac91f3a5b7a5ffa27c152d2f",
+    "measurement-source/tools/profile_agentx_cases.py": "0d8f496b9ff60f706e883ad412b09655aba76af9dfca58e7eb5b2d4a35dddc67",
+    "measurement-source/tools/run_agentx_compare.py": "fa1295ac292bc354640806361f3b628a54753fa431c5fe12ae737348f05341b2",
+    "measurement-source/tools/run_chunk_prefill_compare.py": "abc04205eb4a1290246ff70a3c9246830cb2dba011cec5cebb31feeea33f1d3c",
+    "measurement-source/tools/run_prefill_rate_compare.py": "2199031f0b50784dbcc7c32dc0552c0cd404166cd96791796ee3f48c092b8f86",
+    "measurement-source/tools/validate_h20_copy_submit.py": "82974fd0db69fb22eb59f879e28222be43cbe3afe51ab78ff326e3e15904d794"
+  }
+}
