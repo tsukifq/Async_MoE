@@ -1,0 +1,361 @@
+--- a/DeepEP/csrc/elastic/buffer.hpp
++++ b/DeepEP/csrc/elastic/buffer.hpp
+@@ -594,15 +594,16 @@
+         const torch::Tensor& slots, const torch::Tensor& row_map,
+         const torch::Tensor& weights, const torch::Tensor& metadata,
+         const uint64_t generation) const {
+-        EP_HOST_ASSERT(streaming_lane_view_outstanding and latest_streaming_num_ranks == 4 and
++        const int n = latest_streaming_num_ranks;
++        EP_HOST_ASSERT(streaming_lane_view_outstanding and (n == 4 or n == 8) and
+                        generation == latest_streaming_generation and latest_streaming_packed_x.has_value() and
+                        latest_streaming_packed_src_metadata.has_value());
+         const auto device = latest_streaming_packed_x->device();
+-        EP_HOST_ASSERT(slots.device() == device and slots.dim() == 3 and slots.size(0) == 4 and
++        EP_HOST_ASSERT(slots.device() == device and slots.dim() == 3 and slots.size(0) == n and
+                        slots.size(1) > 0 and slots.size(2) == latest_streaming_packed_x->size(1) and
+-                       slots.size(1) <= std::numeric_limits<int>::max() / 4 and
++                       slots.size(1) <= std::numeric_limits<int>::max() / n and
+                        slots.scalar_type() == torch::kBFloat16 and slots.is_contiguous());
+-        EP_HOST_ASSERT(row_map.device() == device and row_map.dim() == 2 and row_map.size(0) == 4 and
++        EP_HOST_ASSERT(row_map.device() == device and row_map.dim() == 2 and row_map.size(0) == n and
+                        row_map.size(1) == latest_streaming_lane_route_capacity and
+                        row_map.scalar_type() == torch::kInt and row_map.is_contiguous());
+         EP_HOST_ASSERT(weights.device() == device and weights.sizes() == row_map.sizes() and
+@@ -610,8 +611,8 @@
+         EP_HOST_ASSERT(metadata.device() == device and metadata.is_contiguous() and
+                        metadata.scalar_type() == torch::kInt and metadata.dim() == 2 and
+                        metadata.sizes() == latest_streaming_packed_src_metadata->sizes() and
+-                       metadata.size(0) > 0 and metadata.size(0) % 4 == 0);
+-        return {slots.size(1), slots.size(2), row_map.size(1), metadata.size(0), metadata.size(1),
++                       metadata.size(0) > 0 and metadata.size(0) % n == 0);
++        return {n, slots.size(1), slots.size(2), row_map.size(1), metadata.size(0), metadata.size(1),
+                 latest_streaming_num_local_experts, nccl_context->num_allocated_qps, num_gpu_timeout_cycles,
+                 get_env<int>("EP_STREAMING_COMBINE_RETURN_BLOCKS", 0),
+                 get_env<int>("EP_STREAMING_RETURN_ADAPTIVE", 0),
+@@ -625,7 +626,7 @@
+         const auto key = validate_mapped_returns(slots, row_map, weights, metadata, generation);
+         if (key == prepared_streaming_mapped_return_key)
+             return;
+-        streaming_combine_return_common(slots.flatten(0, 1), metadata.narrow(0, 0, metadata.size(0) / 4),
++        streaming_combine_return_common(slots.flatten(0, 1), metadata.narrow(0, 0, metadata.size(0) / latest_streaming_num_ranks),
+             0, generation, row_map.select(0, 0), weights.select(0, 0), true, false, true);
+         launch_dispatch_streaming_lane_ack(
+             nccl_context->dev_comm, nccl_context->window, workspace,
+@@ -661,7 +662,7 @@
+         const torch::Tensor& done, const torch::Tensor& certificates,
+         const std::vector<int64_t>& lanes, const uint64_t generation) const {
+         const int n = latest_streaming_num_ranks;
+-        EP_HOST_ASSERT(n == 4 && lanes.size() == n && generation == latest_streaming_generation);
++        EP_HOST_ASSERT((n == 4 || n == 8) && lanes.size() == n && generation == latest_streaming_generation);
+         EP_HOST_ASSERT(metadata.device() == output.device() && metadata.dim() == 2 &&
+                        metadata.size(0) % n == 0);
+         EP_HOST_ASSERT(done.device() == output.device() && certificates.device() == output.device() &&
+@@ -738,7 +739,7 @@
+         EP_HOST_ASSERT(lane_output.size(1) == latest_streaming_packed_x->size(1) and
+                        lane_output.size(0) > 0 and lane_output.size(0) <= std::numeric_limits<int>::max());
+         if (stable_slots) {
+-            EP_HOST_ASSERT(merged and latest_streaming_num_ranks == 4);
++            EP_HOST_ASSERT(merged and (latest_streaming_num_ranks == 4 or latest_streaming_num_ranks == 8));
+         } else {
+             EP_HOST_ASSERT(lane_output.size(0) == latest_streaming_lane_route_capacity *
+                            (merged ? latest_streaming_num_ranks : 1));
+@@ -1890,19 +1891,20 @@
+         const bool compact_source = allow_lane_options && get_env<int>("EP_STREAMING_COMPACT_SOURCE_X", 0) != 0;
+         if (single_slot) {
+             const auto& [source, input, scales, psum, available] = *single_slot;
+-            EP_HOST_ASSERT(compact_source and (num_experts == 256 or num_experts == 264) and sf.has_value() and
+-                           sf->scalar_type() == torch::kFloat and not cached_mode and available != 0);
+-            EP_HOST_ASSERT(0 <= source and source < 4 and input.device() == x.device() and
++            EP_HOST_ASSERT(compact_source and (num_experts == 256 or num_experts == 256 + 2 * nccl_context->num_ranks) and sf.has_value() and
++                           sf->device() == x.device() and sf->scalar_type() == torch::kFloat and
++                           num_sf_packs == 32 and not cached_mode and available != 0);
++            EP_HOST_ASSERT(0 <= source and source < nccl_context->num_ranks and input.device() == x.device() and
+                            input.scalar_type() == torch::kFloat8_e4m3fn and input.dim() == 2 and
+                            input.is_contiguous() and input.size(1) == 4096 and input.size(0) % 64 == 0 and
+-                           input.size(0) >= static_cast<int64_t>(num_max_tokens_per_rank) * 6 + 63 * (num_experts / 4) and
++                           input.size(0) >= static_cast<int64_t>(num_max_tokens_per_rank) * 6 + 63 * num_local_experts and
+                            input.size(0) <= std::numeric_limits<int>::max());
+             EP_HOST_ASSERT(scales.device() == x.device() and scales.scalar_type() == torch::kFloat and
+                            scales.dim() == 2 and scales.size(0) == 32 and scales.size(1) == input.size(0) and
+                            scales.is_contiguous() and psum.device() == x.device() and psum.scalar_type() == torch::kInt and
+-                           psum.dim() == 1 and psum.numel() == num_experts / 4 and psum.is_contiguous());
+-        }
+-        EP_HOST_ASSERT(not compact_source or (inplace_row_output and nccl_context->num_ranks == 4 and
++                           psum.dim() == 1 and psum.numel() == num_local_experts and psum.is_contiguous());
++        }
++        EP_HOST_ASSERT(not compact_source or (inplace_row_output and (nccl_context->num_ranks == 4 or nccl_context->num_ranks == 8) and
+                        sf.has_value() and topk_weights.has_value() and hidden == 4096 and num_topk == 6));
+         EP_HOST_ASSERT(not inplace_row_output or
+                        (export_streaming_lanes and not cached_mode and packed_slots == 1 and
+--- a/DeepEP/csrc/kernels/elastic/dispatch.hpp
++++ b/DeepEP/csrc/kernels/elastic/dispatch.hpp
+@@ -653,10 +653,11 @@
+     EP_HOST_ASSERT(cluster_min_tokens > 0);
+     if (cluster_ctas > 1) {
+         // Wait on the source doorbell before consuming cluster residency.
+-        EP_HOST_ASSERT(num_ranks == 4 and copy_device_wait == "1" and merged_offsets == nullptr and
++        EP_HOST_ASSERT((num_ranks == 4 or (num_ranks == 8 and route_to_token != nullptr)) and
++                       copy_device_wait == "1" and merged_offsets == nullptr and
+                        jit::device_runtime->get_arch_major() == 9);
+     }
+-    EP_HOST_ASSERT(route_to_token == nullptr or (num_ranks == 4 and merged_offsets == nullptr));
++    EP_HOST_ASSERT(route_to_token == nullptr or ((num_ranks == 4 or num_ranks == 8) and merged_offsets == nullptr));
+     const auto num_warps = std::min(
+         num_smem_bytes / token_layout.get_num_bytes<true>(), std::stoi(copy_warps));
+     EP_HOST_ASSERT(num_warps > 0);
+--- a/h20.env
++++ b/h20.env
+@@ -40,7 +40,7 @@
+     export SGLANG_DEEPEP_STREAMING_SCALE_PACK=1
+     export SGLANG_DEEPEP_STREAMING_MERGED_RETURN=0
+     export EP_STREAMING_SKIP_BULK_ALLOC=1
+-    export EP_STREAMING_INPLACE_ROW_OUTPUT=0
++    export EP_STREAMING_INPLACE_ROW_OUTPUT=1
+     export SGLANG_DEEPEP_STREAMING_ROW_REUSE_SCRATCH=1
+     export SGLANG_DEEPEP_STREAMING_ROW_SHARE_ATTENTION=0
+     export EP_STREAMING_PACKED_BUFFER_SLOTS=1
+@@ -86,13 +86,13 @@
+     export SGLANG_DEEPEP_STREAMING_ROW_HOIST_PROLOGUE=0
+     export SGLANG_DEEPEP_STREAMING_ROW_VERIFY="${SGLANG_DEEPEP_STREAMING_ROW_VERIFY:-1}"
+     export ASYNCEP_FFN_COALESCE_SYNC=1
+-    export EP_STREAMING_COPY_CLUSTER_CTAS=1
++    export EP_STREAMING_COPY_CLUSTER_CTAS="${EP_STREAMING_COPY_CLUSTER_CTAS:-4}"
+     export EP_STREAMING_COPY_CLUSTER_MIN_TOKENS=256
+-    export EP_STREAMING_COMPACT_SOURCE_X=0
+-    export EP_STREAMING_SLOT_SCATTER=legacy
++    export EP_STREAMING_COMPACT_SOURCE_X=1
++    export EP_STREAMING_SLOT_SCATTER=mapped
+     export EP_STREAMING_RETURN_ADAPTIVE=1
+     export EP_STREAMING_RETURN_CTA_BUDGET=64
+-    export ASYNCEP_FFN_SINGLE_SOURCE_SLOT="${ASYNCEP_FFN_SINGLE_SOURCE_SLOT:-0}"
++    export ASYNCEP_FFN_SINGLE_SOURCE_SLOT="${ASYNCEP_FFN_SINGLE_SOURCE_SLOT:-1}"
+ else
+     export EP_EXPERIMENTAL_STREAMING_LAYER=0 EP_EXPERIMENTAL_STREAMING_LANES=0
+ fi
+--- a/python/sglang/kernels/ops/communication/async_work_ledger.py
++++ b/python/sglang/kernels/ops/communication/async_work_ledger.py
+@@ -112,11 +112,11 @@
+ 
+ 
+ @triton.jit(do_not_specialize=["generation"])
+-def retire_direct(psum, counters, last_retired, generation):
++def retire_direct(psum, counters, last_retired, generation, NUM_EXPERTS: tl.constexpr):
+     # The single-source graph uses BM64 expert offsets and bypasses slot planning.
+     e = tl.arange(0, 128)
+-    end = tl.load(psum + e, e < 66, other=0)
+-    prev = tl.load(psum + e - 1, (e > 0) & (e < 66), other=0)
++    end = tl.load(psum + e, e < NUM_EXPERTS, other=0)
++    prev = tl.load(psum + e - 1, (e > 0) & (e < NUM_EXPERTS), other=0)
+     rows = tl.sum(end - tl.cdiv(prev, 64) * 64, 0).to(tl.int64)
+     i = tl.arange(0, 1)
+     old = tl.atomic_max(last_retired+i, generation.to(tl.int64), sem="acq_rel", scope="gpu")
+--- a/python/sglang/srt/layers/moe/deepep_row_epoch_pool.py
++++ b/python/sglang/srt/layers/moe/deepep_row_epoch_pool.py
+@@ -50,7 +50,7 @@
+                 from .deepep_row_slot_contexts import SharedSlotContexts
+                 from .deepep_row_multistream import RowMultiSlotsWorkspace
+                 workspace = RowMultiSlotsWorkspace
+-                self.shared_contexts = SharedSlotContexts(config, self.device)
++                self.shared_contexts = SharedSlotContexts(config, self.device, num_sources=num_sources)
+                 workspace_options = dict(shared_contexts=self.shared_contexts)
+         output_shape = (num_sources, lane_capacity, 4096)
+         if mapped_output:
+--- a/python/sglang/srt/layers/moe/deepep_row_multistream.py
++++ b/python/sglang/srt/layers/moe/deepep_row_multistream.py
+@@ -46,14 +46,14 @@
+         self.stable_row_map = None
+         self.route_to_token = None
+         if self.stable_slot_output is not None:
+-            if self.empty_node_update or self.num_sources != 4 or self.expert_remap:
+-                raise ValueError("mapped return requires an EP4 waterfill graph with its retire node")
++            if self.empty_node_update or self.stable_slot_output.size(0) != self.slot_config.slots or self.expert_remap:
++                raise ValueError("mapped return requires a waterfill graph with its retire node")
+             self.stable_slot_stride = config.batch_capacity
+             self.stable_row_map = torch.empty((self.num_sources, self.lane_capacity),
+                                                dtype=torch.int32, device=self.device)
+         global _wave_log
+         if _wave_log is None and os.getenv("ROW_WAVE_LOG_DIR"):
+-            _wave_log = torch.zeros((131072, 4, 8), device=self.device, dtype=torch.int64)
++            _wave_log = torch.zeros((131072, self.num_sources, 8), device=self.device, dtype=torch.int64)
+         self.first_rows = int(os.getenv("ROW_FIRST_ROWS", "0"))
+         self.first_wait_ns = int(os.getenv("ROW_FIRST_WAIT_US", "0")) * 1000
+         self.first_gate = int(os.getenv("ROW_FIRST_GATE_SOURCES", "1"))
+--- a/python/sglang/srt/layers/moe/deepep_row_multistream_plan.py
++++ b/python/sglang/srt/layers/moe/deepep_row_multistream_plan.py
+@@ -170,7 +170,7 @@
+     tl.store(history_counts + SLOT * NUM_EXPERTS + experts, selected, live)
+     tl.store(history_times + SLOT * 3 + 1, _global_ns())
+     if LOG_DEPTH:
+-        rec = wave_log + ((tag % LOG_DEPTH) * 4 + SLOT) * 8
++        rec = wave_log + ((tag % LOG_DEPTH) * NUM_SOURCES + SLOT) * 8
+         tl.store(rec, tag)
+         tl.store(rec + 1, tl.sum(selected, 0))
+         tl.store(rec + 2, tl.sum(padded, 0))
+--- a/python/sglang/srt/layers/moe/deepep_row_service.py
++++ b/python/sglang/srt/layers/moe/deepep_row_service.py
+@@ -51,10 +51,10 @@
+             self.streams, self.drain = private[3:-1], private[-1]
+         lane_output = None
+         mapped = os.getenv("EP_STREAMING_SLOT_SCATTER") == "mapped"
+-        if mapped and not (self.num_sources == 4 and os.getenv("ASYNCEP_FFN_MULTISTREAM") == "1"
++        if mapped and not (self.num_sources in (4, 8) and os.getenv("ASYNCEP_FFN_MULTISTREAM") == "1"
+                            and os.getenv("ASYNCEP_FAST_C") == "1" and work_streams is not None
+                            and os.getenv("EP_STREAMING_INPLACE_ROW_OUTPUT") == "1"):
+-            raise ValueError("mapped return requires the event-driven EP4 multistream native submission path")
++            raise ValueError("mapped return requires the event-driven multistream native submission path")
+         if not mapped and os.getenv("EP_STREAMING_INPLACE_ROW_OUTPUT", "0") == "1":
+             if self.num_sources != 4 or os.getenv("SGLANG_DEEPEP_STREAMING_ROW_SLOTS") != "1":
+                 raise ValueError("in-place row output requires the EP4 slot executor")
+@@ -74,9 +74,9 @@
+         if mapped:
+             contexts = self.pool.shared_contexts
+             maps = sum(lease.row.stable_row_map.nbytes for lease in self.pool.leases)
+-            logger.info("EP4 mapped return rank=%d arena_mib=%.2f compute_scratch_mib=%.2f "
++            logger.info("EP%d mapped return rank=%d arena_mib=%.2f compute_scratch_mib=%.2f "
+                         "output_maps_mib=%.2f ingress_x_mib=%.2f",
+-                        dispatch.buffer.scaleup_rank_idx, contexts.slot_output.nbytes / (1 << 20),
++                        self.num_sources, dispatch.buffer.scaleup_rank_idx, contexts.slot_output.nbytes / (1 << 20),
+                         (contexts.scratch_bytes - contexts.slot_output.nbytes) / (1 << 20),
+                         maps / (1 << 20), dispatch.x.nbytes / (1 << 20))
+         if lane_output is not None:
+@@ -199,11 +199,11 @@
+     owner = _POOLS.get(id(buffer))
+     if owner is None or owner.single_slot is None or owner.audit_pending or limit is None:
+         return None
+-    if (not has_forward_context() or get_parallel().attn_dp_size != 4
++    if (not has_forward_context() or get_parallel().attn_dp_size != owner.num_sources
+             or get_parallel().attn_dp_rank != buffer.scaleup_rank_idx):
+         return None
+     source = active_source(get_forward_context().moe_single_slot_counts, buffer.scaleup_rank_idx,
+-                           local_tokens, buffer.num_max_tokens_per_rank)
++                           local_tokens, buffer.num_max_tokens_per_rank, owner.num_sources)
+     return None if source is None else owner.single_slot.lookup(source, weights, limit)
+ 
+ 
+--- a/python/sglang/srt/layers/moe/deepep_row_single_slot.py
++++ b/python/sglang/srt/layers/moe/deepep_row_single_slot.py
+@@ -1,11 +1,12 @@
+-"""Direct FP8 ingress for an EP4 prefill with exactly one physical source."""
++"""Direct FP8 ingress for a prefill with exactly one physical source."""
+ from dataclasses import dataclass
+ 
+ import torch
+ 
+ 
+-def active_source(counts, rank, local_tokens, capacity):
+-    if not isinstance(counts, (list, tuple)) or len(counts) != 4 or rank not in range(4):
++def active_source(counts, rank, local_tokens, capacity, num_sources=4):
++    if (num_sources not in (4, 8) or not isinstance(counts, (list, tuple))
++            or len(counts) != num_sources or rank not in range(num_sources)):
+         return None
+     if any(type(n) is not int or not 0 <= n <= capacity for n in counts):
+         return None
+@@ -48,12 +49,12 @@
+         wait64(dispatch.pack_done_seq, self.source, dispatch.generation, stream)
+         with torch.cuda.stream(stream):
+             self.graph.replay()
+-            if self.owner.psum.numel() == 66 and dispatch.replica_layer_id >= 0:
++            if self.owner.last_retired is not None and dispatch.replica_layer_id >= 0:
+                 from sglang.srt.runtime_context import get_resources
+                 from sglang.kernels.ops.communication.async_work_ledger import retire_direct
+                 ledger = get_resources().buffers["async_work_ledger"]
+                 retire_direct[(1,)](self.owner.psum, ledger.counters[dispatch.replica_layer_id],
+-                                     self.owner.last_retired, dispatch.generation)
++                                     self.owner.last_retired, dispatch.generation, self.owner.psum.numel())
+         # Native ingress for the next direct generation can reuse X/SF/psum
+         # after W2. The W2 output arena has a separate mapped-return reader fence.
+         shared.scratch_done.record(stream)
+@@ -71,7 +72,7 @@
+         rows = row.config.batch_capacity
+         self.x = torch.empty((rows, 4096), device=row.device, dtype=torch.float8_e4m3fn)
+         self.scale_storage = torch.empty((32, rows), device=row.device, dtype=torch.float32)
+-        self.last_retired = torch.zeros(1, device=row.device, dtype=torch.int64) if row.num_experts == 66 else None
++        self.last_retired = torch.zeros(1, device=row.device, dtype=torch.int64) if row.num_experts in (34, 66) else None
+         self.psum = torch.zeros(row.num_experts, device=row.device, dtype=torch.int32)
+         self.available = torch.cuda.Event()
+         self.available.record(torch.cuda.current_stream(row.device))
+--- a/python/sglang/srt/layers/moe/deepep_row_slot_contexts.py
++++ b/python/sglang/srt/layers/moe/deepep_row_slot_contexts.py
+@@ -55,7 +55,7 @@
+ 
+ 
+ class SharedSlotContexts:
+-    def __init__(self, config, device):
++    def __init__(self, config, device, *, num_sources=4):
+         self.lease = lease_streams(device, count=4)
+         self.reuse_scratch = os.getenv("SGLANG_DEEPEP_STREAMING_ROW_REUSE_SCRATCH", "0") == "1"
+         self.concurrent_ffn = os.getenv("ASYNCEP_FFN_MULTISTREAM") == "1"
+@@ -71,7 +71,7 @@
+             if not self.concurrent_ffn:
+                 raise ValueError("mapped return requires independent FFN contexts")
+             # One arena across all three banks. Each slot reuses its own W13 gate for W2; attention cannot borrow it.
+-            self.slot_output = torch.empty((4, config.batch_capacity, 4096),
++            self.slot_output = torch.empty((num_sources, config.batch_capacity, 4096),
+                                            dtype=torch.bfloat16, device=device)
+             self.reader_done = torch.cuda.Event()
+             self.reader_done.record(torch.cuda.current_stream(device))
+--- a/python/sglang/srt/layers/moe/deepep_row_slots.py
++++ b/python/sglang/srt/layers/moe/deepep_row_slots.py
+@@ -116,9 +116,9 @@
+ 
+     def _scatter_slot(self, output, route_weights, slot, *, prepare_only=False):
+         if self.slot_scatter_mode != "legacy":
+-            if (not getattr(self, "parallel_retire", False) or self.num_sources != 4
++            if (not getattr(self, "parallel_retire", False) or self.num_sources not in (4, 8)
+                     or self.slot_config.policy != "waterfill" or self.empty_node_update):
+-                raise ValueError("sparse/mapped scatter requires EP4 waterfill with parallel slot retirement")
++                raise ValueError("sparse/mapped scatter requires waterfill with parallel slot retirement")
+             mapped = self.slot_scatter_mode == "mapped"
+             dest = self.stable_row_map if mapped else output
+             stride = self.stable_slot_stride if mapped else 0
+--- a/python/sglang/srt/layers/moe/deepep_row_tasks.py
++++ b/python/sglang/srt/layers/moe/deepep_row_tasks.py
+@@ -275,7 +275,7 @@
+                 token_map.shape != (self.num_sources, self.lane_capacity)
+                 or token_map.device != self.device or token_map.dtype != torch.int32
+                 or not token_map.is_contiguous() or payload_rows * 6 != self.lane_capacity):
+-            raise ValueError("invalid EP4 compact route-to-token map")
++            raise ValueError("invalid compact route-to-token map")
+         if lane_x.shape != (self.num_sources, payload_rows, self.hidden):
+             raise ValueError("unexpected native activation shape")
+         if lane_x.dtype != torch.float8_e4m3fn:
+--- a/python/sglang/srt/layers/moe/deepep_row_token_loop.py
++++ b/python/sglang/srt/layers/moe/deepep_row_token_loop.py
+@@ -248,10 +248,12 @@
+         source_stream.wait_event(self.initialized)
+         output, _ = self._source_views(dispatch)
+         self.active_source_tokens = dispatch.source_topk_idx.size(0)
+-        if self.fast_returns and self.num_sources == 4:
++        mapped = getattr(row_workspace, "stable_slot_output", None) is not None
++        native_returns = self.fast_returns and (mapped or self.num_sources == 4)
++        if native_returns:
+             if self._fast_lane_ids is None:
+                 self._fast_lane_ids = tuple(s.cuda_stream for s in streams)
+-            if getattr(row_workspace, "stable_slot_output", None) is not None:
++            if mapped:
+                 row_map, done = row_workspace.stable_row_map, row_workspace.done
+                 slot = getattr(dispatch, "single_slot", None)
+                 if slot is not None:
+@@ -304,7 +306,7 @@
+         with torch.cuda.stream(drain_stream):
+             source_ready.current_stream_wait()
+             # The native view release below already joins every return/ACK.
+-            if not (self.fast_returns and self.num_sources == 4):
++            if not native_returns:
+                 for returned in returns:
+                     drain_stream.wait_event(returned)
+             drain_stream.wait_event(run.completed)
+--- a/python/sglang/srt/layers/moe/deepep_streaming.py
++++ b/python/sglang/srt/layers/moe/deepep_streaming.py
+@@ -121,9 +121,9 @@
+             if (os.getenv("SGLANG_DEEPEP_STREAMING_ROW_TOKEN_LOOP") != "1"
+                     or os.getenv("ASYNCEP_FFN_MULTISTREAM") != "1"
+                     or os.getenv("EP_STREAMING_SLOT_SCATTER") != "mapped"):
+-                raise ValueError("compact source payload requires the EP4 mapped row executor")
++                raise ValueError("compact source payload requires the mapped row executor")
+             expected = (lanes, self.x.size(1) * self.source_topk_idx.size(1))
+-            if (lanes != 4 or self.x.dtype != torch.float8_e4m3fn or self.x_is_rank_merged
++            if (lanes not in (4, 8) or self.x.dtype != torch.float8_e4m3fn or self.x_is_rank_merged
+                     or self.route_weights.shape != expected or self.route_to_token.shape != expected
+                     or self.route_to_token.dtype != torch.int32 or not self.route_to_token.is_contiguous()
+                     or self.route_to_token.device != self.x.device):

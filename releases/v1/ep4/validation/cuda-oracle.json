@@ -1,0 +1,1 @@
+{"device": "cuda", "cases": [{"k": 17, "width": 1031, "page_size": 1, "rows": 8}, {"k": 512, "width": 1024, "page_size": 64, "rows": 8}, {"k": 512, "width": 16385, "page_size": 64, "rows": 8}, {"k": 1024, "width": 8193, "page_size": 1, "rows": 8}]}

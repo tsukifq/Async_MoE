@@ -1,0 +1,28 @@
+{
+  "release": "h20-v2-ep4-c4-20261202",
+  "project_path": "~/Async_MoE/project-management/deployment/h20-v2-ep4-c4-20261202",
+  "container_path": "/run/r2/h20-v2-ep4-c4-20261202",
+  "tested_candidate": "v2-designs-xQkvwsp3/stable-c4-candidate",
+  "image": "sha256:f3a303d4028dc4597e312c96ada28fa19509f46559601a94e89dc630ac1ef152",
+  "tested_manifest_sha256": "a880e3753254c5b286877b1ff30680ec73c6242bb4cf4c35ec1df7f9e246f45a",
+  "candidate_files_manifest_entries": 6083,
+  "byte_identical_runtime_and_selector_files": 6085,
+  "changed_original_manifest_entries": [
+    "README.md"
+  ],
+  "native_components": {
+    "DeepEP/deep_ep/_C.cpython-312-x86_64-linux-gnu.so": "4c364d7aa5efcb6b9ab0abb19229bb6335ab6c775a9d170cf3de6acfbd1f0f4b",
+    "python/sglang/srt/layers/moe/librow_submit_ep4.so": "ea2a49baacd004e8730bbd58ca7f35ec74e8863ed676f191f2521721dc6e20d7"
+  },
+  "tested_selectors": {
+    "public_default": "sgl-kernel v2",
+    "stable_option": "SGLANG_DSV4_STABLE_C4_TOPK=1"
+  },
+  "matched_async_fixed_check": true,
+  "evidence_inputs": {
+    "matched/manifest.json": "626ac1c4d18f7f38cedc1e2d7a5a8c3daac0a8ae1090a6862442e0a17ba68264",
+    "matched/requests.jsonl": "c2b9a0b5978cca99e9728ba57c9c17ce6cfb736e9827d7b9f52b0739a5ec4e36",
+    "async/manifest.json": "2c5eca3debad4d6144dcae8ecd8f37a3558b310bdf22385aabf6c1d3152aa525",
+    "async/requests.jsonl": "b6906cfb7248d5bb7e13fc27f5fa5afd115569b977a37cf3a928fc3ac402b450"
+  }
+}

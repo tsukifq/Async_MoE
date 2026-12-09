@@ -1,0 +1,256 @@
+--- a/sglang/kernels/jit/csrc/deepseek_v4/topk_v1.cuh
++++ b/sglang/kernels/jit/csrc/deepseek_v4/topk_v1.cuh
+@@ -5,6 +5,8 @@
+ #include <sgl_kernel/utils.cuh>
+ 
+ #include <sgl_kernel/dsa/legacy_radix_topk.cuh>
++
++#include <cub/block/block_scan.cuh>
+ 
+ #include <dlpack/dlpack.h>
+ #include <tvm/ffi/container/tensor.h>
+@@ -76,7 +78,70 @@
+           input, output, 0, static_cast<int>(length), static_cast<int>(topk));
+ }
+ 
+-template <bool kUsePDL>
++SGL_DEVICE uint32_t score_key(float value) {
++  // Give both signed zeros the same rank. Place NaNs below all numeric scores.
++  const uint32_t bits = __float_as_uint(value);
++  const uint32_t magnitude = bits & 0x7fffffffu;
++  if (magnitude > 0x7f800000u) return 0u;
++  if (magnitude == 0u) return 0x80000000u;
++  return bits & 0x80000000u ? ~bits : (bits ^ 0x80000000u);
++}
++
++SGL_DEVICE void stable_radix_topk(const float* scores, int32_t* selected, uint32_t length, uint32_t topk) {
++  // Locate the kth score using integer histograms. Atomic arrival order can
++  // affect neither the threshold nor the order in which output slots are filled.
++  __shared__ uint32_t histogram[256], prefix, remaining;
++  using Scan = cub::BlockScan<uint32_t, kTopKBlockSize>;
++  __shared__ typename Scan::TempStorage scan_storage;
++  const uint32_t tid = threadIdx.x;
++  if (tid == 0) {
++    prefix = 0;
++    remaining = topk;
++  }
++  __syncthreads();
++  uint32_t mask = 0;
++  for (int shift = 24; shift >= 0; shift -= 8) {
++    if (tid < 256) histogram[tid] = 0;
++    __syncthreads();
++    for (uint32_t pos = tid; pos < length; pos += kTopKBlockSize) {
++      const uint32_t key = score_key(scores[pos]);
++      if ((key & mask) == prefix) atomicAdd(&histogram[(key >> shift) & 255u], 1u);
++    }
++    __syncthreads();
++    if (tid == 0) {
++      uint32_t rank = remaining;
++      for (int bin = 255; bin >= 0; --bin) {
++        if (rank <= histogram[bin]) {
++          prefix |= static_cast<uint32_t>(bin) << shift;
++          remaining = rank;
++          break;
++        }
++        rank -= histogram[bin];
++      }
++    }
++    mask |= 255u << shift;
++    __syncthreads();
++  }
++  const uint32_t threshold = prefix, ties_to_keep = remaining;
++  uint32_t n_ties = 0, n_written = 0;
++  for (uint32_t base = 0; base < length; base += kTopKBlockSize) {
++    const uint32_t pos = base + tid;
++    const uint32_t key = pos < length ? score_key(scores[pos]) : 0;
++    const bool tied = pos < length && key == threshold;
++    uint32_t tie_offset, tile_ties;
++    Scan(scan_storage).ExclusiveSum(static_cast<uint32_t>(tied), tie_offset, tile_ties);
++    __syncthreads();
++    const bool keep = pos < length && (key > threshold || (tied && n_ties + tie_offset < ties_to_keep));
++    uint32_t out_offset, tile_kept;
++    Scan(scan_storage).ExclusiveSum(static_cast<uint32_t>(keep), out_offset, tile_kept);
++    if (keep) selected[n_written + out_offset] = pos;
++    n_ties += tile_ties;
++    n_written += tile_kept;
++    __syncthreads();
++  }
++}
++
++template <bool kUsePDL, bool kStable>
+ __global__ void topk_transform_kernel(const __grid_constant__ TopKParams params) {
+   const auto &[
+     scores, seq_lens, page_table, page_indices, raw_indices, // pointers
+@@ -84,20 +149,25 @@
+   ] = params;
+   const uint32_t work_id = blockIdx.x;
+ 
+-  /// NOTE: dangerous prefetch seq_len before PDL wait
++  if constexpr (kStable) device::PDLWaitPrimary<kUsePDL>();
++  // Preserve the legacy launch order; the stable path reads producer metadata after PDL wait.
+   const uint32_t seq_len = seq_lens[work_id];
+   const auto score_ptr = scores + work_id * score_stride;
+   const auto page_ptr = page_table + work_id * page_table_stride;
+   const auto indices_ptr = page_indices + work_id * topk;
+   const auto raw_indices_ptr = raw_indices != nullptr ? raw_indices + work_id * topk : nullptr;
+ 
+-  device::PDLWaitPrimary<kUsePDL>();
++  if constexpr (!kStable) device::PDLWaitPrimary<kUsePDL>();
+ 
+   if (seq_len <= topk) {
+     naive_transform(score_ptr, page_ptr, indices_ptr, raw_indices_ptr, seq_len, page_bits, topk);
+   } else {
+     __shared__ int32_t s_topk_indices[kMaxTopK];
+-    radix_topk(score_ptr, s_topk_indices, seq_len, topk);
++    if constexpr (kStable) {
++      stable_radix_topk(score_ptr, s_topk_indices, seq_len, topk);
++    } else {
++      radix_topk(score_ptr, s_topk_indices, seq_len, topk);
++    }
+     const auto tx = threadIdx.x;
+     if (tx < topk) {
+       const auto raw = s_topk_indices[tx];
+@@ -111,9 +181,9 @@
+   device::PDLTriggerSecondary<kUsePDL>();
+ }
+ 
+-template <bool kUsePDL>
++template <bool kUsePDL, bool kStable = false>
+ struct TopKKernel {
+-  static constexpr auto kernel = topk_transform_kernel<kUsePDL>;
++  static constexpr auto kernel = topk_transform_kernel<kUsePDL, kStable>;
+ 
+   static void transform(
+       const tvm::ffi::TensorView scores,
+@@ -174,8 +244,10 @@
+         .page_bits = page_bits,
+         .topk = topk,
+     };
+-    constexpr auto kSMEM_ = kSMEM + sizeof(int32_t);  // align up a little
+-    runtime::set_max_dynamic_smem_per_device<kernel>(device.unwrap(), kSMEM_);
++    constexpr size_t kSMEM_ = kStable ? 0 : kSMEM + sizeof(int32_t);
++    if constexpr (!kStable) {
++      runtime::set_max_dynamic_smem_per_device<kernel>(device.unwrap(), kSMEM_);
++    }
+     LaunchKernel(batch_size, kTopKBlockSize, device.unwrap(), kSMEM_).enable_pdl(kUsePDL)(kernel, params);
+   }
+ };
+--- a/sglang/kernels/ops/attention/dsv4/topk.py
++++ b/sglang/kernels/ops/attention/dsv4/topk.py
+@@ -18,13 +18,13 @@
+ 
+ 
+ @cache_once
+-def _jit_topk_v1_module():
++def _jit_topk_v1_module(stable_c4: bool = False):
+     args = make_cpp_args(is_arch_support_pdl())
+     return load_jit(
+-        make_name("topk_v1"),
++        make_name("topk_v1_stable_c4" if stable_c4 else "topk_v1"),
+         *args,
+         cuda_files=["deepseek_v4/topk_v1.cuh"],
+-        cuda_wrappers=[("topk_transform", f"TopKKernel<{args}>::transform")],
++        cuda_wrappers=[("topk_transform", f"TopKKernel<{args}, {str(stable_c4).lower()}>::transform")],
+     )
+ 
+ 
+@@ -110,7 +110,11 @@
+     out_page_indices: torch.Tensor,
+     page_size: int,
+     out_raw_indices: Optional[torch.Tensor] = None,
+-) -> None:
++    *,
++    stable_c4: bool = False,
++) -> None:
++    if stable_c4 and (is_hip_runtime() or is_xpu()):
++        raise ValueError("The stable C4 selector requires CUDA")
+     if is_hip_runtime():
+         torch.ops.sgl_kernel.deepseek_v4_topk_transform_512(
+             scores, seq_lens, page_tables, out_page_indices, page_size, out_raw_indices
+@@ -120,7 +124,7 @@
+             scores, seq_lens, page_tables, out_page_indices, page_size, out_raw_indices
+         )
+     else:
+-        module = _jit_topk_v1_module()
++        module = _jit_topk_v1_module(stable_c4)
+         module.topk_transform(
+             scores, seq_lens, page_tables, out_page_indices, page_size, out_raw_indices
+         )
+--- a/sglang/srt/environ.py
++++ b/sglang/srt/environ.py
+@@ -1486,6 +1486,7 @@
+     # and benchmarks at parity, so this is a consolidation escape hatch, not a perf flip.
+     SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK = EnvBool(False)
+     SGLANG_OPT_USE_TOPK_V2 = EnvBool(True)
++    SGLANG_DSV4_STABLE_C4_TOPK = EnvBool(False)
+ 
+     # ===================================================================
+     # Kernel selection and fused backends
+--- a/sglang/srt/layers/attention/deepseek_v4_backend.py
++++ b/sglang/srt/layers/attention/deepseek_v4_backend.py
+@@ -1526,12 +1526,19 @@
+             )
+         else:
+             raise ValueError(f"Unsupported indexer {compress_ratio = }")
++        stable_c4_topk = (
++            compress_ratio == 4
++            and envs.SGLANG_DSV4_STABLE_C4_TOPK.get()
++            and get_platform().is_sm90
++            and self.dsa_topk_backend.is_sgl_kernel()
++        )
+         return PagedIndexerMetadata(
+             page_size=self.page_size,
+             compressed_page_size=index_page_size or self.page_size // compress_ratio,
+             page_table=page_table,
+             compressed_seq_lens=c_seq_lens,
+-            use_topk_v2=self.dsa_topk_backend.should_use_topk_v2() and not _is_xpu,
++            use_topk_v2=self.dsa_topk_backend.should_use_topk_v2() and not _is_xpu and not stable_c4_topk,
++            stable_c4_topk=stable_c4_topk,
+             # The SM120 FP4 kernel schedules split_kv=128, while the generic
+             # JIT metadata planner encodes split_kv=256.
+             force_deep_gemm_metadata=(
+--- a/sglang/srt/layers/attention/dsv4/indexer.py
++++ b/sglang/srt/layers/attention/dsv4/indexer.py
+@@ -513,6 +513,7 @@
+             out_page_indices,
+             metadata.compressed_page_size,
+             out_raw_indices,
++            stable_c4=metadata.stable_c4_topk,
+         )
+ 
+ 
+@@ -969,7 +970,7 @@
+                     indexer_metadata.compressed_page_size,
+                     row_raw_indices,
+                 )
+-            elif self.dsa_topk_backend.should_use_topk_v2():
++            elif self.dsa_topk_backend.should_use_topk_v2() and not indexer_metadata.stable_c4_topk:
+                 if topk_plan is None:
+                     # The cached plan routes rows by their index in the full
+                     # range, so a chunk needs one built over its own rows.
+@@ -995,6 +996,7 @@
+                     c4_sparse_page_indices[rows],
+                     indexer_metadata.compressed_page_size,
+                     row_raw_indices,
++                    stable_c4=indexer_metadata.stable_c4_topk,
+                 )
+ 
+         if nonpaged_plan is not None:
+--- a/sglang/srt/layers/attention/dsv4/metadata.py
++++ b/sglang/srt/layers/attention/dsv4/metadata.py
+@@ -186,6 +186,7 @@
+     # Indexer source compression ratio: 4 for c4, 1 or 2 for the dsv41 sources.
+     compress_ratio: int = 4
+     rows_per_request: int = 1
++    stable_c4_topk: bool = False
+     # A list when the dynamic-budget forward is row-chunked: one schedule per chunk.
+     deep_gemm_metadata: Any = field(init=False, repr=False)
+     topk_metadata: torch.Tensor = field(init=False, repr=False)
+@@ -372,6 +373,7 @@
+                 "force_deep_gemm_metadata",
+                 "use_prefill_cuda_graph",
+                 "use_topk_v2",
++                "stable_c4_topk",
+                 "rows_per_request",
+             ],
+             copy_fields=copy_fields,

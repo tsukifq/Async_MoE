@@ -1,0 +1,62 @@
+{
+  "arm": "matched",
+  "server": {
+    "tp_size": 4,
+    "ep_size": 4,
+    "dp_size": 4,
+    "attn_dp_size": 4,
+    "moe_a2a_backend": "deepep_v2",
+    "deepep_v2_mode": "direct",
+    "chunked_prefill_size": 4096,
+    "max_total_tokens": 65536,
+    "context_length": 65536,
+    "kv_cache_dtype": "fp8_e4m3",
+    "max_running_requests": 16,
+    "page_size": 256,
+    "disable_radix_cache": false,
+    "model_path": "/model"
+  },
+  "phases": [
+    "warm"
+  ],
+  "ranks": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "repeat": 1,
+  "topk": 5,
+  "tail": 8,
+  "new_tokens": 2,
+  "cases": [
+    {
+      "rank": 0,
+      "rid": "706c0abaae61a8e9c2b182672a4527222b02#6",
+      "sha256": "e13f15a3bc120f40e64b5acacd5d0063fd72c8ab2627138db0b63f95ab2c90f5",
+      "tokens": 46090,
+      "cached": 45824
+    },
+    {
+      "rank": 1,
+      "rid": "61c4d4d16f2ff84b31dc5970560c55d07dc7::fa:001#3",
+      "sha256": "5d95f755dcdeca485c47953631b54e2ac8441b9c2b30941a8df3b7df3c5fa60f",
+      "tokens": 43338,
+      "cached": 41216
+    },
+    {
+      "rank": 2,
+      "rid": "8e2301f72609826ad0eb34ad324cb9ac7adc#4",
+      "sha256": "b4f343270ab3a4a05bb22d6a6920f6b9f45b48a0bd2c05386463932282e96618",
+      "tokens": 58047,
+      "cached": 56832
+    },
+    {
+      "rank": 3,
+      "rid": "1007f04d2c64580308858bb42f292992929d#4",
+      "sha256": "4c104a215988c90b8ef69faa9d079c0ee7cb004411347bc24dd95f1d6f940fda",
+      "tokens": 62528,
+      "cached": 60160
+    }
+  ]
+}

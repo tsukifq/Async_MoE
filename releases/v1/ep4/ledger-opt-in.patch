@@ -1,0 +1,38 @@
+--- a/python/sglang/srt/managers/scheduler_components/internal_state.py
++++ b/python/sglang/srt/managers/scheduler_components/internal_state.py
+@@ -6,7 +6,10 @@
+ 
+ from __future__ import annotations
+ 
++import json
+ import logging
++import os
++from pathlib import Path
+ from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
+ 
+ from sglang.srt.disaggregation.utils import DisaggregationMode
+@@ -46,14 +49,17 @@
+         # Resolved config (pristine server_args + post-publish overrides) so a
+         # readback reflects values changed via /set_internal_state, not startup.
+         state = get_context().resolved_server_args_dict()
+-        from pathlib import Path
+-        import json
+-        from sglang.srt.runtime_context import get_resources
+-        ledger = get_resources().buffers.get("async_work_ledger")
+-        if ledger is not None and Path("snapshot-request").exists():
+-            result = ledger.diagnostic_snapshot()
+-            Path(f"snapshot-{ledger.rank}.json").write_text(json.dumps(result))
++        ledger_dir = os.environ.get("SGLANG_DEEPEP_V2_LEDGER_DIR")
++        if ledger_dir and (Path(ledger_dir) / "snapshot-request").is_file():
++            from sglang.srt.runtime_context import get_resources
+ 
++            ledger = get_resources().buffers.get("async_work_ledger")
++            if ledger is not None:
++                target = Path(ledger_dir) / f"snapshot-{ledger.rank}.json"
++                tmp = target.with_suffix(".tmp")
++                tmp.write_text(json.dumps(ledger.diagnostic_snapshot()))
++                tmp.replace(target)
++
+         for contribute in (
+             self._add_topology,
+             self._add_memory_usage,

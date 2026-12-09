@@ -1,0 +1,96 @@
+{
+  "total_upstream_files": 6083,
+  "modified": [
+    "python/sglang/kernels/jit/csrc/deepseek_v4/topk_v1.cuh",
+    "python/sglang/kernels/ops/attention/dsv4/topk.py",
+    "python/sglang/srt/environ.py",
+    "python/sglang/srt/layers/attention/deepseek_v4_backend.py",
+    "python/sglang/srt/layers/attention/dsv4/indexer.py",
+    "python/sglang/srt/layers/attention/dsv4/metadata.py"
+  ],
+  "upstream_sha256_manifest": "0b9bb9146b6251f94b436cceca8f47c902959e083c72926a47f49b00df23ea28",
+  "patch_sha256": "4343788762629d577c6c7d14a7d3bf60319273e24ce8d18c1ef23e949ce8ff13",
+  "candidate_sha256_manifest": "a880e3753254c5b286877b1ff30680ec73c6242bb4cf4c35ec1df7f9e246f45a",
+  "cpu_oracle": {
+    "device": "cpu",
+    "cases": [
+      {
+        "k": 17,
+        "width": 1031,
+        "page_size": 1,
+        "rows": 8
+      },
+      {
+        "k": 512,
+        "width": 1024,
+        "page_size": 64,
+        "rows": 8
+      },
+      {
+        "k": 512,
+        "width": 16385,
+        "page_size": 64,
+        "rows": 8
+      },
+      {
+        "k": 1024,
+        "width": 8193,
+        "page_size": 1,
+        "rows": 8
+      }
+    ]
+  },
+  "jit_and_dispatch": {
+    "native_cache_entries": [
+      [
+        "dpsk_v4_topk_v1",
+        [
+          [
+            "topk_transform",
+            "TopKKernel<true, false>::transform"
+          ]
+        ]
+      ],
+      [
+        "dpsk_v4_topk_v1_stable_c4",
+        [
+          [
+            "topk_transform",
+            "TopKKernel<true, true>::transform"
+          ]
+        ]
+      ]
+    ],
+    "candidate_platform_backend_ratio_cases": 24
+  },
+  "offline_nvcc_log": "ptxas info    : 28 bytes gmem\nptxas info    : Compiling entry function '_ZN6sglang21topk_transform_kernelILb1ELb0EEEvNS_10TopKParamsE' for 'sm_90a'\nptxas info    : Function properties for _ZN6sglang21topk_transform_kernelILb1ELb0EEEvNS_10TopKParamsE\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 29 registers, used 1 barriers, 6544 bytes smem\nptxas info    : Compile time = 114.641 ms\nptxas info    : Compiling entry function '_ZN6sglang21topk_transform_kernelILb1ELb1EEEvNS_10TopKParamsE' for 'sm_90a'\nptxas info    : Function properties for _ZN6sglang21topk_transform_kernelILb1ELb1EEEvNS_10TopKParamsE\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 48 registers, used 1 barriers, 9392 bytes smem\nptxas info    : Compile time = 21.337 ms\n",
+  "cuda_oracle": {
+    "device": "cuda",
+    "cases": [
+      {
+        "k": 17,
+        "width": 1031,
+        "page_size": 1,
+        "rows": 8
+      },
+      {
+        "k": 512,
+        "width": 1024,
+        "page_size": 64,
+        "rows": 8
+      },
+      {
+        "k": 512,
+        "width": 16385,
+        "page_size": 64,
+        "rows": 8
+      },
+      {
+        "k": 1024,
+        "width": 8193,
+        "page_size": 1,
+        "rows": 8
+      }
+    ]
+  }
+}
