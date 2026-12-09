@@ -1,0 +1,155 @@
+{
+ "name": "P0",
+ "description": "Exact7a block0 arm; real gateway stage7b; isolated submitted-output-budget repair",
+ "imported_from": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/plan.json",
+ "image": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+ "python": "/cache/venv/bin/python",
+ "user": "1076:1077",
+ "mounts": {
+  "/home/o_qinjin/Async_MoE": "/workspace:ro",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/public-sglang": "/public-sglang:ro",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20": "/cache:rw",
+  "/home/o_qinjin/models/DeepSeek-V4-Flash-FP8": "/model:ro",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime": "/runtime:ro"
+ },
+ "pythonpath": [
+  "/cache/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer/model_hook",
+  "/cache/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/P0/python",
+  "/cache/host-slot-sync-20261005/runtime/deps",
+  "/runtime/deps",
+  "/cache/agentx-deps"
+ ],
+ "env": {
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "LOGNAME": "o_qinjin",
+  "XDG_CACHE_HOME": "{run_dir}/cache/xdg",
+  "TORCHINDUCTOR_CACHE_DIR": "{run_dir}/cache/torchinductor",
+  "TILELANG_CACHE_DIR": "{run_dir}/cache/tilelang",
+  "CUPY_CACHE_DIR": "{run_dir}/cache/cupy",
+  "EP_JIT_CACHE_DIR": "{run_dir}/cache/deep-ep",
+  "FLASHINFER_WORKSPACE_BASE": "{run_dir}/cache/flashinfer-workspace",
+  "HF_HOME": "/cache/huggingface",
+  "HF_HUB_OFFLINE": "1",
+  "TRANSFORMERS_OFFLINE": "1",
+  "TORCH_CUDA_ARCH_LIST": "9.0",
+  "MAX_JOBS": "8",
+  "SGLANG_DSV4_FP4_EXPERTS": "0",
+  "SGLANG_JIT_DEEPGEMM_FAST_WARMUP": "1",
+  "SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK": "1024",
+  "SGLANG_ENABLE_DEEPEP_STREAMING": "0",
+  "SGLANG_DEEPEP_V2_SYNC_BASELINE": "0",
+  "EP_EXPERIMENTAL_STREAMING_LANES": "0",
+  "EP_EXPERIMENTAL_STREAMING_LAYER": "0",
+  "EP_EXPERIMENTAL_STREAMING_SIGNALS": "0",
+  "EP_EXPERIMENTAL_STREAMING_COPY_SHADOW": "0",
+  "EP_EXPERIMENTAL_RANK_READY": "0",
+  "EP_REUSE_NCCL_COMM": "0",
+  "EP_DISABLE_GIN": "1",
+  "NCCL_NVLS_ENABLE": "0",
+  "NCCL_CUMEM_ENABLE": "1",
+  "SGLANG_DEEPEP_TIMELINE": "0",
+  "USER": "asyncep",
+  "SGLANG_ASYNCEP_MIGRATION": "0",
+  "SGLANG_ASYNCEP_MIGRATION_LAYOUT": "0",
+  "SGLANG_ASYNCEP_PUBLIC_UNIFORM_DYNAMIC": "0",
+  "ASYNCEP_FORWARD_TIMING_DIR": "{run_dir}/forwards",
+  "SGLANG_ENABLE_METRICS_DEVICE_TIMER": "1",
+  "SGLANG_ASYNCEP_MOE_EXPERT_ALIGNMENT": "128",
+  "SGLANG_ASYNCEP_MOE_TAIL_MARK_INVALID": "0",
+  "SGLANG_ENABLE_JIT_DEEPGEMM": "1",
+  "SGL_DG_USE_NVRTC": "0",
+  "SGLANG_DEEPGEMM_PDL": "1",
+  "SGLANG_DG_CACHE_DIR": "{run_dir}/cache/jit",
+  "DG_PRINT_CONFIGS": "0",
+  "TRITON_CACHE_DIR": "{run_dir}/cache/triton",
+  "TORCH_EXTENSIONS_DIR": "{run_dir}/cache/torch-extensions",
+  "TVM_FFI_CACHE_DIR": "{run_dir}/cache/tvm-ffi",
+  "ASYNCEP_DG_RECEIPT_DIR": "{run_dir}/backend",
+  "ASYNCEP_EFFECTIVE_SGLANG_REVISION": "ab5aebae156a28bbbd7d7a9f4d66e1b22a157ef3",
+  "CUDA_DEVICE_MAX_CONNECTIONS": "8",
+  "ASYNCEP_FFN_FINALIZE_CANDIDATE": "P0",
+  "DG_JIT_CACHE_DIR": "{run_dir}/cache/jit"
+ },
+ "extra_server_args": [
+  "--reasoning-parser",
+  "auto",
+  "--tool-call-parser",
+  "auto"
+ ],
+ "source_paths": [
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/P0/python/sglang",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/runtime/deps/deep_ep",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_ep",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_gemm",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps/sgl_kernel",
+  "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer"
+ ],
+ "import_receipt": {
+  "harness_overrides": {
+   "--max-running-requests": {
+    "recorded": "32",
+    "harness": "256"
+   },
+   "--disable-radix-cache": {
+    "recorded": null,
+    "harness": "removed"
+   }
+  },
+  "run_directory_rewrites": {
+   "XDG_CACHE_HOME": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/xdg",
+    "harness": "{run_dir}/cache/xdg"
+   },
+   "TORCHINDUCTOR_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/torchinductor",
+    "harness": "{run_dir}/cache/torchinductor"
+   },
+   "TILELANG_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/tilelang",
+    "harness": "{run_dir}/cache/tilelang"
+   },
+   "CUPY_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/cupy",
+    "harness": "{run_dir}/cache/cupy"
+   },
+   "EP_JIT_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/deep-ep",
+    "harness": "{run_dir}/cache/deep-ep"
+   },
+   "FLASHINFER_WORKSPACE_BASE": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/flashinfer-workspace",
+    "harness": "{run_dir}/cache/flashinfer-workspace"
+   },
+   "ASYNCEP_FORWARD_TIMING_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/forwards",
+    "harness": "{run_dir}/forwards"
+   },
+   "SGLANG_DG_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/jit",
+    "harness": "{run_dir}/cache/jit"
+   },
+   "TRITON_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/triton",
+    "harness": "{run_dir}/cache/triton"
+   },
+   "TORCH_EXTENSIONS_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/torch-extensions",
+    "harness": "{run_dir}/cache/torch-extensions"
+   },
+   "TVM_FFI_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/tvm-ffi",
+    "harness": "{run_dir}/cache/tvm-ffi"
+   },
+   "ASYNCEP_DG_RECEIPT_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/backend",
+    "harness": "{run_dir}/backend"
+   },
+   "DG_JIT_CACHE_DIR": {
+    "recorded": "/cache/dynamic-pair-control-cost-20261012/async-ffn-stage7-user20261020-v2/block-0-attempt-0/s7a-async-ffn-stage7-user20261020-v2-b0-a0-P0/cache/jit",
+    "harness": "{run_dir}/cache/jit"
+   }
+  },
+  "recorded_sha256": "3c64b72fd7b1f70cef93e25f109995205f5c9e66790735e09f2b6cbb41aa3745"
+ },
+ "protocol_base_source": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-eplb-dispatch-20261008/public/python/sglang"
+}

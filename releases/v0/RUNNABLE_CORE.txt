@@ -1,0 +1,50 @@
+Async_MoE 当前保留范围：三种运行能力
+更新时间：2026-11-04T21:33:33.421968+08:00
+
+用户确认的范围
+  1. baseline：公版 P0，TP8/DP8/EP8，异步关闭，无冗余专家。
+  2. async：L2-4s，TP8/DP8/EP8，异步开启，无冗余专家。
+  3. async-slot-lb：rawopt，TP4/DP4/EP4，物理 GPU4--7；异步 + 每卡 2 个固定专家副本 + 工作量分流。
+  这里的冗余 slot 是额外专家权重槽，不是异步执行调度槽；不做在线换权重。
+  公版指沿用正式实验的 P0 配置及已有修正，不能换成旧 public.json 模板。
+
+日常需要维护的代码入口只有两处
+  公版 + 纯异步配置/工具：
+    /home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo
+  冗余 slot 异步实现/工具：
+    /home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo
+  对应 SGLang：/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/sglang
+  P0/L2 使用各自冻结的运行源码，具体 source_paths 见 RUNNABLE_CORE.json。
+  其他工作区退出日常开发入口；主目录的 .git 仍是共享版本库，不能随旧根 checkout 一起删除。
+
+保留的运行配置
+  P0：/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/P0.json
+  L2：/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/L2-4s.json
+  两臂公共参数：/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/common.json
+  rawopt 冻结映射：/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/inputs/layout.json
+  rawopt 使用已完成 C 阶段的 KV=458752、swa_ratio=0.3 配置，保留原启动器的 GPU 审计。
+  模型、镜像、Python、DeepEP/DeepGEMM/sgl_kernel 及 hooks 的具体保留路径已逐项登记。
+
+正确的主机 Python
+  /home/o_qinjin/.venvs/agentx/bin/python
+  系统 python3 和 asyncep 虚拟环境缺 NumPy；agentx 环境已通过两个启动器的 --help 检查。
+  .runtime-cache/h20/venv 是容器内环境，其 python3.12 链接在主机上显示不存在，不应据此删除。
+
+运行时的输出约定
+  为每次运行分配新目录，保存配置、命令、日志和结果；不直接重跑硬编码旧结果目录的历史控制器。
+  RUNNABLE_CORE.json 的三种模式登记准确启动器、配置、参数和已有成功凭据。
+  baseline/async 的现有命令生成器已通过检查；生成的服务命令计划在本轮 deployment/ 下。
+  命令计划只描述服务启动，不替代完整的预热、cache-aware gateway、负载和性能审计流程。
+  原始公版复现工具与 gateway/bin 继续保留，正式数据仍按原协议核对。
+
+保留/归档判断
+  运行必需：上述代码、冻结配置/映射、模型、运行环境、原生库和直接依赖。
+  结果追溯：正式报告、逐请求结果和必要原始证据；不再把每条旧实验路线当作活跃项目。
+  历史恢复：Git 分支、未提交源码快照及已有归档，按原记录保留。
+  不再维护为活跃方案：stage/static/nomove/raw 消融、LPT、在线换位/迁移及旧 gate/tailfetch 分支。
+  历史目录中仍可能有当前模式的运行库和 hooks，必须按依赖清单处理，不能按旧目录名整体删除。
+
+核验范围
+  共享镜像存在，46 个模型权重分片存在；启动器帮助入口、P0/L2 命令生成、rawopt 成功凭据和映射通过检查。
+  本次未启动 GPU 实验，也未宣称完成新的三臂性能对照。
+  现有 EP4 off 是纯异步对照，不是公版；4 卡与 8 卡的结果不能直接作为三臂同配置比较。

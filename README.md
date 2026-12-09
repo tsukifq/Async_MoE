@@ -1,4 +1,12 @@
-# AsyncEP core
+# Async_MoE
+
+| 项目版本 | 通信后端 | H20 发布记录 | 运行配置 |
+|---|---|---|---|
+| [v0](releases/v0/README.md) | DeepEP v1 | 封存于 2026-12-02 | 八卡 P0 / L2-4s，四卡 rawopt |
+
+运行源码、依赖和验证记录位于各版本目录。检出此版本可运行 `git switch --detach v0`。
+
+## 早期工程快照
 
 主线保留 source-lane dispatch、owner-rank expert layout 转换、异步 FFN 和 per-lane return/source reduce。后续无稳定收益的实验保存在 `deferred/extended-runtime` 分支。
 

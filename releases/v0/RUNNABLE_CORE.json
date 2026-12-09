@@ -1,0 +1,561 @@
+{
+  "created_at": "2026-11-04T21:33:33.421968+08:00",
+  "user_requirement": "只需要能跑公版 baseline、异步版、异步+冗余 slot 负载均衡",
+  "user_topology_choice": "先保留现有可运行配置（公版/异步 8 卡，冗余 slot 4 卡）",
+  "active_modes": [
+    {
+      "id": "baseline",
+      "label": "公版 baseline",
+      "gpus": 8,
+      "topology": {
+        "tp": 8,
+        "dp": 8,
+        "ep": 8
+      },
+      "arm": "P0",
+      "repo": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo",
+      "repo_head": "d40037d819e6bb65c05f149f6bdd62e4adb78474",
+      "arm_config": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/P0.json",
+      "arm_config_sha256": "fbd8a0a07afa4e4c32fd638f20c69454cd23de214f52d09dfdc16d491a781271",
+      "common_config": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/common.json",
+      "runtime_source_paths": [
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/P0/python/sglang",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/runtime/deps/deep_ep",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_ep",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_gemm",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps/sgl_kernel",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer"
+      ],
+      "host_python": "/home/o_qinjin/.venvs/agentx/bin/python",
+      "launcher": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/tools/prefill_e2e.py",
+      "mechanism": {
+        "async_streaming": false,
+        "redundant_experts": 0
+      },
+      "existing_formal_results": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/performance-data-summary-20261029",
+      "server_command_plan": "/home/o_qinjin/Async_MoE/project-management/deployment/runnable-core-20261104-213333/baseline-server-plan.json",
+      "operational_note": "Use a new output directory/campaign; historical prepared controllers have fixed output paths and must not be rerun in place."
+    },
+    {
+      "id": "async",
+      "label": "纯异步",
+      "gpus": 8,
+      "topology": {
+        "tp": 8,
+        "dp": 8,
+        "ep": 8
+      },
+      "arm": "L2-4s",
+      "repo": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo",
+      "repo_head": "d40037d819e6bb65c05f149f6bdd62e4adb78474",
+      "arm_config": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/L2-4s.json",
+      "arm_config_sha256": "9c61206a5df966e608c558c61f37d724c07d5f24d63fdc8ed6c3d611af7b3969",
+      "common_config": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/common.json",
+      "runtime_source_paths": [
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/dynamic-pair-control-cost-20261012/row-source-return-parallel-v1/host-build/runtime/deps/deep_ep",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/L2-4s/python/sglang",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/runtime/deps/deep_ep",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_ep",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_gemm",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps/sgl_kernel",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer"
+      ],
+      "host_python": "/home/o_qinjin/.venvs/agentx/bin/python",
+      "launcher": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/tools/prefill_e2e.py",
+      "mechanism": {
+        "async_streaming": true,
+        "redundant_experts": 0
+      },
+      "existing_formal_results": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/performance-data-summary-20261029",
+      "server_command_plan": "/home/o_qinjin/Async_MoE/project-management/deployment/runnable-core-20261104-213333/async-server-plan.json",
+      "operational_note": "Use a new output directory/campaign; historical prepared controllers have fixed output paths and must not be rerun in place."
+    },
+    {
+      "id": "async-slot-lb",
+      "label": "异步 + 冗余 slot 负载均衡",
+      "gpus": 4,
+      "physical_gpus": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "topology": {
+        "tp": 4,
+        "dp": 4,
+        "ep": 4
+      },
+      "repo": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo",
+      "repo_head": "1cfaca0904a241e6058fad4b1edfe9517c8d060e",
+      "sglang": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/sglang",
+      "sglang_head": "8e4b6ada6763e47b825549136c2377bc7cbbcac6",
+      "host_python": "/home/o_qinjin/.venvs/agentx/bin/python",
+      "launcher": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo/tools/async_stage_ledger/run_service.py",
+      "mode": "rawopt",
+      "layout": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/inputs/layout.json",
+      "layout_sha256": "e5da28a3be2bf8ea8bf8d74da57c1ee82fb34a84873932fdac36cdea129d6c09",
+      "mechanism": {
+        "async_streaming": true,
+        "primary_experts_per_rank": 64,
+        "redundant_weight_slots_per_rank": 2,
+        "total_redundant_experts": 8,
+        "online_weight_replacement": false
+      },
+      "pinned_capacity": {
+        "max_total_tokens": 458752,
+        "swa_ratio": 0.3
+      },
+      "validated_runtime_receipt": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/C-b0-4-rawopt/manifest.json",
+      "validated_report": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo/docs/research/async-stage-ledger/raw-planner-ctxfix-20261031/C/REPORT.txt",
+      "smoke_command_template": [
+        "/home/o_qinjin/.venvs/agentx/bin/python",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo/tools/async_stage_ledger/run_service.py",
+        "--mode",
+        "rawopt",
+        "--layout",
+        "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/inputs/layout.json",
+        "--max-total-tokens",
+        "458752",
+        "--swa-ratio",
+        "0.3",
+        "--out",
+        "/home/o_qinjin/Async_MoE/project-management/runs/NEW-RUN-ID-async-slot-lb"
+      ],
+      "operational_note": "Existing runner starts the service, performs probes/workloads, then stops its own container. The output directory must not exist. Not an EP8-validated configuration."
+    }
+  ],
+  "required_runtime_paths": [
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/P0/python/sglang",
+      "modes": [
+        "baseline"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/runtime/deps/deep_ep",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_ep",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps/deep_gemm",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps/sgl_kernel",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/observer/model_hook",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/P0/python",
+      "modes": [
+        "baseline"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/host-slot-sync-20261005/runtime/deps",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "existing arm source/import path",
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime/deps",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "existing arm source/import path",
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/agentx-deps",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "existing arm source/import path",
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing launcher/configuration"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/P0.json",
+      "modes": [
+        "baseline"
+      ],
+      "reasons": [
+        "existing launcher/configuration"
+      ],
+      "kind": "file",
+      "sha256": "fbd8a0a07afa4e4c32fd638f20c69454cd23de214f52d09dfdc16d491a781271"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/common.json",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing launcher/configuration"
+      ],
+      "kind": "file",
+      "sha256": "7dceb8a69c797202c16174f655a3ae319542095d522c620181dadb68de5b4b2b"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/tools/prefill_e2e.py",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing launcher/configuration"
+      ],
+      "kind": "file",
+      "sha256": "3395f692e74808b9502cd741a78a1ed75f4ad22704551e2cfea7df7882e621c8"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/gateway/bin",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing gateway and frozen benchmark workload"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/workloads/agentx-r64-p48-g17-v1",
+      "modes": [
+        "baseline",
+        "async"
+      ],
+      "reasons": [
+        "existing gateway and frozen benchmark workload"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/dynamic-pair-control-cost-20261012/row-source-return-parallel-v1/host-build/runtime/deps/deep_ep",
+      "modes": [
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/L2-4s/python/sglang",
+      "modes": [
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/dynamic-pair-control-cost-20261012/row-source-return-parallel-v1/host-build/runtime/deps",
+      "modes": [
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "existing arm source/import path",
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/dynamic-pair-control-cost-20261012/repo/benchmarks/hooks/deepgemm_tail_timing",
+      "modes": [
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/prefill-extra-decode-20261021-v1/L2-4s/python",
+      "modes": [
+        "async"
+      ],
+      "reasons": [
+        "existing arm source/import path"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/benchmarks/configs/prefill_e2e/prefill-extra-decode-20261021-v1/L2-4s.json",
+      "modes": [
+        "async"
+      ],
+      "reasons": [
+        "existing launcher/configuration"
+      ],
+      "kind": "file",
+      "sha256": "9c61206a5df966e608c558c61f37d724c07d5f24d63fdc8ed6c3d611af7b3969"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/sglang/python",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/inputs/layout.json",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "file",
+      "sha256": "e5da28a3be2bf8ea8bf8d74da57c1ee82fb34a84873932fdac36cdea129d6c09"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/inputs",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/C-b0-4-rawopt/source/python",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/service-v2/C-b0-4-rawopt/manifest.json",
+      "modes": [
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "EP4 rawopt launcher, validated snapshot, layout or runtime dependency"
+      ],
+      "kind": "file",
+      "sha256": "e6d5bc53783be039865398d878b89787d259bb54ce687c67cd8c0fef6ebd2056"
+    },
+    {
+      "path": "/home/o_qinjin/.venvs/agentx",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "host benchmark Python environment"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "host interpreter backing the virtualenv"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/venv",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "container-only Python environment; its /usr/bin/python3.12 link is resolved inside the image"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/agentx/runtime",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "shared container runtime"
+      ],
+      "kind": "directory"
+    },
+    {
+      "path": "/home/o_qinjin/models/DeepSeek-V4-Flash-FP8",
+      "modes": [
+        "baseline",
+        "async",
+        "async-slot-lb"
+      ],
+      "reasons": [
+        "model and tokenizer"
+      ],
+      "kind": "directory"
+    }
+  ],
+  "checks": [
+    {
+      "check": "launcher_help",
+      "python": "/home/o_qinjin/.venvs/agentx/bin/python",
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/prefill-e2e-bench-20261015/repo/tools/prefill_e2e.py",
+      "passed": true
+    },
+    {
+      "check": "launcher_help",
+      "python": "/home/o_qinjin/.venvs/agentx/bin/python",
+      "path": "/home/o_qinjin/Async_MoE/.runtime-cache/h20/async-raw-ctxfix-20261031/repo/tools/async_stage_ledger/run_service.py",
+      "passed": true
+    },
+    {
+      "check": "docker_image_present",
+      "image": "sha256:b21852a252074734cdef2596310190d241531dbe56fa03be11f618cf41f223c2",
+      "passed": true
+    },
+    {
+      "check": "model_shards_present",
+      "count": 46,
+      "passed": true,
+      "content_hashes_recomputed": false
+    },
+    {
+      "check": "baseline_async_command_generation",
+      "passed": true,
+      "gpu_execution": false
+    },
+    {
+      "check": "EP4_success_receipt_and_layout",
+      "passed": true,
+      "layers": 43,
+      "physical_experts_per_layer": 264
+    }
+  ],
+  "gpu_execution_in_this_review": false,
+  "validation_level": "Existing successful experiments plus current static dependency/configuration checks; no new GPU startup or performance run.",
+  "runtime_path_scope": "Direct entry/config/import/model dependencies. Directory parents that contain them must not be removed wholesale. This is not a complete transitive file-level deletion manifest.",
+  "non_runtime_material": "Old reports, raw requests, profiling traces and code checkpoints are retained as historical evidence/recovery, not as additional active runtime modes.",
+  "retired_from_active_scope": [
+    "stage ledger scoring comparison",
+    "static/nomove/raw mechanism ablations",
+    "LPT/online swapping/weight migration",
+    "old gate/hardening/tailfetch experiments"
+  ],
+  "comparison_limit": "EP8 P0 versus L2-4s is one comparison; EP4 off versus rawopt is another. The EP4 off arm is asynchronous, not the public baseline.",
+  "latest_cleanup_verification": {
+    "required_paths": 34,
+    "launcher_help": 2,
+    "protected_evidence_files": 311,
+    "gpu_experiment_started": false
+  },
+  "latest_cleanup_verification_at": "2026-11-05T00:38:33.962413+08:00"
+}
