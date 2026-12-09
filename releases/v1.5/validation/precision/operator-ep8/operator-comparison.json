@@ -1,0 +1,17 @@
+{
+  "public_rows": 37120,
+  "async_rows": 37120,
+  "matched": 37120,
+  "rank_layer_files": 32,
+  "direct_sources": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "nonempty_multi_forwards": 16
+}

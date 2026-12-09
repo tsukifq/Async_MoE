@@ -1,0 +1,77 @@
+{
+  "deepep": "2.6.0",
+  "commit": "091d508330867de3e77c00c2c1afda14bb6e1219",
+  "routed_experts": 256,
+  "redundant_experts": 0,
+  "operator": [
+    {
+      "ep": 4,
+      "capacity": 256,
+      "epochs": 8,
+      "tokens": 2001,
+      "bf16_values": 8196096,
+      "matching_rank_digests": 32
+    },
+    {
+      "ep": 8,
+      "capacity": 256,
+      "epochs": 6,
+      "tokens": 2888,
+      "bf16_values": 11829248,
+      "matching_rank_digests": 48
+    },
+    {
+      "ep": 8,
+      "capacity": 4096,
+      "epochs": 12,
+      "tokens": 33443,
+      "bf16_values": 136982528,
+      "matching_rank_digests": 96
+    }
+  ],
+  "service": [
+    {
+      "ep": 4,
+      "layers": 43,
+      "checkpoint": "DeepSeek-V4-Flash-FP8",
+      "prompt_tokens": 320,
+      "output_ids": [
+        248,
+        249,
+        250
+      ],
+      "response": "full-ep4.json"
+    },
+    {
+      "ep": 4,
+      "layers": 1,
+      "checkpoint": "DeepSeek-V4-Flash-FP8",
+      "prompt_tokens": 320,
+      "output_ids": [
+        32974,
+        115654,
+        15252
+      ],
+      "response": "service-ep4.json"
+    },
+    {
+      "ep": 8,
+      "layers": 1,
+      "checkpoint": "DeepSeek-V4-Flash-FP8",
+      "prompt_tokens": 320,
+      "output_ids": [
+        32974,
+        115654,
+        15252
+      ],
+      "response": "service-ep8.json"
+    }
+  ],
+  "service_ep4_comparison": {
+    "baseline": "legacy-service-ep4.json",
+    "candidate": "service-ep4.json",
+    "greedy_tokens_match": true,
+    "output_token_logprobs_exact": true,
+    "max_abs_logprob_difference": 0.0
+  }
+}

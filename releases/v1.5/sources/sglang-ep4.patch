@@ -1,0 +1,706 @@
+--- a/h20.env
++++ b/h20.env
+@@ -3,10 +3,11 @@
+ v2_venv="/opt/sglang"
+ v2_pkgs="$v2_venv/lib/python3.12/site-packages"
+ export PYTHONPATH="$v2_root/python:$v2_root/DeepEP"
+-export PATH="$v2_venv/bin:/usr/local/cuda/bin:$PATH"
+-export CUDA_HOME=/usr/local/cuda
++export CUDA_HOME="${ASYNC_MOE_CUDA_HOME:-$(dirname "$v2_root")/toolchain/cuda-13.4}"
++export PATH="$v2_venv/bin:$CUDA_HOME/bin:$PATH"
+ export EP_NCCL_ROOT_DIR="$v2_pkgs/nvidia/nccl"
+-export LD_LIBRARY_PATH="$v2_pkgs/nvidia/nccl/lib:$v2_pkgs/nvidia/nvshmem/lib:$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
++export LD_LIBRARY_PATH="$v2_pkgs/nvidia/nccl/lib:${ASYNC_MOE_CUDA_COMPAT:-$CUDA_HOME/compat}:$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
++export CPLUS_INCLUDE_PATH="$(dirname "$v2_root")/toolchain/elfutils/usr/include:$v2_pkgs/nvidia/cu13/include:$v2_pkgs/nvidia/cusparselt/include:/usr/local/cuda/include${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+ export NCCL_NVLS_ENABLE=0 NCCL_CUMEM_ENABLE=1 EP_DISABLE_GIN=1 EP_REUSE_NCCL_COMM=0
+ export SGLANG_ENABLE_DEEPEP_STREAMING=0
+ export SGLANG_DSV4_FP4_EXPERTS=0
+--- a/launch.sh
++++ b/launch.sh
+@@ -8,28 +8,14 @@
+     echo "Expected one service mode." >&2
+     exit 2
+ fi
+-export SGLANG_DEEPEP_V2_ASYNC_FFN=0 SGLANG_DEEPEP_V2_REPLICA_MODE=off
+-export SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2=1
+-replicas=(--ep-num-redundant-experts 8 --init-expert-location "$ASYNC_MOE_V2_ROOT/ep4-r2.json" --ep-dispatch-algorithm static)
+-replica_args=()
++export SGLANG_DEEPEP_V2_REPLICA_MODE=off
+ case "$arm" in
+-    off|public) export SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2=0 ;;
+-    public-eplb)
+-        export SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2=0
+-        replica_args=("${replicas[@]}")
+-        ;;
+-    matched) ;;
+-    async|async-immediate|async-compact|async-separate|async-fast-b|async-four-streams|async-witness)
+-        export SGLANG_DEEPEP_V2_ASYNC_FFN=1
+-        ;;
+-    static|rawopt)
+-        export SGLANG_DEEPEP_V2_ASYNC_FFN=1 SGLANG_DEEPEP_V2_REPLICA_MODE="$arm"
+-        replica_args=("${replicas[@]}")
+-        ;;
+-    *) echo "Unknown H20 v2 EP4 mode: $arm" >&2; exit 2 ;;
++    public) export SGLANG_DEEPEP_V2_ASYNC_FFN=0 SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2=0 ;;
++    async) export SGLANG_DEEPEP_V2_ASYNC_FFN=1 SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2=0 ;;
++    *) echo "Expected public or async" >&2; exit 2 ;;
+ esac
+ 
+-export SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK=4096
++export SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK="${SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK:-4096}"
+ source "$ASYNC_MOE_V2_ROOT/h20.env"
+ # All service modes use the same attention indexer.
+ if [[ ${SGLANG_DSV4_STABLE_C4_TOPK:-0} == 1 ]]; then
+@@ -39,17 +25,6 @@
+     export SGLANG_DSV4_STABLE_C4_TOPK=0 SGLANG_DSA_FUSE_TOPK=1
+     export SGLANG_DSA_TOPK_FLASHINFER_DETERMINISTIC=1 SGLANG_DSA_TOPK_FLASHINFER_TIE_BREAK=small
+ fi
+-case "$arm" in
+-    async-immediate) export ROW_FIRST_ROWS=0 ROW_FIRST_WAIT_US=0 ;;
+-    async-compact) export ASYNCEP_FFN_SINGLE_SOURCE_SLOT=0 ;;
+-    async-separate) export ASYNCEP_FFN_COALESCE_SYNC=0 ;;
+-    async-fast-b) export ASYNCEP_FAST_B=1 ;;
+-    async-four-streams) export SGLANG_DEEPEP_STREAMING_ROW_SLOT_STREAMS=4 ;;
+-    async-witness)
+-        export ROW_WAVE_LOG_DIR="${ROW_WAVE_LOG_DIR:-$PWD/row-wave}"
+-        mkdir -p -- "$ROW_WAVE_LOG_DIR"
+-        ;;
+-esac
+ export NCCL_SOCKET_IFNAME=lo GLOO_SOCKET_IFNAME=lo NCCL_IB_DISABLE=1
+ export NCCL_BUFFSIZE=1048576 NCCL_MAX_CTAS=8 SGLANG_JIT_DEEPGEMM_PRECOMPILE=0
+ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONDONTWRITEBYTECODE=1 PYTHONSAFEPATH=1
+@@ -59,10 +34,10 @@
+     --model-path "${H20_MODEL_PATH:-/model}" --served-model-name deepseek-v4-flash-fp8 \
+     --host 127.0.0.1 --port "${H20_PORT:-30080}" \
+     --tp-size 4 --dp-size 1 --ep-size 4 --attn-dp-size 4 \
+-    --moe-a2a-backend deepep_v2 --deepep-v2-mode direct --moe-runner-backend deep_gemm \
++    --moe-a2a-backend deepep_v2 --deepep-v2-mode direct --ep-num-redundant-experts 0 --moe-runner-backend deep_gemm \
+     --deepep-dispatcher-output-dtype fp8 --max-running-requests "${H20_MAX_RUNNING_REQUESTS:-16}" \
+     --context-length "${H20_CONTEXT_LENGTH:-65536}" --max-total-tokens "${H20_MAX_TOTAL_TOKENS:-65536}" \
+     --chunked-prefill-size "${H20_CHUNKED_PREFILL_SIZE:-16384}" \
+     --cuda-graph-backend-prefill disabled --cuda-graph-backend-decode disabled \
+     --disable-shared-experts-fusion --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.95 \
+-    --disable-custom-all-reduce --skip-server-warmup --dsa-topk-backend "$topk_backend" "${replica_args[@]}"
++    --disable-custom-all-reduce --skip-server-warmup --dsa-topk-backend "$topk_backend"
+--- a/python/sglang/kernels/jit/csrc/async_ffn/row_event_scheduler.cuh
++++ b/python/sglang/kernels/jit/csrc/async_ffn/row_event_scheduler.cuh
+@@ -1,7 +1,7 @@
+ #pragma once
+ 
+ #include "row_conditional_graph.cuh"
+-#include <deep_ep/common/streaming.cuh>
++#include <deep_ep/async_moe/streaming.cuh>
+ #include <cuda.h>
+ #include <cstddef>
+ #include <cstdio>
+--- a/python/sglang/kernels/ops/moe/__init__.py
++++ b/python/sglang/kernels/ops/moe/__init__.py
+@@ -17,6 +17,15 @@
+     import torch
+ 
+ _HIP = frozenset({CapabilityRequirement.HIP})
++
++register_kernel(
++    KernelSpec(
++        op="moe.weight_slot_scales",
++        backend=KernelBackend.TRITON,
++        target="sglang.kernels.ops.moe.ep_moe_kernels:weight_slot_scales_",
++        capabilities=frozenset({CapabilityRequirement.cuda(min_sm=(9, 0), max_sm=(9, 0))}),
++    )
++)
+ 
+ register_kernel(
+     KernelSpec(
+--- a/python/sglang/kernels/ops/moe/ep_moe_kernels.py
++++ b/python/sglang/kernels/ops/moe/ep_moe_kernels.py
+@@ -2707,6 +2707,53 @@
+     return x
+ 
+ 
++@triton.jit
++def _weight_slot_scales(scales, weights, starts, destinations, counts, slot_ends,
++                        source_id, native_ends, EXPERTS: tl.constexpr, GROUPS: tl.constexpr,
++                        SCALE_GROUP_STRIDE: tl.constexpr, WEIGHT_LANE_STRIDE: tl.constexpr,
++                        NATIVE_LANE_STRIDE: tl.constexpr, DIRECT: tl.constexpr,
++                        BLOCK: tl.constexpr):
++    pair = tl.program_id(0)
++    if DIRECT:
++        # Native and direct-slot psums end at the same route, with different padding.
++        lane = tl.load(source_id)
++        previous = tl.load(slot_ends + pair - 1, mask=pair > 0, other=0)
++        dst = tl.cdiv(previous, 64) * 64
++        count = tl.load(slot_ends + pair) - dst
++        src = tl.load(native_ends + lane * NATIVE_LANE_STRIDE + pair) - count
++    else:
++        lane = pair // EXPERTS
++        src = tl.load(starts + pair)
++        dst = tl.load(destinations + pair)
++        count = tl.load(counts + pair)
++    groups = tl.arange(0, GROUPS)
++    for block in range(tl.program_id(1), tl.cdiv(count, BLOCK), tl.num_programs(1)):
++        rows = block * BLOCK + tl.arange(0, BLOCK)
++        valid = rows < count
++        w = tl.load(weights + lane * WEIGHT_LANE_STRIDE + src + rows, mask=valid, other=0.)
++        ptr = scales + (dst + rows[:, None]) + groups[None, :] * SCALE_GROUP_STRIDE
++        scale = tl.load(ptr, mask=valid[:, None], other=0.)
++        tl.store(ptr, scale * w[:, None], mask=valid[:, None])
++
++
++def weight_slot_scales_(scales, weights, starts, destinations, counts, slot_ends, *,
++                        source_id=None, native_ends=None, warmup=False):
++    """Fold FP32 route weights into valid BM64 W2 scale rows, before DeepGEMM."""
++    direct = source_id is not None
++    assert scales.dtype == weights.dtype == torch.float32
++    assert scales.stride(0) == weights.stride(1) == 1 and scales.size(1) == 16
++    assert direct == (native_ends is not None)
++    experts = slot_ends.numel()
++    grid = (experts if direct else weights.size(0) * experts, 8 if direct else 2)
++    args = (scales, weights, starts, destinations, counts, slot_ends,
++            source_id, native_ends, experts, scales.size(1), scales.stride(1),
++            weights.stride(0), native_ends.stride(0) if direct else 0, direct, 32)
++    if warmup:
++        _weight_slot_scales.warmup(*args, grid=grid)
++    else:
++        _weight_slot_scales[grid](*args)
++
++
+ def _moe_permute_rows(
+     inputs: torch.Tensor,
+     topk_ids: torch.Tensor,
+--- a/python/sglang/srt/arg_groups/fields/exec_.py
++++ b/python/sglang/srt/arg_groups/fields/exec_.py
+@@ -875,7 +875,7 @@
+     ] = False
+     deepep_v2_mode: A[
+         Literal["direct", "hybrid"],
+-        "DeepEP v2 ElasticBuffer communication topology, fixed at server init: "
++        "DeepEP v2 EPBuffer communication topology, fixed at server init: "
+         "`direct` (single-node NVLink) or `hybrid` (multi-node scale-out). "
+         "Layout/grouped-GEMM and the decode CUDA graph are chosen per batch by "
+         "inference phase, independent of this knob; not equivalent to DeepEP v1 "
+--- a/python/sglang/srt/arg_groups/moe_hook.py
++++ b/python/sglang/srt/arg_groups/moe_hook.py
+@@ -399,7 +399,7 @@
+ 
+     if a2a_backend == "deepep_v2":
+         validate_deepep_v2_model_architecture(server_args)
+-        # ElasticBuffer requires CUMEM, but not NVLS or its preallocation.
++        # EPBuffer requires CUMEM, but not NVLS or its preallocation.
+         os.environ.setdefault("NCCL_CUMEM_ENABLE", "1")
+         # Respect model-level runner declarations before resolving auto.
+         resolved_runner = resolved_view(server_args).moe_runner_backend
+@@ -447,7 +447,7 @@
+         )
+         logger.warning(
+             "DeepEP v2 MoE is using deepep_v2_mode=%s. This controls "
+-            "ElasticBuffer direct/hybrid mode and is independent from "
++            "EPBuffer direct/hybrid mode and is independent from "
+             "--deepep-mode normal/low_latency. DeepEP v2 MoE enables the "
+             "decode CUDA graph on the masked decode path (any comm mode) "
+             "and disables shared expert fusion. "
+--- a/python/sglang/srt/layers/moe/async_ffn_kernels/row_graph.py
++++ b/python/sglang/srt/layers/moe/async_ffn_kernels/row_graph.py
+@@ -10,7 +10,7 @@
+     if os.getenv('SGLANG_DEEPEP_STREAMING_ROW_EVENT_DRIVEN', '0') == '1':
+         import deep_ep
+         include = Path(deep_ep.__file__).resolve().parent / 'include'
+-        layout_sha = hashlib.sha256((include / 'deep_ep/common/streaming.cuh').read_bytes()).hexdigest()[:16]
++        layout_sha = hashlib.sha256((include / 'deep_ep/async_moe/streaming.cuh').read_bytes()).hexdigest()[:16]
+         source_parallel = os.getenv('SGLANG_DEEPEP_STREAMING_ROW_SOURCE_PARALLEL_RETURN', '0') == '1'
+         return load_jit(
+             'asyncep_row_event_graph', layout_sha, *(['source_parallel_v1'] if source_parallel else []),
+--- a/python/sglang/srt/layers/moe/async_ffn_kernels/row_slots.py
++++ b/python/sglang/srt/layers/moe/async_ffn_kernels/row_slots.py
+@@ -8,7 +8,7 @@
+ def row_slots_module():
+     import deep_ep
+     include = Path(deep_ep.__file__).resolve().parent / 'include'
+-    layout_sha = hashlib.sha256((include/'deep_ep/common/streaming.cuh').read_bytes()).hexdigest()[:16]
++    layout_sha = hashlib.sha256((include/'deep_ep/async_moe/streaming.cuh').read_bytes()).hexdigest()[:16]
+     return load_jit('asyncep_row_slots_v3', layout_sha, cuda_files=['async_ffn/row_slots.cuh'],
+         extra_include_paths=[str(include)], extra_ldflags=['-lcuda', '-pthread'],
+         extra_cuda_cflags=['-Xcompiler=-pthread', '-DASYNCEP_RETURN_LAYOUT_SHA=0x'+layout_sha],
+--- a/python/sglang/srt/layers/moe/deepep_row_multistream.py
++++ b/python/sglang/srt/layers/moe/deepep_row_multistream.py
+@@ -33,6 +33,7 @@
+ 
+ class RowMultiSlotsWorkspace(RowSlotsWorkspace):
+     def __init__(self, config, *, shared_contexts, **kwargs):
++        self.prefold_weights = None
+         self.stream_count = slot_streams()
+         super().__init__(config, shared_scratch=shared_contexts.contexts[0].scratch, **kwargs)
+         self.context_assignment = slot_contexts(self.slot_config.policy, self.stream_count, self.num_sources)
+@@ -213,7 +214,7 @@
+                         RowSlotsWorkspace._plan_slot(self, native_psum, ready, slot)
+                     self._parallel_plan(native_psum, ready, slot, prepare_only=True)
+                     self._pack_slot(lane_x, lane_scales, slot)
+-                    self._compute(weights, swiglu_limit)
++                    self._compute(weights, swiglu_limit, self.prefold_weights)
+                     self._scatter_slot(lane_output, lane_weights, slot, prepare_only=True)
+                 # Cold-only; no later reset can race this warmup metadata.
+                 context.stream.synchronize()
+@@ -239,7 +240,7 @@
+                     if track_replicas:
+                         bind_slot[(1,)](self.counts, task, self.generation_value, self.error, slot, 4, 66, 128)
+                     self._pack_slot(lane_x, lane_scales, slot)
+-                    self._compute(weights, swiglu_limit)
++                    self._compute(weights, swiglu_limit, self.prefold_weights)
+                     self._scatter_slot(lane_output, lane_weights, slot)
+                     if track_replicas:
+                         publish_slot[(1,)](task, counters, self.generation_value, slot, 2, False)
+--- a/python/sglang/srt/layers/moe/deepep_row_service.py
++++ b/python/sglang/srt/layers/moe/deepep_row_service.py
+@@ -23,7 +23,7 @@
+ 
+ 
+ class ServicePool:
+-    def __init__(self, dispatch):
++    def __init__(self, dispatch, fold_route_weights):
+         if os.getenv('ASYNCEP_ROW_ERROR_JOURNAL_DIR'):
+             from .deepep_row_error_journal import attach
+             attach(dispatch.buffer)
+@@ -61,11 +61,19 @@
+             lane_output = dispatch.buffer.get_streaming_inplace_row_output()
+             if lane_output.data_ptr() != dispatch.x.data_ptr():
+                 raise RuntimeError("native output must share the FP8 packed input allocation")
++        self.fold_route_weights = fold_route_weights
++        # Native mapped return expects a contiguous per-route multiplier. A shared
++        # immutable identity tensor leaves already weighted BF16 rows exact.
++        identity = torch.ones_like(dispatch.route_weights) if fold_route_weights else None
+         self.pool = RowEpochPool(RowTaskConfig(64,task_cap,None,24),device=dispatch.x.device,
+             lane_capacity=dispatch.route_weights.size(1),metadata_capacity=capacity,source_tokens=source_tokens,
+             pooled_budget=True,adaptive_source_tokens=True,num_sms=num_sms,
+             work_streams=work_streams, num_sources=self.num_sources, num_experts=self.num_experts,
+             topk=dispatch.source_topk_idx.size(1), lane_output=lane_output, mapped_output=mapped)
++        if fold_route_weights:
++            for lease in self.pool.leases:
++                lease.row.prefold_weights = dispatch.route_weights
++                lease.tokens.mapped_return_weights = identity
+         self.single_slot = None
+         if (mapped and os.getenv("EP_STREAMING_COMPACT_SOURCE_X") == "1"
+                 and os.getenv("ASYNCEP_FFN_SINGLE_SOURCE_SLOT") == "1"):
+@@ -124,7 +132,7 @@
+                 warm_done.record(stream)
+                 lease.tokens.reuse_after = warm_done
+         if self.single_slot is not None:
+-            self.single_slot.prepare(weights, limit)
++            self.single_slot.prepare(weights, limit, dispatch.expert_psum)
+         self.pool.warmed = 3
+         self.keys.add(key)
+ 
+@@ -191,13 +199,14 @@
+             self.event_stream_lease.release_after_drain()
+ 
+ 
+-def direct_slot_target(buffer, local_tokens, weights, limit):
++def direct_slot_target(buffer, local_tokens, weights, limit, *, fold_route_weights=False):
+     from sglang.srt.runtime_context import get_parallel
+     from sglang.srt.model_executor.forward_context import get_forward_context, has_forward_context
+     from .deepep_row_single_slot import active_source
+ 
+     owner = _POOLS.get(id(buffer))
+-    if owner is None or owner.single_slot is None or owner.audit_pending or limit is None:
++    if (owner is None or owner.single_slot is None or owner.audit_pending or limit is None
++            or owner.fold_route_weights != fold_route_weights):
+         return None
+     if (not has_forward_context() or get_parallel().attn_dp_size != 4
+             or get_parallel().attn_dp_rank != buffer.scaleup_rank_idx):
+@@ -225,7 +234,7 @@
+             pool.pool.shared_contexts.release_attention(tensor)
+ 
+ 
+-def launch(dispatch,w13,w2,s13,s2,block_shape,*,swiglu_limit,is_fp4_expert=False):
++def launch(dispatch,w13,w2,s13,s2,block_shape,*,swiglu_limit,is_fp4_expert=False,fold_route_weights=False):
+     geometry = (dispatch.x.size(0), dispatch.expert_psum.size(1))
+     if geometry in ((4, 64), (4, 66)):
+         required = {
+@@ -260,10 +269,10 @@
+     slot = getattr(dispatch, "single_slot", None)
+     if slot is not None and (owner is None or owner.single_slot is not slot.owner or owner.native_signature != signature):
+         raise RuntimeError("direct dispatch and FFN must use the same warmed arena and native layout")
+-    if owner is not None and owner.native_signature != signature:
++    if owner is not None and (owner.native_signature != signature or owner.fold_route_weights != fold_route_weights):
+         owner.close()
+         del _POOLS[key]
+         owner = None
+     if owner is None:
+-        owner = _POOLS[key] = ServicePool(dispatch)
++        owner = _POOLS[key] = ServicePool(dispatch, fold_route_weights)
+     return owner.launch(dispatch,(w13,s13,w2,s2),float(swiglu_limit))
+--- a/python/sglang/srt/layers/moe/deepep_row_single_slot.py
++++ b/python/sglang/srt/layers/moe/deepep_row_single_slot.py
+@@ -47,6 +47,8 @@
+         stream.wait_event(shared.scratch_done)
+         wait64(dispatch.pack_done_seq, self.source, dispatch.generation, stream)
+         with torch.cuda.stream(stream):
++            if self.owner.source_id is not None:
++                self.owner.source_id.fill_(self.source)
+             self.graph.replay()
+             if self.owner.psum.numel() == 66 and dispatch.replica_layer_id >= 0:
+                 from sglang.srt.runtime_context import get_resources
+@@ -75,9 +77,11 @@
+         self.psum = torch.zeros(row.num_experts, device=row.device, dtype=torch.int32)
+         self.available = torch.cuda.Event()
+         self.available.record(torch.cuda.current_stream(row.device))
++        self.source_id = (torch.zeros(1, dtype=torch.int32, device=row.device)
++                          if row.prefold_weights is not None else None)
+         self.variants = {}
+ 
+-    def prepare(self, weights, limit):
++    def prepare(self, weights, limit, native_ends):
+         import deep_gemm
+ 
+         row = self.row
+@@ -90,8 +94,14 @@
+         try:
+             with row._bind(0, 0):
+                 row.x, row.scales, row.psum = self.x, self.scale_storage.t(), self.psum
++                if self.source_id is not None:
++                    from sglang.kernels.ops.moe.ep_moe_kernels import weight_slot_scales_
++                    weight_slot_scales_(row.down_scales, row.prefold_weights, row.starts, row.destinations,
++                                        row.counts, row.psum, source_id=self.source_id, native_ends=native_ends,
++                                        warmup=True)
+                 with torch.cuda.graph(graph, stream=row.contexts[0].stream):
+-                    row._compute(weights, limit)
++                    row._compute(weights, limit, row.prefold_weights, source_id=self.source_id,
++                                 native_ends=native_ends)
+         finally:
+             deep_gemm.set_num_sms(prior_sms)
+         # Retain the weights for the lifetime of their captured addresses.
+--- a/python/sglang/srt/layers/moe/deepep_row_tasks.py
++++ b/python/sglang/srt/layers/moe/deepep_row_tasks.py
+@@ -368,7 +368,7 @@
+             APPLY_ROUTE_WEIGHT=True, WRITE_ROW_MAP=False,
+             lane_capacity=self.lane_capacity, BLOCK_M=8, BLOCK_N=256, num_warps=4)
+ 
+-    def _compute(self, weights, swiglu_limit):
++    def _compute(self, weights, swiglu_limit, route_weights=None, *, source_id=None, native_ends=None):
+         import deep_gemm
+         from sglang.srt.layers.moe.async_ffn_kernels.moe import silu_and_mul_psum_post_quant
+         from sglang.srt.layers.deep_gemm_wrapper.entrypoint import contiguous_layout_alignment_scope
+@@ -387,6 +387,10 @@
+                 expert_alignment=64, swiglu_limit=swiglu_limit,
+                 use_pdl=False, round_bf16=True, column_major_scales=True,
+                 warp_row_map=True)
++            if route_weights is not None:
++                from sglang.kernels.ops.moe.ep_moe_kernels import weight_slot_scales_
++                weight_slot_scales_(self.down_scales, route_weights, self.starts, self.destinations,
++                                    self.counts, self.psum, source_id=source_id, native_ends=native_ends)
+             deep_gemm.m_grouped_fp8_gemm_nt_contiguous(
+                 (self.down, self.down_scales), (w2, s2), self.result, self.psum,
+                 use_psum_layout=True, compiled_dims="nk")
+--- a/python/sglang/srt/layers/moe/deepep_row_token_loop.py
++++ b/python/sglang/srt/layers/moe/deepep_row_token_loop.py
+@@ -17,6 +17,7 @@
+         self.adaptive_source_tokens = bool(adaptive_source_tokens)
+         self.fast_returns = os.environ.get("ASYNCEP_FAST_C") == "1"
+         self._fast_lane_ids = None
++        self.mapped_return_weights = None
+         self.nonresident = os.getenv('SGLANG_DEEPEP_STREAMING_ROW_NONRESIDENT', '0') == '1'
+         local_dispatch_first = os.getenv('SGLANG_DEEPEP_STREAMING_ROW_LOCAL_DISPATCH_FIRST', '1')
+         if local_dispatch_first not in ('0', '1'):
+@@ -90,6 +91,9 @@
+         if not prepare:
+             self._certify(row_workspace)
+ 
++    def _mapped_weights(self, dispatch):
++        return self.mapped_return_weights if self.mapped_return_weights is not None else dispatch.route_weights
++
+     def prepare_graph_return(self, dispatch, row_workspace, lane_output):
+         if self.source_parallel_return:
+             if not hasattr(dispatch.buffer, 'streaming_combine_reduce_into'):
+@@ -98,7 +102,7 @@
+             if getattr(row_workspace, "stable_slot_output", None) is not None:
+                 dispatch.buffer.runtime.prepare_streaming_mapped_returns(
+                     row_workspace.stable_slot_output, row_workspace.stable_row_map,
+-                    dispatch.route_weights, dispatch.src_metadata, dispatch.generation)
++                    self._mapped_weights(dispatch), dispatch.src_metadata, dispatch.generation)
+             else:
+                 dispatch.buffer.prepare_streaming_combine_return(lane_output[0], metadata, dispatch.generation)
+             output, _ = self._source_views(dispatch)
+@@ -261,7 +265,7 @@
+                     row_map, done = dispatch.route_to_token, dispatch.pack_done_seq
+                 returns = dispatch.buffer.runtime.streaming_submit_mapped_returns(
+                     row_workspace.stable_slot_output, row_map,
+-                    dispatch.route_weights, dispatch.src_metadata, done,
++                    self._mapped_weights(dispatch), dispatch.src_metadata, done,
+                     self.return_complete, self._fast_lane_ids, dispatch.generation)
+                 # Join only local readers here. Source-side reduction can proceed independently.
+                 for returned in returns:
+--- a/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py
++++ b/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2.py
+@@ -40,7 +40,9 @@
+ 
+ 
+ try:
+-    from deep_ep import ElasticBuffer
++    from deep_ep import EPBuffer
++    if async_ffn.ENABLED:
++        from deep_ep.buffers.async_ffn import AsyncEPBuffer
+ 
+     use_deepep_v2 = True
+ except Exception as exc:  # deep_ep's import-time host checks; see deepep.py
+@@ -96,7 +98,7 @@
+         else ""
+     )
+     raise ImportError(
+-        "DeepEP v2 (ElasticBuffer) is not available. Install DeepEP v2 from "
++        "DeepEP v2 (EPBuffer) is not available. Install DeepEP v2 from "
+         "https://github.com/deepseek-ai/DeepEP." + detail
+     )
+ 
+@@ -142,7 +144,7 @@
+ 
+ 
+ class DeepEPv2Buffer:
+-    """Facade for the process-wide ElasticBuffer stored in runtime resources."""
++    """Facade for the process-wide EPBuffer stored in runtime resources."""
+ 
+     _STATE_KEY = "deepep_v2_ep_state"
+ 
+@@ -166,13 +168,13 @@
+         num_max_dispatch_tokens_per_rank: int,
+         use_fp8_dispatch: bool,
+         allow_hybrid_mode: Optional[bool] = None,
+-    ) -> ElasticBuffer:
++    ) -> EPBuffer:
+         _ensure_deepep_v2_available()
+ 
+         if allow_hybrid_mode is None:
+             allow_hybrid_mode = _get_allow_hybrid_mode()
+         state = cls._state()
+-        # A key change rebuilds ElasticBuffer collectively on every rank.
++        # A key change rebuilds EPBuffer collectively on every rank.
+         key = (
+             group,
+             hidden_size,
+@@ -190,7 +192,8 @@
+ 
+         # Communicator reuse requires a device-bound process group.
+         os.environ.setdefault("EP_REUSE_NCCL_COMM", "0")
+-        buffer = ElasticBuffer(
++        buffer_type = AsyncEPBuffer if async_ffn.ENABLED else EPBuffer
++        buffer = buffer_type(
+             group,
+             num_max_tokens_per_rank=num_max_dispatch_tokens_per_rank,
+             hidden=hidden_size,
+@@ -198,13 +201,14 @@
+             use_fp8_dispatch=use_fp8_dispatch,
+             allow_hybrid_mode=allow_hybrid_mode,
+             sl_idx=0,
++            explicitly_destroy=True,
+             prefer_overlap_with_compute=False,
+         )
+         # Publish only after collective construction succeeds.
+         state.buffer = buffer
+         state.key = key
+         logger.info(
+-            "Initialized DeepEP v2 ElasticBuffer: world_size=%s hidden_size=%s "
++            "Initialized DeepEP v2 EPBuffer: world_size=%s hidden_size=%s "
+             "num_topk=%s max_dispatch_tokens_per_rank=%s use_fp8_dispatch=%s "
+             "allow_hybrid_mode=%s num_bytes=%s",
+             dist.get_world_size(group),
+@@ -228,6 +232,8 @@
+         state = cls._state()
+         if state.buffer is not None and async_ffn.ENABLED:
+             async_ffn.close(state.buffer, state.key[0])
++        if state.buffer is not None:
++            state.buffer.destroy()
+         state.buffer = None
+         state.key = None
+ 
+@@ -266,7 +272,7 @@
+     def _destroy_handle(self) -> None:
+         self._handle = None
+ 
+-    def _get_buffer(self) -> ElasticBuffer:
++    def _get_buffer(self) -> EPBuffer:
+         return DeepEPv2Buffer.get_buffer(
+             self.group,
+             self.hidden_size,
+@@ -276,7 +282,7 @@
+         )
+ 
+     def prebuild_buffer(self) -> None:
+-        """Build the ElasticBuffer now instead of lazily on the first dispatch.
++        """Build the EPBuffer now instead of lazily on the first dispatch.
+ 
+         Avoids the ~2GB alloc + cross-rank NCCL barrier stalling the first request
+         when decode CUDA-graph capture did not already build it. Needs only
+@@ -404,7 +410,6 @@
+             use_tma_aligned_col_major_sf=use_tma_aligned_col_major_sf,
+             do_cpu_sync=do_cpu_sync_val,
+             do_expand=use_expand_layout,
+-            **({"use_streaming_lanes": False} if getattr(buffer, "supports_explicit_lane_dispatch", False) else {}),
+         )
+         local_tokens = hidden_states.shape[0]
+         if event.event is not None:
+@@ -434,7 +439,7 @@
+             if recv_hidden_states_scale is not None:
+                 recv_hidden_states_scale = recv_hidden_states_scale[:num_recv_tokens]
+ 
+-            # ElasticBuffer already converts global router IDs to receiver-local
++            # EPBuffer already converts global router IDs to receiver-local
+             # expert IDs; applying this rank's offset again would discard routes.
+             local_topk_ids = recv_topk_idx
+ 
+@@ -450,7 +455,7 @@
+                 (local_tokens * ep_group_size * self.router_topk + self.num_experts)
+                 // self.num_experts,
+             )
+-            # Only the GEMM slab shrinks; ElasticBuffer and collective dispatch
++            # Only the GEMM slab shrinks; EPBuffer and collective dispatch
+             # keep their configured capacity and existing handle geometry.
+             masked_max_m = self._masked_token_capacity(local_tokens, ep_group_size)
+             total_expanded = recv_capacity
+@@ -514,8 +519,6 @@
+         super().__init__()
+         if async_ffn.ENABLED:
+             _ensure_deepep_v2_available()
+-            if not getattr(ElasticBuffer, "supports_explicit_lane_dispatch", False):
+-                raise RuntimeError("v2 async FFN requires the per-call lane dispatch extension")
+         if params_dtype != torch.bfloat16:
+             raise NotImplementedError(
+                 "DeepEP v2 dispatch adapter currently expects BF16 model activations, "
+@@ -562,5 +565,5 @@
+         return None
+ 
+     def prebuild(self) -> None:
+-        """Build the ElasticBuffer eagerly at deployment time (no forward needed)."""
++        """Build the EPBuffer eagerly at deployment time (no forward needed)."""
+         self._impl.prebuild_buffer()
+--- a/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2_async.py
++++ b/python/sglang/srt/layers/moe/token_dispatcher/deepep_v2_async.py
+@@ -6,13 +6,11 @@
+ import torch.distributed as dist
+ 
+ from sglang.srt.runtime_context import get_exec, get_parallel
+-
+-
+ from sglang.srt.layers.moe.v2_replica_layout import MODE as REPLICA_MODE
+ 
+ ENABLED = os.environ.get("SGLANG_DEEPEP_V2_ASYNC_FFN") == "1"
+-if REPLICA_MODE == "rawopt" and not ENABLED:
+-    raise ValueError("rawopt requires SGLANG_DEEPEP_V2_ASYNC_FFN=1")
++if REPLICA_MODE != "off":
++    raise ValueError("The 2.6 async release uses primary experts only")
+ 
+ 
+ class BufferEpochs:
+@@ -65,22 +63,25 @@
+         for result in state.inflight:
+             result.epoch_drained.synchronize()
+         from sglang.srt.layers.moe import deepep_row_service as rows
+-        owner = rows._POOLS.pop(id(buffer), None)
++        owner = rows._POOLS.pop(id(buffer.lanes), None)
+         if owner is not None:
+             owner.close()
+         state.inflight.clear()
+ 
+ 
+ def compatible(impl, layer):
++    from sglang.srt.environ import envs
+     from sglang.srt.layers.moe.utils import is_sbo_enabled, is_tbo_enabled
+     config = layer.moe_runner_config
+     parallel = get_parallel()
+     return (
+         get_exec().moe.deepep_v2_mode == "direct"
++        and (os.getenv("EP_STREAMING_SLOT_SCATTER") == "mapped"
++             or envs.SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2.get())
+         and impl.use_fp8_dispatch and not impl.scale_format.ue8m0
+         and impl.activation_scale_block_size == 128
+         and impl.router_topk == 6 and impl.hidden_size == 4096
+-        and (impl.group.size(), impl.num_local_experts) == (4, 64 if REPLICA_MODE == "off" else 66)
++        and (impl.group.size(), impl.num_local_experts) == (4, 64)
+         and parallel.tp_size == parallel.attn_dp_size == impl.group.size()
+         and parallel.attn_cp_size == 1 and parallel.tp_group is not None
+         # Global DP source counts are indexed in TP rank order. Verify the
+@@ -101,7 +102,7 @@
+ 
+ 
+ def forward(impl, layer, hidden_states, topk_output):
+-    from .deepep_v2 import ElasticBuffer, _quantize_for_deepep_v2_dispatch, envs
++    from .deepep_v2 import _quantize_for_deepep_v2_dispatch, envs
+     from sglang.srt.layers.moe import deepep_row_service as rows
+     from sglang.srt.layers.moe.deepep_streaming import (
+         DeepEPStreamingDispatch, _require_per_lane_release,
+@@ -112,47 +113,29 @@
+     ids = topk_output.topk_ids.to(torch.int64).contiguous()
+     weights = topk_output.topk_weights.contiguous()
+     impl._validate_common(hidden_states, ids)
+-    buffer = impl._get_buffer()
+-    state = epochs(buffer)
++    ep = impl._get_buffer()
++    state = epochs(ep)
++    buffer = ep.lanes
+     if not state.protocol_checked:
+         _require_per_lane_release(buffer)
+         state.protocol_checked = True
+     state.enter("row", impl.group)
+-    ledger = None
+-    if REPLICA_MODE == "rawopt":
+-        from sglang.srt.runtime_context import get_resources
+-        ledger = get_resources().buffers["async_work_ledger"]
+-        source_stream = torch.cuda.current_stream(hidden_states.device)
+-        ledger.quant_stream.wait_stream(source_stream)
+-        with torch.cuda.stream(ledger.quant_stream):
+-            x = _quantize_for_deepep_v2_dispatch(hidden_states.contiguous(), impl.scale_format, impl.activation_scale_block_size)
+-            hidden_states.record_stream(ledger.quant_stream)
+-        ids = ledger.route(ids, layer.layer_id)
+-        source_stream.wait_stream(ledger.quant_stream)
+-        for tensor in x:
+-            tensor.record_stream(source_stream)
+-    else:
+-        x = _quantize_for_deepep_v2_dispatch(
+-            hidden_states.contiguous(), impl.scale_format, impl.activation_scale_block_size
+-        )
++    x = _quantize_for_deepep_v2_dispatch(
++        hidden_states.contiguous(), impl.scale_format, impl.activation_scale_block_size
++    )
+     ffn_weights = (layer.w13_weight, layer.w13_weight_scale_inv,
+                    layer.w2_weight, layer.w2_weight_scale_inv)
+     limit = layer.moe_runner_config.swiglu_limit
+-    slot = rows.direct_slot_target(buffer, hidden_states.shape[0], ffn_weights, limit)
+-    _, _, _, handle, event = buffer.dispatch(
+-        x, topk_idx=ids, topk_weights=weights, num_experts=impl.num_experts,
+-        num_max_tokens_per_rank=impl.num_max_dispatch_tokens_per_rank,
+-        expert_alignment=128, num_sms=envs.SGLANG_DEEPEP_V2_NUM_SMS.get(),
+-        previous_event=ElasticBuffer.capture(), async_with_compute_stream=True,
+-        allocate_on_comm_stream=True, do_handle_copy=True, do_cpu_sync=False,
+-        do_expand=True, do_zero_padding=False,
+-        use_tma_aligned_col_major_sf=impl.scale_format.tma_aligned,
+-        use_streaming_lanes=True, single_slot=slot.native_target() if slot else None,
++    fold_route_weights = not envs.SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2.get()
++    slot = rows.direct_slot_target(buffer, hidden_states.shape[0], ffn_weights, limit,
++                                   fold_route_weights=fold_route_weights)
++    handle, event = buffer.dispatch_prefill(
++        x, ids, weights, impl.num_experts, 128, envs.SGLANG_DEEPEP_V2_NUM_SMS.get(),
++        impl.scale_format.tma_aligned, slot.native_target() if slot else None,
+     )
+     dispatch = DeepEPStreamingDispatch.from_runtime(
+         buffer=buffer, raw=buffer.get_streaming_lane_view(), source_topk_idx=ids,
+         transport_handle=handle, transport_event=event, single_slot=slot,
+-        replica_layer_id=layer.layer_id if ledger is not None else -1,
+     )
+     if rows._wave_dir:
+         local_tokens = ids.shape[0]
+@@ -162,6 +145,7 @@
+         rows._wave_frames.append((dispatch.generation, layer.layer_id, local_tokens))
+     result = rows.launch(dispatch, layer.w13_weight, layer.w2_weight,
+                          layer.w13_weight_scale_inv, layer.w2_weight_scale_inv,
+-                         layer.quant_method.weight_block_size, swiglu_limit=limit)
++                         layer.quant_method.weight_block_size, swiglu_limit=limit,
++                         fold_route_weights=fold_route_weights)
+     state.retain(result)
+     return result.output
+--- a/python/sglang/srt/model_executor/model_runner_components/moe_ep_setup.py
++++ b/python/sglang/srt/model_executor/model_runner_components/moe_ep_setup.py
+@@ -96,7 +96,7 @@
+         ):
+             module.dispatcher.prebuild()
+             log_info_on_rank0(
+-                logger, "Prebuilt the DeepEP-V2 ElasticBuffer at startup."
++                logger, "Prebuilt the DeepEP v2 EPBuffer at startup."
+             )
+             return
+ 

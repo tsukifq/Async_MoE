@@ -1,0 +1,51 @@
+{
+  "text": "\ufffd\ufffd\ufffd",
+  "output_ids": [
+    248,
+    249,
+    250
+  ],
+  "meta_info": {
+    "id": "51ba95acd3844d4798c74be6567abd07",
+    "finish_reason": {
+      "type": "length",
+      "length": 3
+    },
+    "prompt_tokens": 320,
+    "weight_version": "default",
+    "num_retractions": 0,
+    "input_token_logprobs": [],
+    "output_token_logprobs": [
+      [
+        -0.4401748776435852,
+        248,
+        null
+      ],
+      [
+        -0.08784821629524231,
+        249,
+        null
+      ],
+      [
+        -0.02580648846924305,
+        250,
+        null
+      ]
+    ],
+    "output_token_logprobs_length": 3,
+    "reasoning_tokens": 0,
+    "completion_tokens": 3,
+    "cached_tokens": 0,
+    "weight_versions": [
+      {
+        "version": "default",
+        "start": 0,
+        "end": 3
+      }
+    ],
+    "cached_tokens_details": null,
+    "dp_rank": 0,
+    "e2e_latency": 81.367715485394,
+    "response_sent_to_client_ts": 1796650476.233725
+  }
+}

@@ -4,8 +4,9 @@
 |---|---|---|---|
 | [v0](releases/v0/README.md) | DeepEP v1 | 封存于 2026-12-02 | 八卡 P0 / L2-4s，四卡 rawopt |
 | [v1](releases/v1/README.md) | DeepEP v2.1 direct | 2026-12-02 | H20 四卡和八卡独立发布，支持 public、async、rawopt |
+| [v1.5](releases/v1.5/README.md) | DeepEP v2.6.0 | 2026-12-07 至 12-08 | H20 四卡和八卡 public / async，包含 W2 加权精度修正 |
 
-运行源码、依赖和验证记录位于各版本目录。检出此版本可运行 `git switch --detach v1`。
+运行源码、依赖和验证记录位于各版本目录。检出此版本可运行 `git switch --detach v1.5`。
 
 ## 早期工程快照
 

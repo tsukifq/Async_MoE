@@ -1,0 +1,13 @@
+{
+  "public_rows": 34048,
+  "async_rows": 34048,
+  "matched": 34048,
+  "rank_layer_files": 16,
+  "direct_sources": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "nonempty_multi_forwards": 7
+}

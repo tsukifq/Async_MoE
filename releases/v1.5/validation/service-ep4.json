@@ -1,0 +1,51 @@
+{
+  "text": " d\u00e9vel\u6301\u7eed\u7684\u5468\u671f",
+  "output_ids": [
+    32974,
+    115654,
+    15252
+  ],
+  "meta_info": {
+    "id": "ceb2c0e095164258a91cc8948fceec04",
+    "finish_reason": {
+      "type": "length",
+      "length": 3
+    },
+    "prompt_tokens": 320,
+    "weight_version": "default",
+    "num_retractions": 0,
+    "input_token_logprobs": [],
+    "output_token_logprobs": [
+      [
+        -1.6499409675598145,
+        32974,
+        null
+      ],
+      [
+        -1.7077672481536865,
+        115654,
+        null
+      ],
+      [
+        -1.9821794033050537,
+        15252,
+        null
+      ]
+    ],
+    "output_token_logprobs_length": 3,
+    "reasoning_tokens": 0,
+    "completion_tokens": 3,
+    "cached_tokens": 0,
+    "weight_versions": [
+      {
+        "version": "default",
+        "start": 0,
+        "end": 3
+      }
+    ],
+    "cached_tokens_details": null,
+    "dp_rank": 0,
+    "e2e_latency": 46.79017863422632,
+    "response_sent_to_client_ts": 1796649955.8784258
+  }
+}

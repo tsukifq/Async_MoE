@@ -1,0 +1,14 @@
+{
+  "output": 1312,
+  "top": 1312,
+  "rank": 1312,
+  "prompt": 1312,
+  "cached": 1312,
+  "full_vocab_bytes": 1312,
+  "original_public_token": 1312,
+  "original_differences": 97,
+  "original_differences_fixed": 97,
+  "requests": 1312,
+  "vocab_size": 129280,
+  "total_logits": 169615360
+}
