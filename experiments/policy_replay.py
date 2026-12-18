@@ -42,8 +42,8 @@ def logical_counts(experts, copies):
     hits = experts[..., :32, 0].reshape(steps, layers, 256).astype(np.int64)
     t = np.arange(steps)[:, None, None, None]
     l = np.arange(layers)[None, :, None, None]
-    # Each layer has one foreign copy at most per logical expert.
-    hits[t, l, copies] += experts[..., 32:, 0]
+    # Accumulate both foreign hits when evaluating a third physical copy.
+    np.add.at(hits, (t, l, copies), experts[..., 32:, 0])
     return hits
 
 

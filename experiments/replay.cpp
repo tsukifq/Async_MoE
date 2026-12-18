@@ -148,9 +148,33 @@ struct Batch {
     }
 };
 
+// A single logical expert in a layer may have two foreign choices in the
+// offline three-way trial. Split its candidates before counting competitors.
+// Equalizing loads A-x-y, B+x and C+y gives x:y = (2u-v):(2v-u), where
+// u and v are the two score gaps after the usual four-row margin.
+struct Third {
+    int expert = -1, slot = -1;
+
+    void assign(int first, const int* scores, const int* logical, int* destinations,
+                int* incoming, int src, int start, int length) const {
+        int home = scores[expert / P] - 4;
+        int u = home - scores[first / E], v = home - scores[slot / E];
+        int x = std::max(0, 2 * u - v), y = std::max(0, 2 * v - u);
+        for (int i = 0; i < length * K; ++i) {
+            if (logical[i] != expert) continue;
+            // Use a different permutation from the admission stripe below.
+            uint32_t h = (31 * (start + i / K) + 13 * src + 7 * (i % K) + 1) * 0x9e3779b1u;
+            h = (h ^ (h >> 16)) * 0x85ebca6bu;
+            int choice = int(h >> 16) * (x + y) < 65536 * x ? first : slot;
+            destinations[i] = choice;
+            ++incoming[choice / E];
+        }
+    }
+};
+
 // Histograms and visit prices use primaries. The received layout can differ
 // from the historical one, so always decode recorded choices first.
-bool route(const int16_t* ids, const int32_t* recorded, const int* alt,
+bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third third,
            const int32_t* pressure, const int32_t* bias, int n, int src, int budget,
            bool remote_price, Histogram& hist, Metrics& m, Batch& batch) {
     if (budget) batch.begin();
@@ -173,22 +197,26 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt,
                 owners[j] |= 1 << a;
                 if (alt[x] >= 0) {
                     ++outgoing[a];
-                    ++incoming[alt[x] / E];
+                    if (x != third.expert) ++incoming[alt[x] / E];
                 }
             }
         }
+        int preferred[Block * K];
+        if (third.expert >= 0)
+            third.assign(alt[third.expert], scores, logical, preferred, incoming, src, start, length);
         for (int j = 0; j < length; ++j) {
             int i = start + j, mask = 0;
             uint32_t visits = 0;
             for (int k = 0; k < K; ++k) {
                 int x = logical[j * K + k], a = x / P, slot = x + 2 * a;
                 if (alt[x] >= 0) {
-                    int b = alt[x] / E, diff = scores[a] - scores[b] - 4;
+                    int dest = x == third.expert ? preferred[j * K + k] : alt[x];
+                    int b = dest / E, diff = scores[a] - scores[b] - 4;
                     int cost = (b != src || !remote_price) * !(owners[j] & (1 << b))
                              - (a != src || !remote_price) * !(duplicate[j] & (1 << a));
                     int stripe = ((37 * i + 13 * k + 23 * src) & 127) + 48 * cost;
                     if (diff > 0 && stripe * (outgoing[a] + incoming[b]) < 160 * diff)
-                        slot = alt[x];
+                        slot = dest;
                     if (budget) batch.add(slot, i, k);
                 }
                 ++hist[slot];
@@ -286,8 +314,14 @@ extern "C" int replay(
             }
             int alt[P * R];
             std::fill_n(alt, P * R, -1);
-            for (int j = 0; j < R * 2; ++j)
-                alt[copies[f * R * 2 + j]] = (j / 2) * E + P + j % 2;
+            Third third;
+            for (int j = 0; j < R * 2; ++j) {
+                int x = copies[f * R * 2 + j], slot = (j / 2) * E + P + j % 2;
+                if (alt[x] < 0) alt[x] = slot;
+                else if (third.expert < 0 && !compact && alt[x] / E != slot / E)
+                    third = {x, slot};
+                else ++errors;
+            }
             Sources by_source{};
             auto* frame = experts + f * N;
             int prefix = 0;
@@ -299,7 +333,7 @@ extern "C" int replay(
                     limit = 64 * (prefix + q[src]) / total - 64 * prefix / total;
                     prefix += q[src];
                 }
-                if (!route(ids, layout + l * N, alt, pressure + (f * R + src) * R, adj,
+                if (!route(ids, layout + l * N, alt, third, pressure + (f * R + src) * R, adj,
                            q[src], src, limit, remote_price, by_source[src], metrics[f], batch)) {
                     ++errors;
                     break;

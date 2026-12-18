@@ -46,12 +46,16 @@ def _array(values, shape, low, high, name, dtype=np.int32):
     return np.require(a, dtype=dtype, requirements=["C", "A"])
 
 
-def _copies(values, shape):
+def _copies(values, shape, *, third=False):
     copies = _array(values, shape, 0, 255, "replica IDs")
     if (copies // 32 == np.arange(8)[:, None]).any():
         raise ValueError("Replica on its primary rank")
     ordered = np.sort(copies.reshape(*shape[:-2], 16), axis=-1)
-    if (np.diff(ordered, axis=-1) == 0).any():
+    repeated = (np.diff(ordered, axis=-1) == 0).sum(-1)
+    if third:
+        if (repeated > 1).any() or (copies[..., 0] == copies[..., 1]).any():
+            raise ValueError("Allow one third copy per layer on a distinct receiver")
+    elif repeated.any():
         raise ValueError("Only one foreign replica per logical expert is supported")
     return copies
 
@@ -135,18 +139,23 @@ def run(
     ready=None,
     copies=None,
     state=None,
+    third=False,
 ):
     """Replay recorded physical top-6 IDs. One array per source, in step/layer order.
 
     'ready[t,l]' means that the sample from t-lag has already arrived. A
     missed sample has no effect. No waiting, carry-over or future lookup.
     'copies' optionally replaces the replica slots at each dispatch.
+    'third' permits a second foreign receiver for one expert per layer in
+    the proposed layout. Recorded layouts retain the usual constraint.
     Pass the same ReplayState to continue routing across layout updates.
     """
     if type(lag) is not int or lag <= 0 or type(gain) is not int or not 0 <= gain <= 64:
         raise ValueError("Expected a positive lag and a pressure gain in [0, 64]")
-    if type(compact) is not bool or type(remote_price) is not bool:
+    if any(type(flag) is not bool for flag in (compact, remote_price, third)):
         raise ValueError("Expected boolean routing settings")
+    if compact and third:
+        raise ValueError("The compact correction requires two-way routing")
     steps, layers = len(counts), len(layout)
     if not 0 < steps * layers <= (2**31 - 1) // 272:
         raise ValueError("Invalid recording length")
@@ -159,7 +168,9 @@ def run(
         raise ValueError("Expected 32 contiguous primaries per rank")
     baseline = _copies(table[..., 32:], (layers, 8, 2))
     target = _copies(
-        np.broadcast_to(baseline, (*shape, 8, 2)) if copies is None else copies, (*shape, 8, 2)
+        np.broadcast_to(baseline, (*shape, 8, 2)) if copies is None else copies,
+        (*shape, 8, 2),
+        third=third,
     )
     load = _array(pressure, (*shape, 8, 8), 0, 62, "block pressure")
     seen = _array(masks, (*shape, 8, 8), 0, 255, "visibility masks", np.uint8)
@@ -270,6 +281,9 @@ def main():
     parser.add_argument("--lag", type=int, default=1)
     parser.add_argument("--compact", action="store_true")
     parser.add_argument("--remote-price", action="store_true")
+    parser.add_argument(
+        "--third", action="store_true", help="Allow one three-way proposal per layer"
+    )
     options = vars(parser.parse_args())
     inputs = recording(options.pop("observations"))
     live = (inputs["counts"] > 0).sum(axis=1)

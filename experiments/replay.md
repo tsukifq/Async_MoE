@@ -163,3 +163,64 @@ per-expert completion counts. The optional serving feedback transports
 only per-layer rank totals. The replay holds logical routes, arrival masks
 and retirement windows fixed. End-to-end throughput needs a separate
 measurement.
+
+## A third physical copy with the same sixteen slots
+
+The [third-copy replay](third_copy.py) can exchange one foreign slot
+per layer for a second replica of a hot expert. This keeps 32 primary
+and two foreign weights per rank. The number of distinct logical
+experts with a replica can fall from 16 to 15. The service layout
+validator still permits at most one foreign copy per expert.
+
+```bash
+python -m experiments.third_copy observations.npz --neutral
+python -m experiments.third_copy observations.npz
+```
+
+Both arms start from a fixed layout and use gain 32 with lag two. For
+each pass the planner observes the first 32 forwards. It makes one
+decision and waits two more forwards before changing any slot. Scoring
+starts at zero-based step 34 of each pass, even if the proposal is empty.
+The CLI reports multi-source and direct totals separately. These are
+independent trials from the adaptive replay above.
+
+1. To price a candidate, remove both parts of its unfinished work and
+   pool their real rows. The lowest possible peak is the larger of
+   the remaining maximum and the rounded-up mean over the participating
+   ranks after adding the pooled BM64 demand. For a third receiver,
+   return the evicted expert's work to its primary first. Recompute the
+   extra tiles after merging the two partial tiles.
+2. Compare with the best two-way redistribution of any one expert on
+   each sample. Sum the difference over the prefix. Charge four tiles
+   per changed weight and 80 per transaction. Greedily take positive
+   entries under the one-change-per-layer, four-sends, four-receives
+   per rank and 32-transfer limits. Ties use layer and slot order.
+   The greedy pass can leave capacity unused.
+3. Reroute the suffix with actual 128-token blocks. For each occurrence
+   with two alternatives, let `u` and `v` be the two score differences
+   from the primary after the four-row margin. The positive parts of
+   `2u - v` and `2v - u` weight the alternatives. This comes from
+   equalizing the three scores after moving rows off the primary. A
+   deterministic hash selects one candidate. Apply the usual visit price
+   and stripe test, counting only that candidate for incoming competition.
+   The following steps use the new run's actual pressure history.
+
+The replay checks logical hit counts and equality of all outputs before
+each publication. You can also pass a proposed `copies` array to
+`experiments.replay --third`. A third copy must be on a distinct rank.
+The optional two-way compact correction is incompatible with this mode.
+
+| Trace and starting layout | Multi-source steps scored | Transfers per pass | Unfinished peak | All-work peak | Remote visits |
+|---|---:|---:|---:|---:|---:|
+| AgentX, neutral | 218 | 9, 8 | −0.249% | −0.390% | +0.053% |
+| AgentX, recorded | 218 | 14, 15 | −0.612% | −0.712% | +0.154% |
+| OpenSWE, neutral | 489 | 7 | −0.117% | −0.172% | +0.034% |
+| OpenSWE, recorded | 489 | 9 | −0.162% | −0.240% | +0.032% |
+
+Percentages compare the rerouted suffix against its two-way control.
+Both peak columns sum the maximum aligned rows over receivers for each
+layer and step. The table excludes transfer latency and assumes unchanged
+arrival and retirement windows. A third copy saved little work here
+and increased remote visits in every case. Its practical value would
+also depend on three-way routing cost, eviction traffic and how long
+the expert stays hot.
