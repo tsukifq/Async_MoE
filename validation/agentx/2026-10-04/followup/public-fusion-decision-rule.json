@@ -1,9 +1,0 @@
-{
-  "smoke": "startup and identical 8 teacher-forced prompts; no nonfinite logprobs",
-  "numerical_rule": "top1 agreement no more than 2 percentage points below observed public-off restart; mean absolute logprob delta <= 1.5 times off restart; this is a smoke guard, not model-quality equivalence",
-  "adoption": "3 independent pairs at .5 req/s: all latency-geomean ratios < 1, median ratio < .99; otherwise retain off baseline",
-  "min_statistical_pairs": 5,
-  "requested_pairs": 3,
-  "statistical_claim": "exploratory for 3 pairs; no confidence interval or conclusive label",
-  "baseline_effective_revision": "5293ce26c2caa6d8701a557804a1dc62ddad98d6"
-}

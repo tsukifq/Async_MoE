@@ -1,8 +1,0 @@
-{
-  "runs": 3,
-  "ranks": 8,
-  "generations": 4,
-  "all_checks_passed": true,
-  "max_nrmse": 0.023267433047294617,
-  "min_cosine": 0.999729335308075
-}

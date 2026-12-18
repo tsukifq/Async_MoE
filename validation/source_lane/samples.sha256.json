@@ -1,8 +1,0 @@
-{
-  "rank-merge-t1024.json": "f97d9d3907a89bf5d9729ddb480f63385be558181cdd7eaf1abe04d8f6d1a79d",
-  "rank-merge-t256.json": "f693c83fac70f9ab3b58da44a2eb6254a0be0f0f5d10b13df088d5f09f3f8122",
-  "rank-merge-t512.json": "5f0f32824bb2c2a5e08c4a02dc71394f30e4fc5d90867db060dda331a59be377",
-  "wave4-t1024.json": "0e35777ebc9b0b4a3a4891f9d0762bf8bb7f7ddd76dbf4ef4d01c9f00727ec9d",
-  "wave4-t256.json": "0b88d31fa0a21baf650e37645277ac63248d9deae446b5aa59fb3e438c7609d4",
-  "wave4-t512.json": "5688678164e3695b4f378233bf9cbdb3b931476fad9301522aa0e58ada4f50db"
-}

@@ -1,0 +1,94 @@
+--- a/srt/model_executor/model_runner.py
++++ b/srt/model_executor/model_runner.py
+@@ -715,9 +715,10 @@
+         self.sampler = create_sampler()
+         self.load_model()
+         from sglang.srt.layers.moe.v2_replica_layout import MODE as replica_mode
++        self._ep8_adaptive = None
+         if replica_mode != "off" and not self.is_draft_worker:
+             from sglang.srt.layers.moe.replica_loader import initialize
+-            initialize(
++            self._ep8_adaptive = initialize(
+                 model=self.model, metadata=get_global_expert_location_metadata(),
+                 rank=get_parallel().moe_ep_rank, group=get_parallel().moe_ep_group,
+             )
+@@ -1901,6 +1902,8 @@
+                 no_copy_to_cpu=no_copy_to_cpu,
+             )
+ 
++        if self._ep8_adaptive is not None:
++            self._ep8_adaptive.step()
+         # should_advance_eplb_counter is always True on non-hip platform
+         if self.eplb_manager is not None and should_advance_eplb_counter(forward_batch):
+             self.eplb_manager.on_forward_pass_end()
+--- a/srt/layers/moe/replica_loader.py
++++ b/srt/layers/moe/replica_loader.py
+@@ -1,5 +1,6 @@
+ """Register the optional EP8 replica router once after loading the model."""
+ import logging
++import os
+ 
+ import torch.distributed as dist
+ from sglang.srt.runtime_context import get_resources
+@@ -29,4 +30,8 @@
+         "EP8 R2 verified rank=%d policy=%s layers=43 experts=34", rank, POLICY)
+     if "ep8_route_table" in resources.buffers:
+         raise RuntimeError("One model owner per EP8 router lifetime")
+-    resources.buffers["ep8_route_table"] = RouteTable(metadata, rank)
++    table = RouteTable(metadata, rank)
++    resources.buffers["ep8_route_table"] = table
++    if os.environ.get("ASYNC_MOE_REBALANCE") == "1":
++        from .adaptive_runtime import AdaptiveController
++        return AdaptiveController(table, model, metadata, rank, group)
+--- a/srt/layers/moe/ep8_replica_route.py
++++ b/srt/layers/moe/ep8_replica_route.py
+@@ -64,13 +64,16 @@
+ @triton.jit(do_not_specialize=["n", "pressure"])
+ def _place(ids, alternatives, result, n, pressure, rank: tl.constexpr,
+            METHOD: tl.constexpr, GAIN: tl.constexpr, GAP: tl.constexpr, BLOCK: tl.constexpr,
+-           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr):
++           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr, counters=None):
+     i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+     k = tl.arange(0, 8)
+     offset = i[:, None] * 6 + k[None, :]
+     valid = (i[:, None] < n) & (k[None, :] < 6)
+     a = tl.load(ids + offset, valid, other=-1).to(tl.int32)
+     owner = tl.maximum(a, 0) // 34
++    if counters is not None:
++        logical = tl.maximum(a, 0) - 2 * owner
++        tl.atomic_add(counters + logical, 1, mask=a >= 0, sem="relaxed")
+     other = tl.load(alternatives + a, a >= 0, other=-1)
+     dest = tl.maximum(other, 0) // 34
+     # EPLB chooses a physical copy independently for each logical top-k slot.
+@@ -126,7 +129,10 @@
+             for e, alt in enumerate(values):
+                 if alt:
+                     alternatives[l][(e // 32) * 34 + e % 32] = alt - 1
+-        self.alts = torch.tensor(alternatives, device="cuda", dtype=torch.int32).unbind()
++        self.alt_matrix = torch.tensor(alternatives, device="cuda", dtype=torch.int32)
++        self.alts = self.alt_matrix.unbind()
++        self.readers = {}
++        self.counters = (None,) * len(layout)
+         self.method = {"primary": -1, "block": 0, "volume": 1, "idle": 2, "local": 3}[POLICY]
+         self.previous = None
+         self.codes = None
+@@ -152,5 +158,5 @@
+         output = torch.empty_like(ids)
+         _place[(triton.cdiv(n, 128),)](
+             ids, self.alts[layer], output, n, code,
+-            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, num_warps=4)
++            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, self.counters[layer], num_warps=4)
+         return output
+--- a/srt/layers/moe/token_dispatcher/deepep_v2_async.py
++++ b/srt/layers/moe/token_dispatcher/deepep_v2_async.py
+@@ -109,7 +109,9 @@
+     state.enter("row", impl.group)
+     if REPLICA_MODE == "rawopt":
+         from sglang.srt.runtime_context import get_resources
+-        ids = get_resources().buffers["ep8_route_table"].route(ids, layer.layer_id)
++        table = get_resources().buffers["ep8_route_table"]
++        table.readers[id(state)] = state
++        ids = table.route(ids, layer.layer_id)
+     x = _quantize_for_deepep_v2_dispatch(
+         hidden_states.contiguous(), impl.scale_format, impl.activation_scale_block_size
+     )

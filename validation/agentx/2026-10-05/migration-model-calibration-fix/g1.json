@@ -1,7 +1,0 @@
-{
-  "status": "not_adjudicated",
-  "reason": "Calibration gate failed; no policy, sensitivity, oracle or direct-return comparisons were run.",
-  "migration_continue": null,
-  "chosen_scheme": null,
-  "m4_suggested": null
-}

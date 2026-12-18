@@ -1,0 +1,45 @@
+"""Bring back a known good base mapping only when current traffic warrants it."""
+
+import numpy as np
+
+from .adaptive_policy import E, L, Policy, R, coverage
+
+
+class Resume(Policy):
+    def __init__(self, p, **kw):
+        super().__init__(**kw)
+        self.anchor = p.copy()
+        self.restoring = False
+
+    def update(self, p, counts):
+        moves, rec = super().update(p, counts)
+        w = self.prior
+        base = coverage(w, self.anchor[:, :, 32:])
+        delta = base - rec["coverage"]
+        if base >= self.gate[1] and (delta > 0.05 or (self.restoring and delta > 0.005)):
+            changes = []
+            seen = np.zeros((L, E), bool)
+            seen[np.arange(L)[:, None, None], p[:, :, 32:]] = True
+            tx = np.zeros(R, np.int64)
+            rx = tx.copy()
+            options = []
+            for l, d, k in zip(*np.nonzero(p != self.anchor)):
+                e = int(self.anchor[l, d, k])
+                old = int(p[l, d, k])
+                if seen[l, e] or w[l, e] <= w[l, old]:
+                    continue
+                options.append((float(w[l, old] - w[l, e]), int(l), int(d), int(k), old, e))
+            for score, l, d, k, old, e in sorted(options):
+                if max(tx[e // 32], rx[d]) >= self.args["per_rank"]:
+                    continue
+                changes.append((l, d, k, old, e))
+                tx[e // 32] += 1
+                rx[d] += 1
+                if len(changes) >= self.args["budget"]:
+                    break
+            if changes:
+                self.active = False
+                self.restoring = True
+                return changes, dict(rec, base=base, restoring=True)
+        self.restoring = False
+        return moves, dict(rec, base=base, restoring=False)

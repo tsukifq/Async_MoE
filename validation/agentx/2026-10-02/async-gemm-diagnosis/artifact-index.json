@@ -1,8 +1,0 @@
-{
-  "analyze_launches.py": "6c3485e2bc48eb9497ec9bba2d0a155ae8a30c30c90e5d5976a715c03a46bae9",
-  "async-launches.json.gz": "4ccdc814ceb1a689b43f04157f67f2ee87d893749424dc7cb37fc9cdfde48df4",
-  "baseline-launches.json.gz": "9b5ba4c42b44d4092b038ab3df48af2ea03f42d1b9ff15780c6784f700db0f14",
-  "provenance.json": "a647dcfb2139afa8b8d5efd9a53ec7268d79f39022ae1b6b2a81d1f8a8ea6d09",
-  "report.json": "3a13bb400f8b96ce1ba87122daac1ac98385a6dca7659ebc7ff5091e12495f75",
-  "summarize.py": "64dd1eaa2da6c416d193d460bb967e66e457350d385ff32362e7f23f55e4b879"
-}

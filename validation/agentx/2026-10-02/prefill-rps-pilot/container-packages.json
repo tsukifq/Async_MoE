@@ -1,1 +1,0 @@
-{"python": "3.12.3", "packages": {"torch": "2.11.0+cu130", "triton": "3.6.0", "sglang": "0.0.0.dev1+g79cafec01", "sgl-kernel": null, "transformers": "5.12.1", "deep-gemm": "2.6.1+local", "deep-ep": "2.1.0+local"}}

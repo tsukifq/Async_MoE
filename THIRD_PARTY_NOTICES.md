@@ -1,43 +1,40 @@
 # Third-party notices
 
-## SGLang developer skills
+Original Async MoE code is covered by the [MIT license](LICENSE).
+Existing notices and applicable terms for derived files remain in effect.
 
-The upstream files listed in `.agents/skills/UPSTREAM.sha256` are copied from
-the SGLang project at commit
-`5c03069d4bce87c97b257ad05f9d497729a47c4f`.
+## DeepEP and DeepJIT
 
-SGLang is Copyright 2023-2026 SGLang Team and is distributed under the Apache
-License 2.0. The upstream license for the pinned revision is available at
-<https://github.com/sgl-project/sglang/blob/5c03069d4bce87c97b257ad05f9d497729a47c4f/LICENSE>.
+The native transport contains modified host and device code derived from
+[DeepEP](https://github.com/deepseek-ai/DeepEP/tree/091d508330867de3e77c00c2c1afda14bb6e1219).
+Changes include independent source signals, row mappings, lane storage, grouped
+returns and Python bindings. The build uses its corresponding
+[DeepJIT](https://github.com/deepseek-ai/DeepJIT/tree/18fe520b0473fc45d32d2f0e86923da707de19ab)
+submodule. Both upstream trees are obtained separately by the preparation tool.
 
-The Async_MoE project license does not replace the license or notices attached
-to these vendored upstream files.
+- DeepEP, Copyright (c) 2025 DeepSeek. [MIT license](licenses/DeepEP.txt).
+- DeepJIT, Copyright (c) 2026 DeepSeek. [MIT license](licenses/DeepJIT.txt).
 
-## SGLang KV-event router code
+## SGLang and vLLM
 
-The Rust gateway implementation retained in `third_party/sglang/` ports the KV-event wire, discovery,
-subscriber, hash-tree, and test code from SGLang's official experimental Rust
-router into the current `sgl-model-gateway`, then adds Async_MoE DP-rank policy
-integration. The source and target are both based on SGLang commit
-`fdebc938f7f4d16fe6b9f55dcd9a767cf0899ea1`.
+The SGLang hooks, adapted activation code and compatibility headers under
+`integrations/sglang` include modifications to SGLang. Copyright 2023–2026
+SGLang Team. The pinned target is
+[SGLang v0.5.23](https://github.com/sgl-project/sglang/tree/297e54fd105e974cdf401e5b4d20253a22c16f90).
+The adapter changes the eager prefill path, dispatch and return handling,
+expert loading and optional attention metadata. The upstream fused MoE
+layer also credits the contributors to the vLLM project. That attribution
+is retained when applying the hooks. The relevant license is
+[Apache License 2.0](licenses/Apache-2.0.txt).
 
-The ported files retain their SPDX Apache-2.0 notices. SGLang is Copyright
-2023-2026 SGLang Team and distributed under the Apache License 2.0.
+## DeepGEMM
 
-## Preble algorithm reference
+The integrated path calls DeepGEMM through SGLang. The FP8 activation code
+references its scaling conventions. Copyright (c) 2025 DeepSeek.
+[MIT license](licenses/DeepGEMM.txt).
 
-The `preble_e2_prefill` policy is an independent Rust implementation of the
-routing-only, prefill-only portion of Algorithm 2 in *Preble: Efficient
-Distributed Prompt Scheduling for LLM Serving* (ICLR 2025). No source code
-from the reference implementation was copied. The paper is available from
-<https://proceedings.iclr.cc/paper_files/paper/2025/file/5bc342f48de8264779952fac378f96dc-Paper-Conference.pdf>
-and its Apache-2.0 reference implementation is at
-<https://github.com/WukLab/preble>.
+## Runtime inputs
 
-## DualMap algorithm reference
-
-The `dualmap` policy is an independent Rust implementation of the
-routing-only entrance scheduler described in the DualMap paper. No source
-code from the reference implementation was copied. The paper is available at
-<https://arxiv.org/abs/2602.06502> and the Apache-2.0 reference implementation
-is at <https://github.com/ASISys/DualMap>.
+The distribution contains no model checkpoint, tokenizer, CUDA toolkit,
+NCCL library, serving image, or workload trace. Users supply compatible
+dependencies and model files separately.

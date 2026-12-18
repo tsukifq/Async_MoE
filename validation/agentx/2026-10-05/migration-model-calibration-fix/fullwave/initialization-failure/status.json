@@ -1,7 +1,0 @@
-{
-  "status": "failed_initialization",
-  "trace_ran": false,
-  "capture_started": false,
-  "reason": "Formal source-waves path supports only wave size 2/4; wave 8 rejected before service readiness. No Nsight reports generated.",
-  "cleanup": "Owned container stopped by launcher finally block."
-}

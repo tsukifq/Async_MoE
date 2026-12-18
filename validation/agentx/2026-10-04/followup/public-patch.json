@@ -1,8 +1,0 @@
-{
-  "base": "f9ac9b24e92abdd429c21e4a93c9d2b3c8db39eb",
-  "effective_revision": "5293ce26c2caa6d8701a557804a1dc62ddad98d6",
-  "checkout": ".runtime-cache/h20/public-fusion-20261004/sglang",
-  "reason": "Zero-row contiguous fused activation attempts a CUDA grid of zero; nonempty kernel probe passes.",
-  "source_selection": "Explicit PYTHONPATH treatment override; original public checkout remains frozen.",
-  "smoke_plan": "public-activation-smoke-fixed-plan.json"
-}

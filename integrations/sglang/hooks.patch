@@ -1,0 +1,529 @@
+--- a/kernels/ops/layernorm/mhc.py
++++ b/kernels/ops/layernorm/mhc.py
+@@ -818,9 +818,14 @@
+     grid_size = (num_tokens + block_m - 1) // block_m
+     num_block_k = (hc_hidden_size + block_k - 1) // block_k
+ 
+-    n_sms = torch.cuda.get_device_properties(0).multi_processor_count
+-
+-    return max(1, min(n_sms // max(grid_size, 1), num_block_k // 4))
++    device = torch.cuda.get_device_properties(torch.cuda.current_device())
++    splits = max(1, min(device.multi_processor_count // max(grid_size, 1), num_block_k // 4))
++    if (device.major, device.minor) == (9, 0):
++        # For Hopper mHC prenorm, give each split the same number of K tiles.
++        # Prewarm and the standalone and fused paths all use this selector.
++        while num_block_k % splits:
++            splits -= 1
++    return splits
+ 
+ 
+ def get_mhc_pre_token_count_representatives(
+--- a/kernels/ops/moe/__init__.py
++++ b/kernels/ops/moe/__init__.py
+@@ -17,6 +17,15 @@
+     import torch
+ 
+ _HIP = frozenset({CapabilityRequirement.HIP})
++
++register_kernel(
++    KernelSpec(
++        op="moe.weight_slot_scales",
++        backend=KernelBackend.TRITON,
++        target="sglang.kernels.ops.moe.ep_moe_kernels:weight_slot_scales_",
++        capabilities=frozenset({CapabilityRequirement.cuda(min_sm=(9, 0), max_sm=(9, 0))}),
++    )
++)
+ 
+ register_kernel(
+     KernelSpec(
+--- a/kernels/ops/moe/ep_moe_kernels.py
++++ b/kernels/ops/moe/ep_moe_kernels.py
+@@ -2707,6 +2707,53 @@
+     return x
+ 
+ 
++@triton.jit
++def _weight_slot_scales(scales, weights, starts, destinations, counts, slot_ends,
++                        source_id, native_ends, EXPERTS: tl.constexpr, GROUPS: tl.constexpr,
++                        SCALE_GROUP_STRIDE: tl.constexpr, WEIGHT_LANE_STRIDE: tl.constexpr,
++                        NATIVE_LANE_STRIDE: tl.constexpr, DIRECT: tl.constexpr,
++                        BLOCK: tl.constexpr):
++    pair = tl.program_id(0)
++    if DIRECT:
++        # Native and direct-slot psums end at the same route, with different padding.
++        lane = tl.load(source_id)
++        previous = tl.load(slot_ends + pair - 1, mask=pair > 0, other=0)
++        dst = tl.cdiv(previous, 64) * 64
++        count = tl.load(slot_ends + pair) - dst
++        src = tl.load(native_ends + lane * NATIVE_LANE_STRIDE + pair) - count
++    else:
++        lane = pair // EXPERTS
++        src = tl.load(starts + pair)
++        dst = tl.load(destinations + pair)
++        count = tl.load(counts + pair)
++    groups = tl.arange(0, GROUPS)
++    for block in range(tl.program_id(1), tl.cdiv(count, BLOCK), tl.num_programs(1)):
++        rows = block * BLOCK + tl.arange(0, BLOCK)
++        valid = rows < count
++        w = tl.load(weights + lane * WEIGHT_LANE_STRIDE + src + rows, mask=valid, other=0.)
++        ptr = scales + (dst + rows[:, None]) + groups[None, :] * SCALE_GROUP_STRIDE
++        scale = tl.load(ptr, mask=valid[:, None], other=0.)
++        tl.store(ptr, scale * w[:, None], mask=valid[:, None])
++
++
++def weight_slot_scales_(scales, weights, starts, destinations, counts, slot_ends, *,
++                        source_id=None, native_ends=None, warmup=False):
++    """Fold FP32 route weights into valid BM64 W2 scale rows, before DeepGEMM."""
++    direct = source_id is not None
++    assert scales.dtype == weights.dtype == torch.float32
++    assert scales.stride(0) == weights.stride(1) == 1 and scales.size(1) == 16
++    assert direct == (native_ends is not None)
++    experts = slot_ends.numel()
++    grid = (experts if direct else weights.size(0) * experts, 8 if direct else 2)
++    args = (scales, weights, starts, destinations, counts, slot_ends,
++            source_id, native_ends, experts, scales.size(1), scales.stride(1),
++            weights.stride(0), native_ends.stride(0) if direct else 0, direct, 32)
++    if warmup:
++        _weight_slot_scales.warmup(*args, grid=grid)
++    else:
++        _weight_slot_scales[grid](*args)
++
++
+ def _moe_permute_rows(
+     inputs: torch.Tensor,
+     topk_ids: torch.Tensor,
+--- a/srt/entrypoints/engine.py
++++ b/srt/entrypoints/engine.py
+@@ -1918,7 +1918,8 @@
+         # details in https://github.com/NVIDIA/nccl-tests/issues/333#issuecomment-3103636985
+         if cfg.dcp_size > 1:
+             os.environ["NCCL_GRAPH_MIXING_SUPPORT"] = "0"
+-    os.environ["CUDA_DEVICE_MAX_CONNECTIONS"] = "8"
++    async_v2 = os.environ.get("SGLANG_DEEPEP_V2_ASYNC_FFN") == "1" and cfg.moe_a2a_backend == "deepep_v2"
++    os.environ["CUDA_DEVICE_MAX_CONNECTIONS"] = "32" if async_v2 else "8"
+ 
+     if os.environ.get("TRTLLM_ENABLE_PDL", "1") != "0":
+         # flashinfer uses this environment variable for various kernels from MoE to quant kernels
+--- a/srt/environ.py
++++ b/srt/environ.py
+@@ -1441,6 +1441,8 @@
+     SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK = EnvInt(128)
+     # 0 lets ElasticBuffer select its theoretical communication SM/QP counts.
+     SGLANG_DEEPEP_V2_NUM_SMS = EnvInt(0)
++    # Match the async FFN reference by rounding W2 before applying the router weight.
++    SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2 = EnvBool(False)
+     SGLANG_DEEPEP_V2_ENABLE_PREFILL_EXPAND = EnvBool(None)
+     SGLANG_DEEPEP_LL_COMBINE_SEND_NUM_SMS = EnvInt(32)
+     SGLANG_BLACKWELL_OVERLAP_SHARED_EXPERTS_OUTSIDE_SBO = EnvBool(False)
+--- a/srt/eplb/expert_location.py
++++ b/srt/eplb/expert_location.py
+@@ -14,6 +14,8 @@
+ 
+ from __future__ import annotations
+ 
++from sglang.srt.layers.moe.v2_replica_layout import MODE as REPLICA_MODE, validate_layout
++
+ import json
+ import logging
+ import random
+@@ -101,6 +103,11 @@
+         assert num_layers_0 == num_layers_1 == num_layers_2
+         assert num_logical_experts_0 == num_logical_experts_1
+         assert num_physical_experts_0 == num_physical_experts_1
++        self.r2_primary_with_padding = None
++        if REPLICA_MODE != "off" and self.logical_to_rank_dispatch_physical_map is not None:
++            # Static lookup uses tensor indexing. Reserve the last column for
++            # -1 so a masked route cannot alias logical expert 255.
++            self.r2_primary_with_padding = F.pad(self.logical_to_rank_dispatch_physical_map, (0, 1), value=-1)
+ 
+     # -------------------------------- construction ------------------------------------
+ 
+@@ -362,7 +369,7 @@
+                     )
+                 )
+             return [logical_expert_id]
+-        if require_global_experts:
++        if require_global_experts and REPLICA_MODE == "off":
+             num_physical_experts = cpu_map[layer_id].shape[-1]
+             return list(
+                 range(logical_expert_id, num_physical_experts, self.num_logical_experts)
+@@ -558,7 +565,7 @@
+     # without an a2a backend, where all EP ranks must agree on the pick: this
+     # collapse is per-rank, and the full candidate list is what lets the dispatch
+     # spread a hot expert over its replicas. See ExpertLocationDispatchInfo.
+-    if moe_ep_rank is not None and get_exec().moe.moe_a2a_backend != "none":
++    if REPLICA_MODE == "off" and moe_ep_rank is not None and get_exec().moe.moe_a2a_backend != "none":
+         num_local_gpu_physical_experts = num_physical_experts // ep_size
+         prefer_same_node = _prefer_same_node_experts()
+         num_gpus_per_node = (
+@@ -616,6 +623,12 @@
+     ep_rank: int,
+     seed: int = 42,
+ ):
++
++    if REPLICA_MODE != "off":
++        if ep_size != 8 or num_physical_experts != 272:
++            raise ValueError("EP8 R2 static top-k mapping needs 272 physical slots")
++        ids = torch.arange(256, device=logical_to_all_physical_map.device, dtype=logical_to_all_physical_map.dtype)
++        return (ids // 32 * 34 + ids % 32).expand(logical_to_all_physical_map.shape[0], -1).contiguous()
+ 
+     r = random.Random(seed)
+ 
+@@ -779,6 +792,10 @@
+     else:
+         data_dict = json.loads(data)
+ 
++    if REPLICA_MODE != "off":
++        validate_layout(data_dict.get("physical_to_logical_map", []), get_parallel().ep_size)
++        if get_exec().moe.ep_dispatch_algorithm != "static" or get_exec().moe.enable_eplb:
++            raise ValueError("Fixed replica weights require the static public expert map")
+     if "physical_to_logical_map" in data_dict:
+         logger.info(
+             "init_expert_location from init_by_mapping using ServerArgs.init_expert_location"
+--- a/srt/eplb/expert_location_dispatch.py
++++ b/srt/eplb/expert_location_dispatch.py
+@@ -38,6 +38,8 @@
+     # tokens and is free to disagree.
+     rank_invariant: bool = False
+ 
++    r2_primary_with_padding: Optional[torch.Tensor] = None
++
+     @classmethod
+     def init_new(cls, layer_id: int, *, is_draft: bool = False):
+         if is_draft:
+@@ -68,6 +70,10 @@
+                 layer_id, :
+             ],
+             num_physical_experts=expert_location_metadata.num_physical_experts,
++            r2_primary_with_padding=(
++                expert_location_metadata.r2_primary_with_padding[layer_id]
++                if getattr(expert_location_metadata, "r2_primary_with_padding", None) is not None else None
++            ),
+         )
+ 
+ 
+@@ -108,7 +114,10 @@
+ def _topk_ids_logical_to_physical_static(
+     topk_ids: torch.Tensor, info: Optional[ExpertLocationDispatchInfo]
+ ) -> torch.Tensor:
+-    physical_topk_ids = info.partial_logical_to_rank_dispatch_physical_map[topk_ids]
++    lookup = getattr(info, "r2_primary_with_padding", None)
++    if lookup is None:
++        lookup = info.partial_logical_to_rank_dispatch_physical_map
++    physical_topk_ids = lookup[topk_ids]
+     if physical_topk_ids.dtype != topk_ids.dtype:
+         physical_topk_ids = physical_topk_ids.to(topk_ids.dtype)
+     return physical_topk_ids
+--- a/srt/layers/moe/fused_moe_triton/layer.py
++++ b/srt/layers/moe/fused_moe_triton/layer.py
+@@ -38,6 +38,8 @@
+ )
+ from sglang.srt.layers.moe.token_dispatcher.base import BaseDispatcher
+ from sglang.srt.layers.moe.token_dispatcher.deepep_v2 import DeepEPv2Dispatcher
++from sglang.srt.layers.moe.token_dispatcher.deepep_v2_async import ENABLED as V2_ASYNC_FFN
++from sglang.srt.layers.moe.v2_replica_layout import MODE as REPLICA_MODE, record_loaded
+ from sglang.srt.layers.moe.token_dispatcher.flashinfer import FlashinferDispatcher
+ from sglang.srt.layers.moe.token_dispatcher.standard import (
+     StandardDispatcher,
+@@ -1236,6 +1238,10 @@
+                 shard_id=shard_id,
+                 expert_id=physical_expert_id,
+             )
++            if REPLICA_MODE != "off":
++                local = self._map_global_expert_id_to_local_expert_id(physical_expert_id)
++                if 0 <= local < self.num_local_experts:
++                    record_loaded(self, param, shard_id, local, expert_id)
+ 
+     def _weight_loader_physical(
+         self,
+@@ -1715,6 +1721,14 @@
+         origin_hidden_states_dim = hidden_states.shape[-1]
+         assert self.quant_method is not None
+ 
++        if V2_ASYNC_FFN and pre_quant_input is None and isinstance(self.dispatcher, DeepEPv2Dispatcher):
++            output = self.dispatcher.try_async_ffn(self, hidden_states, topk_output)
++            if output is not None:
++                output = output[..., :origin_hidden_states_dim].contiguous()
++                if self.reduce_results and (self.moe_tp_size > 1 or self.moe_ep_size > 1):
++                    output = tensor_model_parallel_all_reduce(output)
++                return output
++
+         if self._dwdp_bound:
+             dwdp_mgr = get_global_dwdp_manager()
+             dwdp_mgr.wait_prefetch(self.layer_id)
+--- a/srt/layers/moe/moe_runner/deep_gemm.py
++++ b/srt/layers/moe/moe_runner/deep_gemm.py
+@@ -598,6 +598,7 @@
+         fuse_weight_into_scale = (
+             deepep_v2_expanded
+             and not self.config.no_combine
++            and not envs.SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2.get()
+             and not deep_gemm_wrapper.DEEPGEMM_SCALE_UE8M0
+             and running_state.get("topk_weights") is not None
+         )
+--- a/srt/layers/moe/token_dispatcher/deepep_v2.py
++++ b/srt/layers/moe/token_dispatcher/deepep_v2.py
+@@ -8,6 +8,7 @@
+ import torch.distributed as dist
+ 
+ from sglang.srt.environ import envs
++from . import deepep_v2_async as async_ffn
+ from sglang.srt.layers.dp_attention import get_is_extend_in_batch
+ from sglang.srt.layers.moe.token_dispatcher.base import (
+     BaseDispatcher,
+@@ -39,7 +40,9 @@
+ 
+ 
+ try:
+-    from deep_ep import ElasticBuffer
++    from deep_ep import EPBuffer
++    if async_ffn.ENABLED:
++        from deep_ep.buffers.async_ffn import AsyncEPBuffer
+ 
+     use_deepep_v2 = True
+ except Exception as exc:  # deep_ep's import-time host checks; see deepep.py
+@@ -95,7 +98,7 @@
+         else ""
+     )
+     raise ImportError(
+-        "DeepEP v2 (ElasticBuffer) is not available. Install DeepEP v2 from "
++        "DeepEP v2 (EPBuffer) is not available. Install DeepEP v2 from "
+         "https://github.com/deepseek-ai/DeepEP." + detail
+     )
+ 
+@@ -141,7 +144,7 @@
+ 
+ 
+ class DeepEPv2Buffer:
+-    """Facade for the process-wide ElasticBuffer stored in runtime resources."""
++    """Facade for the process-wide EPBuffer stored in runtime resources."""
+ 
+     _STATE_KEY = "deepep_v2_ep_state"
+ 
+@@ -165,13 +168,13 @@
+         num_max_dispatch_tokens_per_rank: int,
+         use_fp8_dispatch: bool,
+         allow_hybrid_mode: Optional[bool] = None,
+-    ) -> ElasticBuffer:
++    ) -> EPBuffer:
+         _ensure_deepep_v2_available()
+ 
+         if allow_hybrid_mode is None:
+             allow_hybrid_mode = _get_allow_hybrid_mode()
+         state = cls._state()
+-        # A key change rebuilds ElasticBuffer collectively on every rank.
++        # A key change rebuilds EPBuffer collectively on every rank.
+         key = (
+             group,
+             hidden_size,
+@@ -189,7 +192,8 @@
+ 
+         # Communicator reuse requires a device-bound process group.
+         os.environ.setdefault("EP_REUSE_NCCL_COMM", "0")
+-        buffer = ElasticBuffer(
++        buffer_type = AsyncEPBuffer if async_ffn.ENABLED else EPBuffer
++        buffer = buffer_type(
+             group,
+             num_max_tokens_per_rank=num_max_dispatch_tokens_per_rank,
+             hidden=hidden_size,
+@@ -197,13 +201,14 @@
+             use_fp8_dispatch=use_fp8_dispatch,
+             allow_hybrid_mode=allow_hybrid_mode,
+             sl_idx=0,
++            explicitly_destroy=True,
+             prefer_overlap_with_compute=False,
+         )
+         # Publish only after collective construction succeeds.
+         state.buffer = buffer
+         state.key = key
+         logger.info(
+-            "Initialized DeepEP v2 ElasticBuffer: world_size=%s hidden_size=%s "
++            "Initialized DeepEP v2 EPBuffer: world_size=%s hidden_size=%s "
+             "num_topk=%s max_dispatch_tokens_per_rank=%s use_fp8_dispatch=%s "
+             "allow_hybrid_mode=%s num_bytes=%s",
+             dist.get_world_size(group),
+@@ -217,8 +222,18 @@
+         return buffer
+ 
+     @classmethod
++    def before_bulk_replay(cls):
++        state = cls._state()
++        if state.buffer is not None:
++            async_ffn.epochs(state.buffer).enter("bulk", state.key[0])
++
++    @classmethod
+     def destroy(cls) -> None:
+         state = cls._state()
++        if state.buffer is not None and async_ffn.ENABLED:
++            async_ffn.close(state.buffer, state.key[0])
++        if state.buffer is not None:
++            state.buffer.destroy()
+         state.buffer = None
+         state.key = None
+ 
+@@ -257,7 +272,7 @@
+     def _destroy_handle(self) -> None:
+         self._handle = None
+ 
+-    def _get_buffer(self) -> ElasticBuffer:
++    def _get_buffer(self) -> EPBuffer:
+         return DeepEPv2Buffer.get_buffer(
+             self.group,
+             self.hidden_size,
+@@ -267,7 +282,7 @@
+         )
+ 
+     def prebuild_buffer(self) -> None:
+-        """Build the ElasticBuffer now instead of lazily on the first dispatch.
++        """Build the EPBuffer now instead of lazily on the first dispatch.
+ 
+         Avoids the ~2GB alloc + cross-rank NCCL barrier stalling the first request
+         when decode CUDA-graph capture did not already build it. Needs only
+@@ -382,6 +397,8 @@
+             do_cpu_sync_val = False
+ 
+         buffer = self._get_buffer()
++        if async_ffn.ENABLED:
++            async_ffn.epochs(buffer).enter("bulk", self.group)
+         recv_x, recv_topk_idx, recv_topk_weights, handle, event = buffer.dispatch(
+             dispatch_x,
+             topk_idx=topk_ids,
+@@ -422,7 +439,7 @@
+             if recv_hidden_states_scale is not None:
+                 recv_hidden_states_scale = recv_hidden_states_scale[:num_recv_tokens]
+ 
+-            # ElasticBuffer already converts global router IDs to receiver-local
++            # EPBuffer already converts global router IDs to receiver-local
+             # expert IDs; applying this rank's offset again would discard routes.
+             local_topk_ids = recv_topk_idx
+ 
+@@ -438,7 +455,7 @@
+                 (local_tokens * ep_group_size * self.router_topk + self.num_experts)
+                 // self.num_experts,
+             )
+-            # Only the GEMM slab shrinks; ElasticBuffer and collective dispatch
++            # Only the GEMM slab shrinks; EPBuffer and collective dispatch
+             # keep their configured capacity and existing handle geometry.
+             masked_max_m = self._masked_token_capacity(local_tokens, ep_group_size)
+             total_expanded = recv_capacity
+@@ -500,6 +517,8 @@
+         activation_scale_block_size: int = _SCALE_BLOCK_SIZE,
+     ):
+         super().__init__()
++        if async_ffn.ENABLED:
++            _ensure_deepep_v2_available()
+         if params_dtype != torch.bfloat16:
+             raise NotImplementedError(
+                 "DeepEP v2 dispatch adapter currently expects BF16 model activations, "
+@@ -510,6 +529,7 @@
+             envs.SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK.get()
+         )
+         self.use_fp8_dispatch = use_fp8_dispatch
++        self._async_compatible = None
+         self._impl = _DeepEPv2Impl(
+             group=group,
+             router_topk=router_topk,
+@@ -534,6 +554,21 @@
+             )
+         return self._impl.combine(combine_input)
+ 
++    def try_async_ffn(self, layer, hidden_states, topk_output):
++        from sglang.srt.model_executor.forward_context import get_forward_context, has_forward_context
++        if not has_forward_context() or not get_forward_context().moe_async_ffn_prefill:
++            return None
++        if self._async_compatible is None:
++            self._async_compatible = async_ffn.compatible(self._impl, layer)
++            if not self._async_compatible:
++                raise RuntimeError("EP8 benchmark encountered an incompatible prefill FFN")
++            if layer.layer_id == 0:
++                import logging
++                logging.getLogger(__name__).info("EP8 async FFN selected rank=%s local_experts=%s", self._impl.group.rank(), self._impl.num_local_experts)
++        if self._async_compatible:
++            return async_ffn.forward(self._impl, layer, hidden_states, topk_output)
++        return None
++
+     def prebuild(self) -> None:
+-        """Build the ElasticBuffer eagerly at deployment time (no forward needed)."""
++        """Build the EPBuffer eagerly at deployment time (no forward needed)."""
+         self._impl.prebuild_buffer()
+--- a/srt/model_executor/forward_context.py
++++ b/srt/model_executor/forward_context.py
+@@ -45,6 +45,17 @@
+     attn_backend: AttentionBackend
+     # Resolve after batch preparation; captured calls retain the static buffer.
+     moe_num_token_non_padded: Optional[Callable[[], Optional[torch.Tensor]]] = None
++
++    moe_async_ffn_prefill: bool = False
++    moe_single_slot_counts: Optional[tuple[int, ...]] = None
++
++    def with_async_ffn_batch(self, batch: ForwardBatch) -> ForwardContext:
++        counts = None
++        prefill = bool(batch.is_extend_in_batch and batch.global_num_tokens_cpu is not None
++                       and batch.dp_padding_mode is not None)
++        if prefill and batch.dp_padding_mode.is_sum_len():
++            counts = tuple(batch.global_num_tokens_padded_cpu)
++        return replace(self, moe_async_ffn_prefill=prefill, moe_single_slot_counts=counts)
+ 
+ 
+ _current: Optional[ForwardContext] = None
+--- a/srt/model_executor/model_runner.py
++++ b/srt/model_executor/model_runner.py
+@@ -114,6 +114,7 @@
+     ForwardBatch,
+     PPProxyTensors,
+ )
++from sglang.srt.layers.moe.token_dispatcher.deepep_v2_async import ENABLED as V2_ASYNC_FFN
+ from sglang.srt.model_executor.forward_context import (
+     ForwardContext,
+     forward_context,
+@@ -713,6 +714,13 @@
+         self.init_token_oracle()
+         self.sampler = create_sampler()
+         self.load_model()
++        from sglang.srt.layers.moe.v2_replica_layout import MODE as replica_mode
++        if replica_mode != "off" and not self.is_draft_worker:
++            from sglang.srt.layers.moe.replica_loader import initialize
++            initialize(
++                model=self.model, metadata=get_global_expert_location_metadata(),
++                rank=get_parallel().moe_ep_rank, group=get_parallel().moe_ep_group,
++            )
+         prepare_moe_topk(model=self.model, model_config=self.model_config)
+ 
+         self.maybe_init_dwdp()
+@@ -2004,6 +2012,9 @@
+ 
+             # Replay cuda graph if applicable
+             if can_run_graph:
++                if V2_ASYNC_FFN:
++                    from sglang.srt.layers.moe.token_dispatcher.deepep_v2 import DeepEPv2Buffer
++                    DeepEPv2Buffer.before_bulk_replay()
+                 ret = self.decode_cuda_graph_runner.execute(
+                     forward_batch,
+                     pp_proxy_tensors=pp_proxy_tensors,
+@@ -2043,6 +2054,9 @@
+                     self.prefill_cuda_graph_runner, forward_batch
+                 )
+             ):
++                if V2_ASYNC_FFN:
++                    from sglang.srt.layers.moe.token_dispatcher.deepep_v2 import DeepEPv2Buffer
++                    DeepEPv2Buffer.before_bulk_replay()
+                 # Prefill cuda graph (piecewise).
+                 kwargs = self._extend_forward_kwargs(forward_batch, pp_proxy_tensors)
+                 category = (
+@@ -2060,9 +2074,13 @@
+                 can_run_graph = True
+             else:
+                 # Eager: decode / extend / idle dispatched inside the runner.
+-                ret = self.eager_runner.execute(
+-                    forward_batch, pp_proxy_tensors=pp_proxy_tensors
+-                )
++                scope = contextlib.nullcontext()
++                if V2_ASYNC_FFN and not self.spec_algorithm.is_speculative():
++                    scope = forward_context(get_forward_context().with_async_ffn_batch(forward_batch))
++                with scope:
++                    ret = self.eager_runner.execute(
++                        forward_batch, pp_proxy_tensors=pp_proxy_tensors
++                    )
+ 
+             if (
+                 forward_batch.global_num_tokens_cpu is not None

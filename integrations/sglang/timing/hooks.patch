@@ -1,0 +1,143 @@
+--- a/srt/managers/schedule_batch.py
++++ b/srt/managers/schedule_batch.py
+@@ -2650,6 +2650,7 @@
+ 
+     # For DP attention
+     global_num_tokens: Optional[List[int]] = None
++    moe_time_meta: Optional[tuple] = None
+     global_num_tokens_for_logprob: Optional[List[int]] = None
+     # The draft model can use a different MoE A2A backend than the target.
+     draft_global_num_tokens: Optional[List[int]] = None
+@@ -4015,6 +4016,7 @@
+             dp_spec_prefill_coordination_metadata=self.dp_spec_prefill_coordination_metadata,
+             dp_spec_prefill_coordination_applied=self.dp_spec_prefill_coordination_applied,
+             global_num_tokens=self.global_num_tokens,
++            moe_time_meta=self.moe_time_meta,
+             global_num_tokens_for_logprob=self.global_num_tokens_for_logprob,
+             can_run_decode_cuda_graph=self.can_run_decode_cuda_graph,
+             can_run_dp_draft_cuda_graph=self.can_run_dp_draft_cuda_graph,
+--- a/srt/managers/scheduler_components/dp_attn.py
++++ b/srt/managers/scheduler_components/dp_attn.py
+@@ -161,6 +161,7 @@
+     is_health_check: bool = False
+     # Causal (query, key) pairs this rank attends this step.
+     attention_pairs: int = 0
++    moe_query_squares: int = 0
+ 
+     # some gathered elements
+     tp0_info_cpu: torch.Tensor = None
+@@ -169,6 +170,7 @@
+     global_num_tokens: list[int] = None
+     global_num_tokens_for_logprob: list[int] = None
+     global_attention_pairs: list[int] = None
++    global_moe_query_squares: list[int] = None
+     tbo_split_seq_index: torch.Tensor = None
+     global_forward_mode: int = None
+     dp_cooperation_info: Optional[DPCooperationInfo] = None
+@@ -187,6 +189,7 @@
+                 int(self.can_run_draft_cuda_graph),
+                 int(self.is_health_check),
+                 self.attention_pairs,
++                self.moe_query_squares,
+             ],
+             device=device,
+             dtype=dtype,
+@@ -206,6 +209,7 @@
+                 1,  # can_run_draft_cuda_graph
+                 0,  # is_health_check
+                 0,  # attention_pairs
++                0,  # moe_query_squares
+             ],
+             device=device,
+             dtype=dtype,
+@@ -217,6 +221,7 @@
+         self.global_num_tokens = [self.num_tokens]
+         self.global_num_tokens_for_logprob = [self.num_tokens_for_logprob]
+         self.global_attention_pairs = [self.attention_pairs]
++        self.global_moe_query_squares = [self.moe_query_squares]
+         self.any_health_check = self.is_health_check
+         if _ENABLE_METRICS_DP_ATTENTION:
+             self.dp_cooperation_info = DPCooperationInfo.create(
+@@ -294,6 +299,7 @@
+         self.can_run_draft_cuda_graph = bool(tp0_info_cpu[:, 8].min())
+         self.any_health_check = bool(tp0_info_cpu[:, 9].max())
+         self.global_attention_pairs = tp0_info_cpu[:, 10].tolist()
++        self.global_moe_query_squares = tp0_info_cpu[:, 11].tolist()
+         self.sync_wait_seconds = time.perf_counter() - sync_start
+         if _ENABLE_METRICS_DP_ATTENTION:
+             self.dp_cooperation_info = DPCooperationInfo.create(
+@@ -315,6 +321,18 @@
+         batch.global_num_tokens = mlp_sync_info.global_num_tokens
+         batch.global_num_tokens_for_logprob = (
+             mlp_sync_info.global_num_tokens_for_logprob
++        )
++    batch.moe_time_meta = None
++    if (
++        require_mlp_tp_gather
++        and not skip_global_metadata
++        and mlp_sync_info.is_extend_in_batch
++        and mlp_sync_info.num_dp_ranks == 8
++    ):
++        batch.moe_time_meta = (
++            tuple(mlp_sync_info.global_num_tokens),
++            tuple(mlp_sync_info.global_attention_pairs),
++            tuple(mlp_sync_info.global_moe_query_squares),
+         )
+     # Reuse the same all-gather result for a draft model whose A2A backend
+     # requires a different local/full token-count representation.
+@@ -641,6 +659,11 @@
+         # Gathered unconditionally like the other columns, so a per-process
+         # metrics flag cannot make ranks disagree on what the tensor holds.
+         attention_pairs=_local_attention_pairs(local_batch),
++        moe_query_squares=(
++            sum(q * q for q in local_batch.extend_lens)
++            if is_extend_in_batch and local_batch is not None and local_batch.extend_lens
++            else 0
++        ),
+     )
+ 
+     if num_dp_ranks == 1:
+--- a/srt/model_executor/forward_batch_info.py
++++ b/srt/model_executor/forward_batch_info.py
+@@ -677,6 +677,7 @@
+     _original_forward_mode: Optional[ForwardMode] = None
+     _original_num_tokens: Optional[int] = None
+     global_num_tokens_cpu: Optional[List[int]] = None
++    moe_time_meta: Optional[tuple] = None
+     global_num_tokens_gpu: Optional[torch.Tensor] = None
+     # Has to be None when cuda graph is captured.
+     global_num_tokens_for_logprob_cpu: Optional[List[int]] = None
+@@ -941,6 +942,11 @@
+ 
+         self.original_global_num_tokens_cpu = global_num_tokens_source
+         self.global_num_tokens_cpu = global_num_tokens
++        self.moe_time_meta = (
++            getattr(batch, "moe_time_meta", None)
++            if not is_draft_worker and self.spec_info is None
++            and not batch.dp_spec_prefill_coordination_applied else None
++        )
+         pin_memory = is_pin_memory_available(device)
+         self.global_num_tokens_gpu = torch.tensor(
+             global_num_tokens, dtype=torch.int64, pin_memory=pin_memory
+--- a/srt/model_executor/forward_context.py
++++ b/srt/model_executor/forward_context.py
+@@ -48,6 +48,7 @@
+ 
+     moe_async_ffn_prefill: bool = False
+     moe_single_slot_counts: Optional[tuple[int, ...]] = None
++    moe_time_meta: Optional[tuple] = None
+ 
+     def with_async_ffn_batch(self, batch: ForwardBatch) -> ForwardContext:
+         counts = None
+@@ -55,7 +56,10 @@
+                        and batch.dp_padding_mode is not None)
+         if prefill and batch.dp_padding_mode.is_sum_len():
+             counts = tuple(batch.global_num_tokens_padded_cpu)
+-        return replace(self, moe_async_ffn_prefill=prefill, moe_single_slot_counts=counts)
++        return replace(
++            self, moe_async_ffn_prefill=prefill, moe_single_slot_counts=counts,
++            moe_time_meta=getattr(batch, "moe_time_meta", None) if counts else None,
++        )
+ 
+ 
+ _current: Optional[ForwardContext] = None

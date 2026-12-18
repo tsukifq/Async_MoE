@@ -1,1 +1,0 @@
-"""AsyncMoE development benchmarks."""

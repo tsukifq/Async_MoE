@@ -1,8 +1,0 @@
-{
-  "roots": 393,
-  "raw_requests": 98827,
-  "planned_requests": 98827,
-  "dropped_subagents": 0,
-  "child_conversations": 9450,
-  "differences": []
-}

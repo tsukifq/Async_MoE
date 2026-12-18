@@ -1,11 +1,0 @@
-PASS single4096
-PASS full4096
-PASS ragged
-PASS one_dst
-PASS two_dst
-PASS empty
-Collecting data...
-Generating '/tmp/nsys-1076/nsys-report-5b1f.qdstrm'
-[1/1] [0%                          ] reduce-b.nsys-rep[1/1] [0%                          ] reduce-b.nsys-rep[1/1] [1%                          ] reduce-b.nsys-rep[1/1] [2%                          ] reduce-b.nsys-rep[1/1] [5%                          ] reduce-b.nsys-rep[1/1] [6%                          ] reduce-b.nsys-rep[1/1] [7%                          ] reduce-b.nsys-rep[1/1] [8%                          ] reduce-b.nsys-rep[1/1] [9%                          ] reduce-b.nsys-rep[1/1] [10%                         ] reduce-b.nsys-rep[1/1] [11%                         ] reduce-b.nsys-rep[1/1] [12%                         ] reduce-b.nsys-rep[1/1] [13%                         ] reduce-b.nsys-rep[1/1] [14%                         ] reduce-b.nsys-rep[1/1] [=15%                        ] reduce-b.nsys-rep[1/1] [=16%                        ] reduce-b.nsys-rep[1/1] [=17%                        ] reduce-b.nsys-rep[1/1] [==18%                       ] reduce-b.nsys-rep[1/1] [==19%                       ] reduce-b.nsys-rep[1/1] [==20%                       ] reduce-b.nsys-rep[1/1] [======================92%   ] reduce-b.nsys-rep[1/1] [=======================96%  ] reduce-b.nsys-rep[1/1] [========================98% ] reduce-b.nsys-rep[1/1] [========================100%] reduce-b.nsys-rep[1/1] [========================100%] reduce-b.nsys-rep
-Generated:
-	/cache/reduce-layout-20261003/measure/reduce-b.nsys-rep

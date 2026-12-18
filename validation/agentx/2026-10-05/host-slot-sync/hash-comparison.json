@@ -1,5 +1,0 @@
-{
-  "bitwise_identical": true,
-  "outputs": 288,
-  "method": "SHA256 of every output BF16 storage byte; original vs new same seeded input and weights"
-}

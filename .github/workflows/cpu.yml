@@ -1,0 +1,41 @@
+name: CPU checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the frontend
+        run: python -m pip install ".[test]"
+      - name: Check the dependency-free demo
+        run: python -S -m examples.plan_prefill
+      - name: Include CPU tensor tests on Python 3.12
+        if: matrix.python == '3.12'
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run unit tests
+        run: python -m pytest -q
+      - name: Check bounded replica updates and peer transfers
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install numpy
+          python tests/integration/check_adaptive.py
+          GLOO_SOCKET_IFNAME=lo OMP_NUM_THREADS=1 python tests/integration/check_adaptive_transfer.py
+      - name: Check installed wheel outside the source tree
+        working-directory: ${{ runner.temp }}
+        run: python -c "import async_moe, async_moe.ep8, async_moe.schedule"

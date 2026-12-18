@@ -1,7 +1,0 @@
-{
-  "runner": "cold",
-  "pair_id": "public-aa-cold-32768",
-  "common_args": ["--arm", "public", "--global-chunk", "32768", "--repetitions", "3", "--profile", "off"],
-  "baseline": {"label": "public-a", "args": []},
-  "candidate": {"label": "public-b", "args": []}
-}

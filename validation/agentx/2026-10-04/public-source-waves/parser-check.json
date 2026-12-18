@@ -1,6 +1,0 @@
-{
-  "matched_rows": 2752,
-  "scope": "Prior five explicitly named kernel categories match the independent source-wave parser exactly. New phase totals additionally include validated FP32 scale copies and int32 expert-psum metadata copies.",
-  "reference_trace_sha256": "8d399ec96b9073af2577d15a59d0fefbffee58f4ca927b2db57880522123e0c8",
-  "parser_sha256": "680224d534d111d583a2e58c92bfb02a9aea571ffb5e4a7b7c0411194994dab6"
-}

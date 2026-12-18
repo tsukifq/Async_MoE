@@ -1,0 +1,109 @@
+--- a/csrc/python_api.cpp
++++ b/csrc/python_api.cpp
+@@ -11,6 +11,8 @@
+ #include "comm/api.hpp"
+ #include "runtime/jit.hpp"
+ #include "utils/event.hpp"
++
++namespace deep_ep::elastic { void register_row_transport(pybind11::module_&); }
+ 
+ #ifndef TORCH_EXTENSION_NAME
+ #define TORCH_EXTENSION_NAME _C
+@@ -39,6 +41,7 @@
+ 
+     // Register EP buffer APIs
+     deep_ep::ep::register_apis(m);
++    deep_ep::elastic::register_row_transport(m);
+ 
+     // Register Engram buffer APIs
+     deep_ep::engram::register_apis(m);
+--- a/deep_ep/buffers/ep.py
++++ b/deep_ep/buffers/ep.py
+@@ -463,7 +463,8 @@
+     def get_theoretical_num_sms(self, num_experts: int, num_topk: int,
+                                 num_scaleout_topk: int = 0,
+                                 rdma_gbs: float = 0, nvlink_gbs: float = 0,
+-                                sm_read_gbs: float = 0, sm_write_gbs: float = 0) -> int:
++                                sm_read_gbs: float = 0, sm_write_gbs: float = 0,
++                                prefer_overlap_with_compute: Optional[bool] = None) -> int:
+         """
+         Estimate the optimal number of SMs for dispatch/combine kernels based on bandwidth modeling.
+         The result is cached. This assumes a balanced gate distribution.
+@@ -560,7 +561,8 @@
+                 bounded_gbs / bounded_traffic * (sm_read + nvlink_traffic) / sm_write_gbs,
+             )
+         num_sms = align(max(4, math.ceil(num_sms * 1.3)), 4)
+-        num_sms = num_sms if self.prefer_overlap_with_compute else max(num_sms, 64)
++        prefer_overlap = self.prefer_overlap_with_compute if prefer_overlap_with_compute is None else prefer_overlap_with_compute
++        num_sms = num_sms if prefer_overlap else max(num_sms, 64)
+         num_sms = min(num_sms, num_device_sms // 2 * 2)
+ 
+         # Summary
+--- a/setup.py
++++ b/setup.py
+@@ -2,17 +2,16 @@
+ import re
+ import os
+ import shutil
+-import subprocess
+ import setuptools
+ import importlib
+ 
+ from pathlib import Path
+ from setuptools.command.build_py import build_py
+-from torch.utils.cpp_extension import BuildExtension, CUDAExtension
++from torch.utils.cpp_extension import BuildExtension, CUDAExtension, CUDA_HOME
+ 
+ current_dir = os.path.dirname(os.path.realpath(__file__))
+ persistent_env_names = ('EP_JIT_CACHE_DIR', 'EP_JIT_PRINT_COMPILER_COMMAND', 'EP_JIT_CPP_STANDARD',
+-                        'EP_NUM_TOPK_IDX_BITS', 'EP_NCCL_ROOT_DIR', 'EP_DEFAULT_RDMA_SL', 'EP_OVERRIDE_RDMA_SL')
++                        'EP_NUM_TOPK_IDX_BITS', 'EP_DEFAULT_RDMA_SL', 'EP_OVERRIDE_RDMA_SL')
+ 
+ # Load discover module without triggering `deep_ep.__init__`
+ find_pkgs_spec = importlib.util.spec_from_file_location('find_pkgs', os.path.join(current_dir, 'deep_ep', 'utils', 'find_pkgs.py'))
+@@ -25,19 +24,8 @@
+         version_match = re.search(r'^__version__\s*=\s*(.*)$', f.read(), re.MULTILINE)
+     public_version = ast.literal_eval(version_match.group(1))
+ 
+-    # noinspection PyBroadException
+-    try:
+-        status_cmd = ['git', 'status', '--porcelain']
+-        status_output = subprocess.check_output(status_cmd).decode('ascii').strip()
+-        if status_output:
+-            print(f'Warning: Git working directory is not clean. Uncommitted changes:\n{status_output}')
+-            assert False, 'Git working directory is not clean'
+-
+-        cmd = ['git', 'rev-parse', '--short', 'HEAD']
+-        revision = '+' + subprocess.check_output(cmd).decode('ascii').rstrip()
+-    except:
+-        revision = '+local'
+-    return f'{public_version}{revision}'
++    # Distinguish the extended transport from the public 2.6 build.
++    return f'{public_version}+asyncmoe.2'
+ 
+ 
+ class CustomBuildPy(build_py):
+@@ -80,17 +68,18 @@
+     cxx_flags = ['-std=c++20', '-O3', '-Wno-deprecated-declarations', '-Wno-unused-variable', '-Wno-sign-compare', '-Wno-reorder', '-Wno-attributes']
+     sources = ['csrc/python_api.cpp',
+                'csrc/kernels/comm/context.cpp',
+-               'csrc/kernels/driver/driver.cpp']
++               'csrc/kernels/driver/driver.cpp', 'csrc/async_moe/row_transport.cpp']
+     include_dirs = [f'{current_dir}/deep_ep/include',
+                     f'{current_dir}/third-party/deep_jit/include',
+-                    '/usr/local/cuda/include/cccl']
+-    library_dirs = []
+-    extra_link_args = []
++                    os.path.join(CUDA_HOME, 'include', 'cccl')]
++    library_dirs = [os.path.join(CUDA_HOME, "lib64", "stubs")]
++    extra_link_args = ["-lcuda"]
+ 
+     # NCCL flags
+     include_dirs.extend([f'{nccl_root_dir}/include'])
+     library_dirs.extend([f'{nccl_root_dir}/lib'])
+-    extra_link_args.extend([f'-l:{find_pkgs.get_nccl_lib_name(nccl_root_dir)}', f'-Wl,-rpath,{nccl_root_dir}/lib'])
++    extra_link_args.extend([f'-l:{find_pkgs.get_nccl_lib_name(nccl_root_dir)}',
++                            '-Wl,-rpath,$ORIGIN/../nvidia/nccl/lib'])
+ 
+     # Bits of `topk_idx.dtype`, choices are 32 and 64
+     if 'EP_NUM_TOPK_IDX_BITS' in os.environ:

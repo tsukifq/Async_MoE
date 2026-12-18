@@ -1,6 +1,0 @@
-{
-  "failed": "trace-public",
-  "successful_retry": "trace-public-r1",
-  "reason": "Profiling wrapper incorrectly applied AsyncEP streaming capacity 4096 to public dispatcher; public asserts capacity <=1024 at initialization. Fixed wrapper to apply it only to AsyncEP. No request or GPU capture ran in failed attempt. All unprofiled benchmarks already used public capacity 1024 and remain valid.",
-  "asyncep_argument_retry": "Initial AsyncEP profile invocation passed --gemm-num-sms 78, absent from wrapper CLI although 78 was hardcoded. Added explicit fixed-78 argument. Failure occurred before any container or output directory creation."
-}

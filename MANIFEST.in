@@ -1,0 +1,12 @@
+include LICENSE THIRD_PARTY_NOTICES.md CONTRIBUTING.md README*.md
+recursive-include docs *.md
+recursive-include licenses *.txt
+recursive-include examples *.py
+recursive-include benchmarks *.py
+recursive-include tests *.py
+recursive-include tools *.py *.sh
+recursive-include native *.py *.cpp *.hpp *.cuh *.h *.patch *.json
+recursive-include integrations *.py *.cpp *.cuh *.h *.patch *.json
+global-exclude *.pyc *.so
+include .gitignore .gitattributes
+recursive-include .github *.yml

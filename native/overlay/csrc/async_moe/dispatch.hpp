@@ -1,0 +1,953 @@
+#pragma once
+
+#include <nccl.h>
+#include <nccl_device.h>
+#include <vector>
+
+#include <deep_ep/async_moe/compiled.cuh>
+#include <deep_ep/common/exception.cuh>
+
+#include "launch.hpp"
+
+
+
+namespace deep_ep::elastic {
+
+class DispatchRuntime final : public LaneLauncher<DispatchRuntime> {
+public:
+    struct Args {
+        // Templated arguments
+        bool is_scaleup_nvlink;
+        bool do_cpu_sync;
+        bool reuse_slot_indices;
+        bool emit_streaming_signals;
+        bool emit_streaming_counts;
+        bool bypass_legacy_completion;
+        int num_notify_warps;
+        int num_dispatch_warps; // For hybrid dispatch
+        int num_scaleout_warps, num_forward_warps; // For direct dispatch
+        int num_scaleout_ranks, num_scaleup_ranks;
+        int num_hidden_bytes, num_sf_packs;
+        int num_max_tokens_per_rank;
+        int num_experts, num_topk, expert_alignment;
+        int num_qps;
+        int64_t num_timeout_cycles;
+
+        // Parameters
+        void* x; sf_pack_t* sf; topk_idx_t* topk_idx; float* topk_weights;
+        topk_idx_t* copied_topk_idx;
+        int* cumulative_local_expert_recv_stats;
+        int* psum_num_recv_tokens_per_scaleup_rank;
+        int* psum_num_recv_tokens_per_expert;
+        int* num_unaligned_recv_tokens_per_expert;
+        int* dst_buffer_slot_idx;
+        int* token_metadata_at_forward;
+        int num_tokens;
+        int sf_token_stride, sf_hidden_stride;
+        deep_jit::NoRefPtr nccl_dev_comm;
+        ncclWindow_t nccl_window;
+        void* buffer;
+        void* workspace; void* mapped_host_workspace;
+        int scaleout_rank_idx, scaleup_rank_idx;
+        uint64_t streaming_generation;
+
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        std::string header_name, func_name;
+        if (args.num_scaleout_ranks == 1) {
+            header_name = "dispatch";
+            func_name = std::format("dispatch_impl<{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}>",
+                args.is_scaleup_nvlink,
+                args.do_cpu_sync,
+                args.reuse_slot_indices,
+                args.emit_streaming_signals,
+                args.bypass_legacy_completion,
+                args.emit_streaming_counts,
+                args.launch_args.grid_dim.first,
+                args.num_notify_warps, args.num_dispatch_warps,
+                args.num_scaleup_ranks,
+                args.num_hidden_bytes, args.num_sf_packs,
+                args.num_max_tokens_per_rank,
+                args.num_experts, args.num_topk, args.expert_alignment,
+                args.num_qps, args.num_timeout_cycles);
+        } else {
+            header_name = "hybrid_dispatch";
+            func_name = std::format("hybrid_dispatch_impl<{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}>",
+                args.do_cpu_sync,
+                args.reuse_slot_indices,
+                args.launch_args.grid_dim.first,
+                args.num_notify_warps, args.num_scaleout_warps, args.num_forward_warps,
+                args.num_scaleout_ranks, args.num_scaleup_ranks,
+                args.num_hidden_bytes, args.num_sf_packs,
+                args.num_max_tokens_per_rank,
+                args.num_experts, args.num_topk, args.expert_alignment,
+                args.num_qps, args.num_timeout_cycles);
+        }
+
+        return std::format(R"(
+#include <deep_ep/async_moe/{}.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&{});
+}}
+)", header_name, func_name);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config, Args args) {
+        if (args.num_scaleout_ranks == 1) {
+            ::deep_ep::jit->launch(kernel, config,
+                args.x, args.sf, args.topk_idx, args.topk_weights,
+                args.copied_topk_idx,
+                args.cumulative_local_expert_recv_stats,
+                args.psum_num_recv_tokens_per_scaleup_rank,
+                args.psum_num_recv_tokens_per_expert,
+                args.num_unaligned_recv_tokens_per_expert,
+                args.dst_buffer_slot_idx,
+                args.num_tokens,
+                args.sf_token_stride, args.sf_hidden_stride,
+                args.nccl_dev_comm, args.nccl_window,
+                args.buffer,
+                args.workspace, args.mapped_host_workspace,
+                args.scaleup_rank_idx,
+                args.streaming_generation);
+        } else {
+            ::deep_ep::jit->launch(kernel, config,
+                args.x, args.sf, args.topk_idx, args.topk_weights,
+                args.copied_topk_idx,
+                args.cumulative_local_expert_recv_stats,
+                args.psum_num_recv_tokens_per_scaleup_rank,
+                args.psum_num_recv_tokens_per_expert,
+                args.num_unaligned_recv_tokens_per_expert,
+                args.dst_buffer_slot_idx,
+                args.token_metadata_at_forward,
+                args.num_tokens,
+                args.sf_token_stride, args.sf_hidden_stride,
+                args.nccl_dev_comm, args.nccl_window,
+                args.buffer,
+                args.workspace, args.mapped_host_workspace,
+                args.scaleout_rank_idx, args.scaleup_rank_idx
+            );
+        }
+    }
+};
+
+class DispatchStreamingPublishRuntime final
+    : public LaneLauncher<DispatchStreamingPublishRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts;
+        deep_jit::NoRefPtr nccl_dev_comm;
+        ncclWindow_t nccl_window;
+        void* workspace;
+        int source_rank_idx;
+        uint64_t generation;
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_streaming_publish_impl<{}, {}>);
+}}
+)", args.num_ranks, args.num_experts);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config,
+                            Args args) {
+        ::deep_ep::jit->launch(kernel, config,
+            args.nccl_dev_comm, args.nccl_window, args.workspace,
+            args.source_rank_idx, args.generation);
+    }
+};
+
+static void launch_dispatch_streaming_publish(
+    const deep_jit::NoRefPtr& nccl_dev_comm,
+    const ncclWindow_t& nccl_window,
+    void* workspace,
+    const int& source_rank_idx,
+    const uint64_t& generation,
+    const int& num_ranks,
+    const int& num_experts,
+    const at::cuda::CUDAStream& stream) {
+    const DispatchStreamingPublishRuntime::Args args = {
+        .num_ranks = num_ranks,
+        .num_experts = num_experts,
+        .nccl_dev_comm = nccl_dev_comm,
+        .nccl_window = nccl_window,
+        .workspace = workspace,
+        .source_rank_idx = source_rank_idx,
+        .generation = generation,
+        .launch_args = LaneLaunchArgs(1, 32, 0)};
+    const auto code = DispatchStreamingPublishRuntime::generate(args);
+    const auto runtime = ::deep_ep::jit->compile(
+        "dispatch_streaming_publish", code);
+    DispatchStreamingPublishRuntime::launch(runtime, args, stream);
+}
+
+class DispatchStreamingAckRuntime final
+    : public LaneLauncher<DispatchStreamingAckRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts;
+        deep_jit::NoRefPtr nccl_dev_comm;
+        ncclWindow_t nccl_window;
+        void* workspace;
+        int destination_rank_idx;
+        uint64_t generation;
+        uint32_t source_rank_mask;
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_reuse.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_streaming_ack_impl<{}, {}>);
+}}
+)", args.num_ranks, args.num_experts);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config,
+                            Args args) {
+        ::deep_ep::jit->launch(kernel, config,
+            args.nccl_dev_comm, args.nccl_window, args.workspace,
+            args.destination_rank_idx, args.generation,
+            args.source_rank_mask);
+    }
+};
+
+static void launch_dispatch_streaming_ack(
+    const deep_jit::NoRefPtr& nccl_dev_comm,
+    const ncclWindow_t& nccl_window,
+    void* workspace,
+    const int& destination_rank_idx,
+    const uint64_t& generation,
+    const int& num_ranks,
+    const int& num_experts,
+    const at::cuda::CUDAStream& stream,
+    const uint32_t& source_rank_mask = ~uint32_t{0}) {
+    const DispatchStreamingAckRuntime::Args args = {
+        .num_ranks = num_ranks,
+        .num_experts = num_experts,
+        .nccl_dev_comm = nccl_dev_comm,
+        .nccl_window = nccl_window,
+        .workspace = workspace,
+        .destination_rank_idx = destination_rank_idx,
+        .generation = generation,
+        .source_rank_mask = source_rank_mask,
+        .launch_args = LaneLaunchArgs(1, 32, 0)};
+    const auto runtime = ::deep_ep::jit->compile(
+        "dispatch_streaming_ack",
+        DispatchStreamingAckRuntime::generate(args));
+    DispatchStreamingAckRuntime::launch(runtime, args, stream);
+}
+
+class DispatchStreamingLaneAckRuntime final
+    : public LaneLauncher<DispatchStreamingLaneAckRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts;
+        int64_t num_timeout_cycles;
+        deep_jit::NoRefPtr nccl_dev_comm;
+        ncclWindow_t nccl_window;
+        void* workspace;
+        int destination_rank_idx;
+        int source_rank_idx;
+        uint64_t generation;
+        const int* empty_counts;
+        int64_t* certificates;
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_reuse.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&{}<{}, {}, {}>);
+}}
+)", args.empty_counts ? "dispatch_streaming_empty_returns_impl" : "dispatch_streaming_lane_ack_impl", args.num_ranks, args.num_experts, args.num_timeout_cycles);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config,
+                            Args args) {
+        if (args.empty_counts) {
+            ::deep_ep::jit->launch(kernel, config, args.nccl_dev_comm, args.nccl_window,
+                args.workspace, args.destination_rank_idx, args.source_rank_idx,
+                args.generation, args.empty_counts, args.certificates);
+            return;
+        }
+        ::deep_ep::jit->launch(kernel, config,
+            args.nccl_dev_comm, args.nccl_window, args.workspace,
+            args.destination_rank_idx, args.source_rank_idx,
+            args.generation);
+    }
+};
+
+static void launch_dispatch_streaming_lane_ack(
+    const deep_jit::NoRefPtr& nccl_dev_comm,
+    const ncclWindow_t& nccl_window,
+    void* workspace,
+    const int& destination_rank_idx,
+    const int& source_rank_idx,
+    const uint64_t& generation,
+    const int& num_ranks,
+    const int& num_experts,
+    const int64_t& num_timeout_cycles,
+    const at::cuda::CUDAStream& stream,
+    const bool prepare_only = false, const int* empty_counts = nullptr,
+    int64_t* certificates = nullptr) {
+    const DispatchStreamingLaneAckRuntime::Args args = {
+        .num_ranks = num_ranks,
+        .num_experts = num_experts,
+        .num_timeout_cycles = num_timeout_cycles,
+        .nccl_dev_comm = nccl_dev_comm,
+        .nccl_window = nccl_window,
+        .workspace = workspace,
+        .destination_rank_idx = destination_rank_idx,
+        .source_rank_idx = source_rank_idx,
+        .generation = generation,
+        .empty_counts = empty_counts, .certificates = certificates,
+        .launch_args = LaneLaunchArgs(empty_counts ? num_ranks : 1, 32, 0)};
+    const auto runtime = ::deep_ep::jit->compile(
+        "dispatch_streaming_lane_ack",
+        DispatchStreamingLaneAckRuntime::generate(args));
+    DispatchStreamingLaneAckRuntime::launch(runtime, args, stream, prepare_only);
+}
+
+class DispatchStreamingReuseWaitRuntime final
+    : public LaneLauncher<DispatchStreamingReuseWaitRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts;
+        int64_t num_timeout_cycles;
+        void* workspace;
+        int source_rank_idx;
+        uint64_t previous_generation;
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_reuse.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_streaming_reuse_wait_impl<{}, {}, {}>);
+}}
+)", args.num_ranks, args.num_experts, args.num_timeout_cycles);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config,
+                            Args args) {
+        ::deep_ep::jit->launch(kernel, config, args.workspace,
+            args.source_rank_idx, args.previous_generation);
+    }
+};
+
+static void launch_dispatch_streaming_reuse_wait(
+    void* workspace,
+    const int& source_rank_idx,
+    const uint64_t& previous_generation,
+    const int& num_ranks,
+    const int& num_experts,
+    const int64_t& num_timeout_cycles,
+    const at::cuda::CUDAStream& stream) {
+    const DispatchStreamingReuseWaitRuntime::Args args = {
+        .num_ranks = num_ranks,
+        .num_experts = num_experts,
+        .num_timeout_cycles = num_timeout_cycles,
+        .workspace = workspace,
+        .source_rank_idx = source_rank_idx,
+        .previous_generation = previous_generation,
+        .launch_args = LaneLaunchArgs(1, 32, 0)};
+    const auto runtime = ::deep_ep::jit->compile(
+        "dispatch_streaming_reuse_wait",
+        DispatchStreamingReuseWaitRuntime::generate(args));
+    DispatchStreamingReuseWaitRuntime::launch(runtime, args, stream);
+}
+
+constexpr int kNumNotifyWarps = 4;
+
+static int get_num_notify_smem_bytes(const int& num_ranks, const int& num_experts) {
+    return math::align(num_ranks + num_experts, kNumNotifyWarps * 32) * sizeof(int);
+}
+
+static layout::TokenLayout get_dispatch_token_layout(
+    const int& hidden, const int& elem_size, const int& num_sf_packs, const int& num_topk) {
+    return layout::TokenLayout(hidden * elem_size, num_sf_packs * sizeof(sf_pack_t), num_topk, true);
+}
+
+static void launch_dispatch(void* x, void* sf,
+                            topk_idx_t* topk_idx, float* topk_weights,
+                            topk_idx_t* copied_topk_idx,
+                            int* cumulative_local_expert_recv_stats,
+                            int* psum_num_recv_tokens_per_scaleup_rank,
+                            int* psum_num_recv_tokens_per_expert,
+                            int* num_unaligned_recv_tokens_per_expert,
+                            int* dst_buffer_slot_idx,
+                            int* token_metadata_at_forward,
+                            const int& num_tokens, const int& num_max_tokens_per_rank,
+                            const int& hidden, const int& elem_size,
+                            const int& num_sf_packs, const int& sf_token_stride, const int& sf_hidden_stride,
+                            const int& num_experts, const int& num_topk, const int& expert_alignment,
+                            const deep_jit::NoRefPtr& nccl_dev_comm, const ncclWindow_t& nccl_window,
+                            void* buffer,
+                            void* workspace, void* mapped_host_workspace,
+                            const int& scaleout_rank_idx, const int& scaleup_rank_idx,
+                            const int& num_scaleout_ranks, const int& num_scaleup_ranks,
+                            const bool& is_scaleup_nvlink,
+                            const int& num_sms, const int& num_channels_per_sm,
+                            const int& num_smem_bytes,
+                            const int& num_qps, const int64_t& num_timeout_cycles,
+                            const bool& cached_mode,
+                            const bool& emit_streaming_signals,
+                            const bool& bypass_legacy_completion,
+                            const uint64_t& streaming_generation,
+                            const bool& do_cpu_sync,
+                            const at::cuda::CUDAStream& stream) {
+    // Cached mode does not support expert token counting
+    if (cached_mode)
+        EP_HOST_ASSERT(cumulative_local_expert_recv_stats == nullptr);
+
+    // Utils
+    const auto num_ranks = num_scaleout_ranks * num_scaleup_ranks;
+
+    // Notify warps
+    // TODO: why don't we use 4 notify warps?
+    const int num_notify_warps = cached_mode ? 0 : kNumNotifyWarps;
+    const bool reuse_slot_indices = cached_mode;
+    const int num_notify_smem_bytes = cached_mode ? 0 : get_num_notify_smem_bytes(num_ranks, num_experts);
+    EP_HOST_ASSERT(num_notify_warps % 4 == 0);
+
+    // Other warps
+    int num_dispatch_warps = 0;
+    int num_scaleout_warps = 0, num_forward_warps = 0;
+    int num_threads = 0;
+
+    // Maximize shared memory utilization
+    if (num_scaleout_ranks == 1) {
+        const auto token_layout = get_dispatch_token_layout(hidden, elem_size, num_sf_packs, num_topk);
+        num_dispatch_warps = std::min<int>(
+            (num_smem_bytes - num_notify_smem_bytes) / token_layout.get_num_bytes<true>(), 32 - num_notify_warps);
+        num_threads = (num_notify_warps + num_dispatch_warps) * 32;
+    } else {
+        // Hybrid kernels
+        num_scaleout_warps = num_channels_per_sm;
+        num_forward_warps = num_channels_per_sm;
+        num_threads = (num_notify_warps + num_scaleout_warps + num_forward_warps) * 32;
+    }
+
+    // Generate, build and launch
+    const DispatchRuntime::Args args = {
+        .is_scaleup_nvlink = is_scaleup_nvlink,
+        .do_cpu_sync = do_cpu_sync,
+        .reuse_slot_indices = reuse_slot_indices,
+        .emit_streaming_signals = emit_streaming_signals,
+        .emit_streaming_counts = emit_streaming_signals and get_env<int>("EP_STREAMING_DIRECT_MERGED_X", 0) != 0,
+        .bypass_legacy_completion = bypass_legacy_completion,
+        .num_notify_warps = num_notify_warps,
+        .num_dispatch_warps = num_dispatch_warps,
+        .num_scaleout_warps = num_scaleout_warps, .num_forward_warps = num_forward_warps,
+        .num_scaleout_ranks = num_scaleout_ranks, .num_scaleup_ranks = num_scaleup_ranks,
+        .num_hidden_bytes = hidden * elem_size, .num_sf_packs = num_sf_packs,
+        .num_max_tokens_per_rank = num_max_tokens_per_rank,
+        .num_experts = num_experts, .num_topk = num_topk, .expert_alignment = expert_alignment,
+        .num_qps = num_qps, .num_timeout_cycles = num_timeout_cycles,
+        .x = x, .sf = static_cast<sf_pack_t*>(sf), .topk_idx = topk_idx, .topk_weights = topk_weights,
+        .copied_topk_idx = copied_topk_idx,
+        .cumulative_local_expert_recv_stats = cumulative_local_expert_recv_stats,
+        .psum_num_recv_tokens_per_scaleup_rank = psum_num_recv_tokens_per_scaleup_rank,
+        .psum_num_recv_tokens_per_expert = psum_num_recv_tokens_per_expert,
+        .num_unaligned_recv_tokens_per_expert = num_unaligned_recv_tokens_per_expert,
+        .dst_buffer_slot_idx = dst_buffer_slot_idx,
+        .token_metadata_at_forward = token_metadata_at_forward,
+        .num_tokens = num_tokens,
+        .sf_token_stride = sf_token_stride, .sf_hidden_stride = sf_hidden_stride,
+        .nccl_dev_comm = nccl_dev_comm, .nccl_window = nccl_window,
+        .buffer = buffer,
+        .workspace = workspace, .mapped_host_workspace = mapped_host_workspace,
+        .scaleout_rank_idx = scaleout_rank_idx, .scaleup_rank_idx = scaleup_rank_idx,
+        .streaming_generation = streaming_generation,
+        // NOTES: make cluster dim 2 to overlap with clustered computation kernels
+        .launch_args = LaneLaunchArgs(num_sms, num_threads, num_smem_bytes, 2 - (num_sms % 2), true)};
+    const auto code = DispatchRuntime::generate(args);
+    const auto runtime = ::deep_ep::jit->compile("dispatch", code);
+    DispatchRuntime::launch(runtime, args, stream);
+    if (emit_streaming_signals) {
+        EP_HOST_ASSERT(num_scaleout_ranks == 1 and is_scaleup_nvlink and
+                       not cached_mode);
+        launch_dispatch_streaming_publish(
+            nccl_dev_comm, nccl_window, workspace,
+            scaleup_rank_idx, streaming_generation,
+            num_scaleup_ranks, num_experts, stream);
+    }
+}
+
+class DispatchStreamingMergedPrefixRuntime final : public LaneLauncher<DispatchStreamingMergedPrefixRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts;
+        int source_start, source_stop, lane_capacity;
+        void* workspace;
+        int *lane_control, *merged_offsets;
+        uint64_t generation;
+        LaneLaunchArgs launch_args;
+    };
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_merged.cuh>
+using namespace deep_ep::elastic;
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_streaming_merged_prefix_impl<{}, {}, {}>);
+}}
+)", args.num_ranks, args.num_experts, streaming::kExpertAlignmentRows);
+    }
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config, Args args) {
+        ::deep_ep::jit->launch(kernel, config, args.workspace,
+            args.lane_control, args.merged_offsets, args.generation,
+            args.source_start, args.source_stop, args.lane_capacity);
+    }
+};
+
+static void launch_streaming_merged_prefix(void* workspace, int* lane_control, int* merged_offsets,
+    int num_ranks, int num_experts, uint64_t generation, int source_start, int source_stop,
+    int lane_capacity, const at::cuda::CUDAStream& stream) {
+    const auto merged_workspace = layout::WorkspaceLayout(workspace, 1, num_ranks, num_experts);
+    for (int source = source_start; source < source_stop; ++source) {
+        const auto* control = merged_workspace.get_streaming_lane_control_ptr(source);
+        CUDA_DRIVER_CHECK(cuStreamWaitValue64_v2(stream.stream(),
+            reinterpret_cast<CUdeviceptr>(&control->counts_done_seq), generation, CU_STREAM_WAIT_VALUE_EQ));
+    }
+    const DispatchStreamingMergedPrefixRuntime::Args args = {
+        .num_ranks = num_ranks, .num_experts = num_experts,
+        .source_start = source_start, .source_stop = source_stop, .lane_capacity = lane_capacity,
+        .workspace = workspace,
+        .lane_control = lane_control, .merged_offsets = merged_offsets, .generation = generation,
+        .launch_args = LaneLaunchArgs(1, 32, 0)};
+    const auto runtime = ::deep_ep::jit->compile("streaming_merged_prefix",
+        DispatchStreamingMergedPrefixRuntime::generate(args));
+    DispatchStreamingMergedPrefixRuntime::launch(runtime, args, stream);
+}
+
+class DispatchStreamingCopyRuntime final : public LaneLauncher<DispatchStreamingCopyRuntime> {
+public:
+    struct Args {
+        // Templated arguments
+        int num_warps, num_ranks;
+        int num_hidden_bytes, num_sf_packs;
+        int num_max_tokens_per_rank;
+        int num_experts, num_topk;
+        int expert_alignment;
+        bool direct_merged_x;
+        bool pair_enqueue, compact_x, single_slot, borrow_ingress;
+        bool empty_sources;
+        int cluster_ctas, cluster_min_tokens;
+        int64_t num_timeout_cycles;
+
+        // Parameters
+        void *buffer, *workspace;
+        void *packed_x, *packed_sf;
+        float* packed_topk_weights;
+        int* packed_src_metadata;
+        int* packed_lane_control;
+        const int* merged_offsets;
+        int packed_x_row_stride_bytes;
+        int packed_sf_lane_stride, packed_sf_token_stride;
+        int packed_sf_hidden_stride;
+        int destination_rank_idx, source_rank_idx;
+        uint64_t generation;
+        unsigned long long* pair_control;
+        uint64_t pair_publication_value;
+        int* route_to_token;
+        int* slot_psum;
+        int slot_source;
+
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        if (args.empty_sources) {
+            return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_copy.cuh>
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&deep_ep::elastic::dispatch_empty_sources_impl<{}, {}>);
+}}
+)", args.num_ranks, args.num_experts);
+        }
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_streaming_copy.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_streaming_copy_impl<{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}>);
+}}
+)",
+                           args.num_warps, args.num_ranks,
+                           args.num_hidden_bytes, args.num_sf_packs,
+                           args.num_max_tokens_per_rank,
+                           args.num_experts, args.num_topk,
+                           args.num_timeout_cycles, args.expert_alignment, args.direct_merged_x, args.pair_enqueue,
+                           args.cluster_ctas, args.cluster_min_tokens, args.compact_x, args.single_slot, args.borrow_ingress);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config, Args args) {
+        if (args.empty_sources) {
+            ::deep_ep::jit->launch(kernel, config, args.workspace, args.packed_lane_control,
+                                    args.slot_source, args.generation);
+            return;
+        }
+        ::deep_ep::jit->launch(kernel, config,
+            args.buffer, args.workspace,
+            args.packed_x, args.packed_sf,
+            args.packed_topk_weights,
+            args.packed_src_metadata,
+            args.packed_lane_control,
+            args.merged_offsets,
+            args.packed_x_row_stride_bytes, args.packed_sf_lane_stride,
+            args.packed_sf_token_stride, args.packed_sf_hidden_stride,
+            args.destination_rank_idx, args.source_rank_idx,
+            args.generation, args.pair_control, args.pair_publication_value, args.route_to_token, args.slot_psum, args.slot_source);
+    }
+};
+
+static void launch_dispatch_streaming_copy(
+    void* buffer, void* workspace,
+    void* packed_x, void* packed_sf,
+    float* packed_topk_weights,
+    int* packed_src_metadata,
+    int* packed_lane_control,
+    const int* merged_offsets,
+    const int& native_expert_alignment,
+    const int& packed_x_row_stride_bytes, const int& packed_sf_lane_stride,
+    const int& packed_sf_token_stride, const int& packed_sf_hidden_stride,
+    const int& destination_rank_idx,
+    const uint64_t& generation,
+    const int& num_ranks,
+    const int& num_hidden_bytes, const int& num_sf_packs,
+    const int& num_max_tokens_per_rank,
+    const int& num_experts, const int& num_topk,
+    const int& num_smem_bytes,
+    const int64_t& num_timeout_cycles,
+    const std::vector<at::cuda::CUDAStream>& source_streams,
+    const std::optional<torch::Tensor>& pair_storage,
+    const uint64_t pair_publication_value,
+    const uintptr_t pair_initialized_event,
+    int* route_to_token = nullptr, int* slot_psum = nullptr, int slot_source = -1,
+    uintptr_t input_available_event = 0, bool prepare_single_slot = false, bool borrow_ingress = false,
+    bool group_empty = false, bool prefill_lanes = false) {
+    EP_HOST_ASSERT(source_streams.size() == static_cast<size_t>(num_ranks));
+    const auto token_layout = layout::TokenLayout(
+        num_hidden_bytes, num_sf_packs * sizeof(sf_pack_t), num_topk, true);
+    // Each source owns one FIFO and one generation completion, regardless of grid size.
+    const auto copy_warps = get_env<std::string>("EP_STREAMING_COPY_NUM_WARPS", "2");
+    EP_HOST_ASSERT(copy_warps == "2" or copy_warps == "4" or
+                   copy_warps == "8" or copy_warps == "16");
+    const auto copy_device_wait = prefill_lanes ? "1" : get_env<std::string>("EP_STREAMING_COPY_DEVICE_WAIT", "0");
+    EP_HOST_ASSERT(copy_device_wait == "0" or copy_device_wait == "1");
+    const auto cluster_ctas = prefill_lanes ? 1 : get_env<int>("EP_STREAMING_COPY_CLUSTER_CTAS", 1);
+    EP_HOST_ASSERT(cluster_ctas == 1 or cluster_ctas == 2 or cluster_ctas == 4 or cluster_ctas == 8);
+    const auto cluster_min_tokens = cluster_ctas > 1 ?
+        get_env<int>("EP_STREAMING_COPY_CLUSTER_MIN_TOKENS", 256) : 1;
+    EP_HOST_ASSERT(cluster_min_tokens > 0);
+    if (cluster_ctas > 1) {
+        // Wait on the source doorbell before consuming cluster residency.
+        EP_HOST_ASSERT((num_ranks == 4 or (num_ranks == 8 and route_to_token != nullptr)) and
+                       copy_device_wait == "1" and merged_offsets == nullptr and
+                       ::deep_ep::jit->device.get_arch_major() == 9);
+    }
+    EP_HOST_ASSERT(route_to_token == nullptr or ((num_ranks == 4 or num_ranks == 8) and merged_offsets == nullptr));
+    const auto num_warps = std::min(
+        num_smem_bytes / token_layout.get_num_bytes<true>(), std::stoi(copy_warps));
+    EP_HOST_ASSERT(num_warps > 0);
+    const auto streaming_smem_bytes = num_warps * token_layout.get_num_bytes<true>();
+
+    const DispatchStreamingCopyRuntime::Args args = {
+        .num_warps = num_warps, .num_ranks = num_ranks,
+        .num_hidden_bytes = num_hidden_bytes, .num_sf_packs = num_sf_packs,
+        .num_max_tokens_per_rank = num_max_tokens_per_rank,
+        .num_experts = num_experts, .num_topk = num_topk,
+        .expert_alignment = native_expert_alignment,
+        .direct_merged_x = merged_offsets != nullptr,
+        .pair_enqueue = pair_storage.has_value(),
+        .compact_x = route_to_token != nullptr && slot_psum == nullptr,
+        .single_slot = slot_psum != nullptr,
+        .borrow_ingress = borrow_ingress,
+        .cluster_ctas = cluster_ctas, .cluster_min_tokens = cluster_min_tokens,
+        .num_timeout_cycles = num_timeout_cycles,
+        .buffer = buffer, .workspace = workspace,
+        .packed_x = packed_x, .packed_sf = packed_sf,
+        .packed_topk_weights = packed_topk_weights,
+        .packed_src_metadata = packed_src_metadata,
+        .packed_lane_control = packed_lane_control,
+        .merged_offsets = merged_offsets,
+        .packed_x_row_stride_bytes = packed_x_row_stride_bytes,
+        .packed_sf_lane_stride = packed_sf_lane_stride,
+        .packed_sf_token_stride = packed_sf_token_stride,
+        .packed_sf_hidden_stride = packed_sf_hidden_stride,
+        .destination_rank_idx = destination_rank_idx,
+        .source_rank_idx = 0,
+        .generation = generation,
+        .pair_control = pair_storage.has_value() ?
+            reinterpret_cast<unsigned long long*>(pair_storage->data_ptr<int64_t>()) : nullptr,
+        .pair_publication_value = pair_publication_value,
+        .route_to_token = route_to_token, .slot_psum = slot_psum, .slot_source = slot_source,
+        .launch_args = LaneLaunchArgs(cluster_ctas, num_warps * 32, streaming_smem_bytes, cluster_ctas)};
+    const auto code = DispatchStreamingCopyRuntime::generate(args);
+    // The specialization is identical for every source: build it once, then
+    // pass source_rank_idx as a runtime argument to one grid on each FIFO.
+    const auto runtime = ::deep_ep::jit->compile("dispatch_streaming_copy", code);
+    if (prepare_single_slot && !args.single_slot) {
+        // Cold allocation of the compact layout precedes the first direct
+        // generation. Compile its variant now, before any timed replay.
+        auto direct = args;
+        direct.single_slot = true;
+        direct.compact_x = false;
+        direct.borrow_ingress = false;
+        ::deep_ep::jit->compile("dispatch_streaming_copy", DispatchStreamingCopyRuntime::generate(direct));
+    }
+    const bool batch_empty = num_ranks == 8 && get_env<int>("EP_STREAMING_BATCH_EMPTY_RETURNS", 0);
+    auto empty = args;
+    empty.empty_sources = true;
+    empty.launch_args = LaneLaunchArgs(num_ranks, 32);
+    std::shared_ptr<deep_jit::cuda::Kernel> empty_kernel;
+    if (batch_empty && (args.single_slot || prepare_single_slot))
+        empty_kernel = ::deep_ep::jit->compile("dispatch_empty_sources", DispatchStreamingCopyRuntime::generate(empty));
+    const bool grouped = batch_empty && args.single_slot && group_empty;
+    const int empty_fifo = (slot_source + 1) % num_ranks;
+    EP_HOST_ASSERT(!grouped || (copy_device_wait == "1" && !pair_storage));
+    for (int source_rank_idx = 0; source_rank_idx < num_ranks; ++ source_rank_idx) {
+        if (source_rank_idx == slot_source) {
+            CUDA_RUNTIME_CHECK(cudaStreamWaitEvent(source_streams[source_rank_idx].stream(),
+                reinterpret_cast<cudaEvent_t>(input_available_event), 0));
+        }
+        if (pair_storage.has_value()) {
+            // The caller retains the owning Torch event until retirement.
+            // This captures its current record without a host query/sync.
+            CUDA_RUNTIME_CHECK(cudaStreamWaitEvent(source_streams[source_rank_idx].stream(),
+                reinterpret_cast<cudaEvent_t>(pair_initialized_event), 0));
+            pair_storage->record_stream(source_streams[source_rank_idx]);
+        }
+        if (copy_device_wait == "1") {
+            // Do not reserve the copy CTA's registers/shared memory while
+            // upstream attention/projection is still producing this payload.
+            const auto workspace_layout = layout::WorkspaceLayout(workspace, 1, num_ranks, num_experts);
+            auto* control = workspace_layout.get_streaming_lane_control_ptr(source_rank_idx);
+            const int fifo = grouped && source_rank_idx != slot_source ? empty_fifo : source_rank_idx;
+            CUDA_DRIVER_CHECK(cuStreamWaitValue64_v2(
+                source_streams[fifo].stream(),
+                reinterpret_cast<CUdeviceptr>(&control->payload_done_seq),
+                generation, CU_STREAM_WAIT_VALUE_EQ));
+        }
+        if (grouped && source_rank_idx != slot_source) continue;
+        auto source_args = args;
+        source_args.source_rank_idx = source_rank_idx;
+        DispatchStreamingCopyRuntime::launch(
+            runtime, source_args, source_streams[source_rank_idx]);
+    }
+    if (grouped)
+        DispatchStreamingCopyRuntime::launch(empty_kernel, empty, source_streams[empty_fifo]);
+}
+
+class DispatchRankReadyPrefixRuntime final : public LaneLauncher<DispatchRankReadyPrefixRuntime> {
+public:
+    struct Args {
+        int num_ranks, num_experts, expert_alignment;
+        int64_t num_timeout_cycles;
+        void* workspace;
+        int* psum_num_recv_tokens_per_rank;
+        int* psum_num_recv_tokens_per_expert;
+        int* num_unaligned_recv_tokens_per_expert;
+        int* cumulative_local_expert_recv_stats;
+        int destination_rank_idx;
+        uint64_t generation;
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_rank_ready.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_rank_ready_prefix_impl<{}, {}, {}, {}>);
+}}
+)",
+                           args.num_ranks, args.num_experts,
+                           args.expert_alignment, args.num_timeout_cycles);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config,
+                            Args args) {
+        ::deep_ep::jit->launch(kernel, config,
+            args.workspace,
+            args.psum_num_recv_tokens_per_rank,
+            args.psum_num_recv_tokens_per_expert,
+            args.num_unaligned_recv_tokens_per_expert,
+            args.cumulative_local_expert_recv_stats,
+            args.destination_rank_idx,
+            args.generation);
+    }
+};
+
+static void launch_dispatch_rank_ready_prefix(
+    void* workspace,
+    int* psum_num_recv_tokens_per_rank,
+    int* psum_num_recv_tokens_per_expert,
+    int* num_unaligned_recv_tokens_per_expert,
+    int* cumulative_local_expert_recv_stats,
+    const int& destination_rank_idx,
+    const uint64_t& generation,
+    const int& num_ranks,
+    const int& num_experts,
+    const int& expert_alignment,
+    const int64_t& num_timeout_cycles,
+    const at::cuda::CUDAStream& stream) {
+    const DispatchRankReadyPrefixRuntime::Args args = {
+        .num_ranks = num_ranks,
+        .num_experts = num_experts,
+        .expert_alignment = expert_alignment,
+        .num_timeout_cycles = num_timeout_cycles,
+        .workspace = workspace,
+        .psum_num_recv_tokens_per_rank = psum_num_recv_tokens_per_rank,
+        .psum_num_recv_tokens_per_expert = psum_num_recv_tokens_per_expert,
+        .num_unaligned_recv_tokens_per_expert = num_unaligned_recv_tokens_per_expert,
+        .cumulative_local_expert_recv_stats = cumulative_local_expert_recv_stats,
+        .destination_rank_idx = destination_rank_idx,
+        .generation = generation,
+        .launch_args = LaneLaunchArgs(1, 32, 0)};
+    const auto code = DispatchRankReadyPrefixRuntime::generate(args);
+    const auto runtime = ::deep_ep::jit->compile("dispatch_rank_ready_prefix", code);
+    DispatchRankReadyPrefixRuntime::launch(runtime, args, stream);
+}
+
+class DispatchCopyEpilogueRuntime final : public LaneLauncher<DispatchCopyEpilogueRuntime> {
+public:
+    struct Args {
+        // Templated arguments
+        bool wait_for_dispatch, do_expand, cached_mode, do_zero_padding;
+        int num_channels;
+        int num_warps;
+        int num_scaleout_ranks, num_scaleup_ranks;
+        int num_hidden_bytes, num_sf_packs;
+        int num_max_tokens_per_rank;
+        int num_experts, num_topk, expert_alignment;
+
+        // Parameters
+        void *buffer, *workspace;
+        int* psum_num_recv_tokens_per_scaleup_rank;
+        int* psum_num_recv_tokens_per_expert;
+        void* recv_x; void* recv_sf;
+        topk_idx_t* recv_topk_idx; float* recv_topk_weights;
+        int* recv_src_metadata;
+        int* channel_linked_list;
+        int* num_unaligned_recv_tokens_per_expert;
+        int num_recv_tokens;
+        int recv_sf_token_stride, recv_sf_hidden_stride;
+        int scaleout_rank_idx, scaleup_rank_idx;
+
+        LaneLaunchArgs launch_args;
+    };
+
+    static std::string generate_impl(const Args& args) {
+        return std::format(R"(
+#include <deep_ep/async_moe/dispatch_copy_epilogue.cuh>
+
+using namespace deep_ep::elastic;
+
+static void __instantiate_kernel() {{
+    auto ptr = reinterpret_cast<void*>(&dispatch_copy_epilogue_impl<{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}>);
+}}
+)",
+                           args.wait_for_dispatch,
+                           args.do_expand, args.cached_mode, args.do_zero_padding,
+                           args.launch_args.grid_dim.first, args.num_channels, args.num_warps,
+                           args.num_scaleout_ranks, args.num_scaleup_ranks,
+                           args.num_hidden_bytes, args.num_sf_packs,
+                           args.num_max_tokens_per_rank,
+                           args.num_experts, args.num_topk, args.expert_alignment);
+    }
+
+    static void launch_impl(const std::shared_ptr<deep_jit::cuda::Kernel>& kernel, const deep_jit::cuda::LaunchOptions& config, Args args) {
+        ::deep_ep::jit->launch(kernel, config,
+                                                 args.buffer, args.workspace,
+                                                 args.psum_num_recv_tokens_per_scaleup_rank,
+                                                 args.psum_num_recv_tokens_per_expert,
+                                                 args.recv_x, args.recv_sf, args.recv_topk_idx, args.recv_topk_weights,
+                                                 args.recv_src_metadata,
+                                                 args.channel_linked_list,
+                                                 args.num_unaligned_recv_tokens_per_expert,
+                                                 args.num_recv_tokens,
+                                                 args.recv_sf_token_stride, args.recv_sf_hidden_stride,
+                                                 args.scaleout_rank_idx, args.scaleup_rank_idx);
+    }
+};
+
+static void launch_dispatch_copy_epilogue(void* buffer, void* workspace,
+                                          int* psum_num_recv_tokens_per_scaleup_rank,
+                                          int* psum_num_recv_tokens_per_expert,
+                                          void* recv_x, void* recv_sf,
+                                          topk_idx_t* recv_topk_idx, float* recv_topk_weights,
+                                          int* recv_src_metadata,
+                                          int* channel_linked_list,
+                                          int* num_unaligned_recv_tokens_per_expert,
+                                          const int& num_recv_tokens, const int& num_max_tokens_per_rank,
+                                          const int& num_hidden_bytes,
+                                          const int& num_sf_packs, const int& recv_sf_token_stride, const int& recv_sf_hidden_stride,
+                                          const int& num_experts, const int& num_topk, const int& expert_alignment,
+                                          const int& scaleout_rank_idx, const int& scaleup_rank_idx,
+                                          const int& num_scaleout_ranks, const int& num_scaleup_ranks,
+                                          const int& num_sms, const int& num_smem_bytes,
+                                          const int& num_channels,
+                                          const bool& do_expand, const bool& cached_mode,
+                                          const bool& do_zero_padding,
+                                          const bool& wait_for_dispatch,
+                                          const at::cuda::CUDAStream& stream) {
+    // Maximize shared memory utilization
+    const auto token_layout = layout::TokenLayout(num_hidden_bytes, num_sf_packs * sizeof(sf_pack_t), num_topk, true);
+    const auto num_warps = std::min(num_smem_bytes / token_layout.get_num_bytes<true>(), 32);
+    const auto num_threads = num_warps * 32;
+
+    // Generate, build and launch
+    const DispatchCopyEpilogueRuntime::Args args = {
+        .wait_for_dispatch = wait_for_dispatch,
+        .do_expand = do_expand, .cached_mode = cached_mode, .do_zero_padding = do_zero_padding,
+        .num_channels = num_channels, .num_warps = num_warps,
+        .num_scaleout_ranks = num_scaleout_ranks, .num_scaleup_ranks = num_scaleup_ranks,
+        .num_hidden_bytes = num_hidden_bytes, .num_sf_packs = num_sf_packs,
+        .num_max_tokens_per_rank = num_max_tokens_per_rank,
+        .num_experts = num_experts, .num_topk = num_topk, .expert_alignment = expert_alignment,
+        .buffer = buffer, .workspace = workspace,
+        .psum_num_recv_tokens_per_scaleup_rank = psum_num_recv_tokens_per_scaleup_rank,
+        .psum_num_recv_tokens_per_expert = psum_num_recv_tokens_per_expert,
+        .recv_x = recv_x, .recv_sf = recv_sf,
+        .recv_topk_idx = recv_topk_idx, .recv_topk_weights = recv_topk_weights,
+        .recv_src_metadata = recv_src_metadata,
+        .channel_linked_list = channel_linked_list,
+        .num_unaligned_recv_tokens_per_expert = num_unaligned_recv_tokens_per_expert,
+        .num_recv_tokens = num_recv_tokens,
+        .recv_sf_token_stride = recv_sf_token_stride, .recv_sf_hidden_stride = recv_sf_hidden_stride,
+        .scaleout_rank_idx = scaleout_rank_idx, .scaleup_rank_idx = scaleup_rank_idx,
+        .launch_args = LaneLaunchArgs(num_sms, num_threads, num_smem_bytes, 1, false, true)};
+    const auto code = DispatchCopyEpilogueRuntime::generate(args);
+    const auto runtime = ::deep_ep::jit->compile("dispatch_copy_epilogue", code);
+    DispatchCopyEpilogueRuntime::launch(runtime, args, stream);
+}
+
+}  // namespace deep_ep::elastic
