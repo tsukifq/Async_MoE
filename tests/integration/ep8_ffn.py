@@ -221,16 +221,21 @@ def run(ep, rank, layout):
     # No server process: supply just the same topology and scoped DP counts.
     submitted_waits = []
     delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
+    fresh = False
     audit = nullcontext()
     if delta is not None:
         # Verify the actual driver arguments. A silent fallback to the
         # ordinary submitter would otherwise pass every numerical check.
         from sglang.srt.layers.moe import deepep_row_submit_ep8 as submitter
+        from sglang.srt.layers.moe import ep8_second_gate
 
         original = submitter._submit
+        fresh = getattr(ep8_second_gate, "FRESH_NOTICE", False)
 
         def capture(*args):
-            submitted_waits.append((args[3], *args[-3:]))
+            if args[11:] != ((1,) if fresh else ()):
+                raise AssertionError("Unexpected EP8 arrival counter encoding")
+            submitted_waits.append((args[3], *args[8:11]))
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture)
@@ -301,7 +306,7 @@ def run(ep, rank, layout):
         ]
         if submitted_waits[-4:] != expected or any(row[-1] for row in submitted_waits[:-4]):
             raise AssertionError(f"Unexpected second-gate submissions {submitted_waits}")
-        report.update(notice_delta=delta, waits=submitted_waits)
+        report.update(notice_delta=delta, fresh=fresh, waits=submitted_waits)
     if feedback:
         if feedback_updates != 3 or feedback._history.accepted != feedback_updates:
             raise AssertionError("Expected three complete feedback samples")

@@ -46,8 +46,8 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
     lower = np.array([g[1] for g in choices if g])[:, None, None]
     want = np.broadcast_to(lower, seen.shape)
     if fresh:
-        # A hypothetical device-side gate can also demand a notice that
-        # the first graph has not seen. The native wait is static.
+        # Match the packed device-side wait even when the first graph
+        # discovered sources whose callbacks have not run yet.
         want = np.minimum(8, np.maximum(want, seen + 1))
     threshold = np.take_along_axis(np.sort(notice), want[..., None] - 1, axis=-1)[..., 0]
     release = np.maximum(plan_end[selected], threshold) + 1000 * overhead_us

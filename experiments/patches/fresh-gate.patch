@@ -1,0 +1,187 @@
+--- a/sglang/kernels/jit/csrc/async_ffn/row_slots.cuh
++++ b/sglang/kernels/jit/csrc/async_ffn/row_slots.cuh
+@@ -5,9 +5,10 @@
+ 
+ // Native packed_ready is acquired by the hardware wait before this bounded
+-// callback. Only ingress contributes to arrivals; no ACK feeds compute.
++// callback. In packed EP8 mode a single increment advances two fields.
++// The high part counts notices. The low nibble includes a planner bias.
+ __global__ void slot_ingress_notice(uint64_t* arrivals, uint64_t* source_notice,
+-                                     uint64_t generation) {
++                                     uint64_t generation, unsigned long long step) {
+   if (threadIdx.x == 0) {
+-    atomicAdd_system(reinterpret_cast<unsigned long long*>(arrivals), 1ull);
++    atomicAdd_system(reinterpret_cast<unsigned long long*>(arrivals), step);
+     publish_host_stamp(source_notice, generation);
+   }
+@@ -75,9 +76,11 @@
+   static void begin(int64_t handle, int64_t generation,
+                     tvm::ffi::TensorView ready, tvm::ffi::TensorView channels,
+-                    tvm::ffi::TensorView arrivals, tvm::ffi::TensorView notices) {
++                    tvm::ffi::TensorView arrivals, tvm::ffi::TensorView notices,
++                    int64_t packed_gate) {
+     auto* self = reinterpret_cast<SlotNotifications*>(handle);
+     if (!self || generation <= 0 || uint64_t(generation) <= self->generation_ ||
+         self->reset_generation_ != uint64_t(generation) ||
+         (ready.numel() != 4 && ready.numel() != 8) || arrivals.numel() != 1 ||
++        (packed_gate && (packed_gate != 1 || ready.numel() != 8)) ||
+         notices.numel() != ready.numel() || channels.numel() != ready.numel() ||
+         (self->sources_ != 0 && ready.numel() != self->sources_) ||
+@@ -100,5 +103,6 @@
+           reinterpret_cast<CUdeviceptr>(packed + source * ready.stride(0)),
+           generation, CU_STREAM_WAIT_VALUE_GEQ));
+-      slot_ingress_notice<<<1, 1, 0, stream>>>(count, stamps + source, generation);
++      slot_ingress_notice<<<1, 1, 0, stream>>>(
++          count, stamps + source, generation, packed_gate ? 17ull : 1ull);
+       check(cudaGetLastError());
+     }
+--- a/sglang/srt/layers/moe/async_ffn_kernels/row_slots.py
++++ b/sglang/srt/layers/moe/async_ffn_kernels/row_slots.py
+@@ -10,5 +10,5 @@
+     include = Path(deep_ep.__file__).resolve().parent / 'include'
+     layout_sha = hashlib.sha256((include/'deep_ep/async_moe/streaming.cuh').read_bytes()).hexdigest()[:16]
+-    return load_jit('asyncep_row_slots_v3', layout_sha, cuda_files=['async_ffn/row_slots.cuh'],
++    return load_jit('asyncep_row_slots_fresh_v1', layout_sha, cuda_files=['async_ffn/row_slots.cuh'],
+         extra_include_paths=[str(include)], extra_ldflags=['-lcuda', '-pthread'],
+         extra_cuda_cflags=['-Xcompiler=-pthread', '-DASYNCEP_RETURN_LAYOUT_SHA=0x'+layout_sha],
+--- a/sglang/srt/layers/moe/deepep_row_multistream.py
++++ b/sglang/srt/layers/moe/deepep_row_multistream.py
+@@ -38,4 +38,5 @@
+         self.context_assignment = slot_contexts(self.slot_config.policy, self.stream_count, self.num_sources)
+         self.concurrent_ffn = shared_contexts.concurrent_ffn
++        self.packed_gate = int(self.concurrent_ffn and self.num_experts == 34)
+         if self.concurrent_ffn and (self.stream_count not in (2,4) or self.num_sources != 8
+                                     or self.slot_config.policy != "waterfill"):
+@@ -154,5 +155,6 @@
+             UPDATE_EMPTY_NODES=self.empty_node_update, UPDATE_COUNT=6 if self.stable_slot_output is not None else 5, num_warps=4,
+             FIRST_ROWS=self.first_rows, FIRST_WAIT_NS=self.first_wait_ns,
+-            wave_log=None, LOG_DEPTH=0)
++            wave_log=None, LOG_DEPTH=0,
++            fresh_arrivals=self.arrivals if self.packed_gate and slot == 0 else None)
+         if prepare_only:
+             _plan_slot_parallel.warmup(*args, grid=(1,), **options)
+@@ -249,5 +251,5 @@
+                 self._launch_bundles[self.slot_graphs] = LaunchBundle(
+                     [self.contexts[i] for i in self.context_assignment], self.slot_graphs,
+-                    self.context_done, self.arrivals, self.plan_seq)
++                    self.context_done, self.arrivals, self.plan_seq, self.packed_gate)
+             if self.single_scratch_stream:
+                 from deep_ep import _C
+@@ -295,5 +297,5 @@
+         module = row_slots_module()
+         module.begin(self.notifications, generation, ready, self._event_stream_ids,
+-                     self.arrivals, self.source_notices)
++                     self.arrivals, self.source_notices, self.packed_gate)
+         if self.shared_contexts.reader_done is not None:
+             # begin() has already recorded the native reset and released the notice streams.
+--- a/sglang/srt/layers/moe/deepep_row_multistream_plan.py
++++ b/sglang/srt/layers/moe/deepep_row_multistream_plan.py
+@@ -44,5 +44,5 @@
+     NATIVE_ALIGNMENT: tl.constexpr = 128,
+     FIRST_ROWS: tl.constexpr = 0, FIRST_WAIT_NS: tl.constexpr = 0,
+-    wave_log=None, LOG_DEPTH: tl.constexpr = 0):
++    wave_log=None, LOG_DEPTH: tl.constexpr = 0, fresh_arrivals=None):
+     tag = tl.load(generation)
+     sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS == 34 else NUM_EXPERTS)
+@@ -189,3 +189,8 @@
+         _update_slot_nodes(node_updates, tl.sum(selected, 0) > 0, node_updates_ready, UPDATE_COUNT)
+     if FIXED_PAIR < 0:
++        if SLOT == 0 and fresh_arrivals is not None:
++            # For A notices and S sources actually seen, bit 3 is set when
++            # A >= min(8, S + 1). The low nibble never exceeds 8 + 7.
++            bias = 7 - tl.minimum(nseen, 7)
++            tl.atomic_add(fresh_arrivals, bias.to(tl.int64), sem="relaxed", scope="sys")
+         _release_plan_sequence(plan_seq, tl.full((), SLOT + 1, tl.int64))
+--- a/sglang/srt/layers/moe/deepep_row_slots.py
++++ b/sglang/srt/layers/moe/deepep_row_slots.py
+@@ -36,4 +36,5 @@
+         if policy == 'fixed2' and self.expert_remap:
+             raise ValueError('L4 must use the same source-major helper body as FG')
++        self.packed_gate = 0
+         self.arrivals = torch.zeros((1,), dtype=torch.int64, device=self.device)
+         self.source_notices = torch.zeros((self.num_sources,), dtype=torch.int64, device=self.device)
+@@ -335,5 +336,5 @@
+         module = row_slots_module()
+         module.begin(self.notifications, generation, ready, self._event_stream_ids,
+-                     self.arrivals, self.source_notices)
++                     self.arrivals, self.source_notices, self.packed_gate)
+         # begin() recorded reset_done and queued all ingress notices before
+         # this gate. Only real claim/pack/GEMM waits for local dispatch/publish.
+@@ -373,5 +374,6 @@
+             batch_counts=self.history_counts.cpu().tolist(), batch_times_ns=self.history_times.cpu().tolist(),
+             row_slots=True, slot_policy=self.slot_config.policy, slots=self.slot_config.slots,
+-            arrivals=self.arrivals.item(), source_notices=self.source_notices.cpu().tolist(),
++            arrivals=self.arrivals.item() >> (4 * self.packed_gate),
++            source_notices=self.source_notices.cpu().tolist(),
+             scatter_tickets=self.scatter_tickets.cpu().tolist(), scratch_rows=self.config.batch_capacity,
+             expert_remap=self.expert_remap, source_parallel_return=True,
+--- a/sglang/srt/layers/moe/deepep_row_submit_ep8.py
++++ b/sglang/srt/layers/moe/deepep_row_submit_ep8.py
+@@ -9,9 +9,9 @@
+ 
+ _library = ct.CDLL(str(Path(__file__).with_name("librow_budget_ep8.so")))
+-_submit = _library.submit_two_gates
++_submit = _library.submit_fresh_gates
+ _submit.argtypes = (
+     [ct.POINTER(SlotLaunch), ct.c_uint64, ct.c_uint64, ct.c_uint64]
+     + [ct.c_void_p] * 4
+-    + [ct.c_uint, ct.c_uint, ct.c_uint]
++    + [ct.c_uint] * 4
+ )
+ _submit.restype = ct.c_int
+@@ -19,5 +19,5 @@
+ 
+ class LaunchBundle:
+-    def __init__(self, contexts, graphs, events, arrivals, seq):
++    def __init__(self, contexts, graphs, events, arrivals, seq, packed_gate):
+         assert len(contexts) == len(graphs) == len(events) == 8
+         self.slots = (SlotLaunch * 8)(*(
+@@ -27,4 +27,5 @@
+         self.arrivals = arrivals.data_ptr()
+         self.seq = seq.data_ptr()
++        self.packed_gate = packed_gate
+ 
+     def submit(self, first_gate, initialized, reset, generation_gate, completion, budget=None):
+@@ -42,5 +43,5 @@
+             initialized.cuda_event, reset.cuda_event,
+             generation_gate.cuda_event if generation_gate is not None else None,
+-            completion.cuda_stream, count, eager, second,
++            completion.cuda_stream, count, eager, second, self.packed_gate,
+         )
+         if error:
+--- a/sglang/srt/layers/moe/row_budget_ep8.cpp
++++ b/sglang/srt/layers/moe/row_budget_ep8.cpp
+@@ -11,12 +11,12 @@
+ };
+ 
+-extern "C" CUresult submit_two_gates(const SlotLaunch* all, CUdeviceptr arrivals,
++extern "C" CUresult submit_fresh_gates(const SlotLaunch* all, CUdeviceptr arrivals,
+         CUdeviceptr plan_seq, unsigned long long first_sources, CUevent initialized,
+         CUevent reset, CUevent generation_gate, CUstream completion,
+-        unsigned count, unsigned eager, unsigned second) {
++        unsigned count, unsigned eager, unsigned second, unsigned packed_gate) {
+     // Validate the entire schedule before touching any stream. Only a
+     // capacity-certified short queue can opt into the second early graph.
+     if (count < 1 || count > 8 || eager >= count || (count == 8 && eager > 6) ||
+-        first_sources < 1 || first_sources > 8 ||
++        first_sources < 1 || first_sources > 8 || packed_gate > 1 || (second && !packed_gate) ||
+         (second && (count < 3 || count == 8 || eager != 1 ||
+                     second <= first_sources || second >= 8)))
+@@ -41,4 +41,7 @@
+             if (i < drain)
+                 required = i == 0 ? first_sources : (second ? second : i + 1);
++            // In packed mode A * 17 + bias is in [16 * A, 16 * A + 15].
++            // Every existing threshold still observes the exact notice count.
++            if (packed_gate) required *= 16;
+             if ((err = cuStreamWaitValue64(slot.stream, arrivals, required, CU_STREAM_WAIT_VALUE_GEQ)) != CUDA_SUCCESS) return err;
+         }
+@@ -46,4 +49,9 @@
+         // descriptors. It also carries the all-arrived condition to the suffix.
+         if (i && (err = cuStreamWaitValue64(slot.stream, plan_seq, i, CU_STREAM_WAIT_VALUE_GEQ)) != CUDA_SUCCESS) return err;
++        // The first planner adds the bias before publishing plan_seq.
++        // Bit 3 stays set once a new source is guaranteed, or all eight
++        // notices have arrived. Keep the certified second threshold above.
++        if (i == 1 && second &&
++            (err = cuStreamWaitValue64(slot.stream, arrivals, 8, CU_STREAM_WAIT_VALUE_AND)) != CUDA_SUCCESS) return err;
+         if (count < 8 && i == count - 1 &&
+             (err = cuStreamWriteValue64(slot.stream, plan_seq, 7, CU_STREAM_WRITE_VALUE_DEFAULT)) != CUDA_SUCCESS) return err;

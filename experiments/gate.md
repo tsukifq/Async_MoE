@@ -86,8 +86,7 @@ The [replay](gate_replay.py) waits for both the first plan and the chosen
 notice count, adds the specified scheduling delay, and computes the new
 visibility mask. It retains everything the first graph already saw.
 `--fresh` also requires at least one more notice than that first mask,
-capped at eight. This models a possible device-side decision. The native
-submitter currently uses a fixed threshold per forward. The replay checks
+capped at eight. This models the optional device-side wait below. The replay checks
 physical route parity, the unchanged first graph and real and padded work
 on every receiver. A full first graph can leave work even if no new
 source arrives.
@@ -114,3 +113,99 @@ after the initial threshold exposed more rows in these traces. With a
 32 µs assumed delay the first-plus-one shares rose to 3.52% and 3.84%.
 The start time, rows issued and time left to hide them all matter. This
 model does not advance W2 completions or predict throughput.
+
+## Wait for a new source
+
+If a group of sources arrives together, the first planner may already
+know about more sources than it waited for. A second graph with an
+unchanged set of sources often has no whole tiles to issue. Build a
+separate runtime to test the [packed wait](patches/fresh-gate.patch).
+Use `--delta 0 --fresh` for an all-arrived control that includes the
+same counter arithmetic.
+
+```bash
+python -m experiments.prepare_gate build/fresh-1 --delta 1 --fresh
+python -m integrations.sglang.launch rawopt --runtime build/fresh-1 \
+  --layout build/replicas.json --check
+for name in gate-1 fresh-1; do
+  python -m experiments.bench_gate --runtime "build/$name" \
+    --layout build/replicas.json --output "build/$name-grouped.jsonl" \
+    --first-group 3 --cycles 4000000 --repeats 18 || exit 1
+  python -m experiments.analyze_gate "build/$name-grouped.jsonl" || exit 1
+done
+```
+
+Let `A` be the number of completed callbacks on a receiver, `S` the
+number of sources its first plan actually saw and `K` the certified
+second threshold. Native readiness can precede the callback, so the
+planner measures `S` from its own mask. Graph 1 needs
+`A >= min(8, max(K, S + 1))` and the first plan's release. For example,
+if the first gate is five and the first planner already sees six, a
+delta of one waits for seven. If all eight were visible it drains
+without waiting for a ninth.
+
+Each callback increments the existing 64-bit counter by 17. Graph 0
+adds `7 - min(7, S)` once, using a system-scope atomic before publishing
+the plan. These additions commute in every callback order.
+
+* The low nibble is `A + 7 - min(7, S)` after publication. Its maximum
+  is 15, so the upper bits always equal `A`. The original threshold
+  checks compare the whole word with `16 * threshold`.
+* Bit 3 becomes set at `A = min(8, S + 1)` and stays set through drain.
+  One hardware AND wait after the existing plan fence tests this bit on
+  a certified second launch. The original test of `K` still applies.
+* The bank reset, graph count, scratch space, eight-notice suffix and
+  final coverage check are unchanged. Only the concurrent EP8 queue with
+  34 physical experts uses this encoding. The extra work includes the
+  first planner's atomic even on steps without an early second launch.
+
+The grouped test starts three active sources together and staggers the
+others across the same requested interval. The default starts one source
+at a time. After drain, the runner checks the final counter and uses
+existing receiver-local observation times to recover both masks' sizes.
+`repeated_partial_pct` counts graph pairs with no new source while the
+first plan was incomplete, as a percentage of all pairs. It can differ
+from the empty graph fraction because a full first graph leaves work
+behind and a new source can contribute fewer than 64 rows per expert.
+Compare each delta to its own all-arrived control within the same process.
+Analyze different runtimes and source schedules in separate files.
+
+### Grouped arrivals on H20
+
+The three packed builds (deltas 0, 1 and 2) each passed the 10-step
+integration check with 482,123,776 BF16 values and zero logical or output
+mismatches. A separate 32-expert run checked 170,930,176 BF16 values with
+the counter disabled. The ordinary delta-one build passed the same
+34-expert regression test.
+
+For the timing test, three sources started together. The remaining active
+sources started at equal intervals. We ran both builds with 4 and 8 million
+delay cycles, and one additional packed build with `--first-group 1` at 4
+million cycles. This gave 1,620 checked layer calls including the no-delay
+and delta-two measurements. The table shows delta one. Each empty fraction
+covers 18 groups × 8 receivers. The time change is the median of the
+paired changes in the last active result, relative to delta zero **in the
+same build**. Negative values mean an earlier result.
+
+| Measured spread | Live × tokens | Empty, fixed | Empty, fresh | Time, fixed | Time, fresh |
+|---|---:|---:|---:|---:|---:|
+| 2.02 ms | 5 × 2,048 | 70.83% | 0% | +0.41% | −0.05% |
+| 2.02 ms | 6 × 4,096 | 71.53% | 0% | −0.04% | +0.17% |
+| 2.02 ms | 7 × 3,936 | 56.25% | 0% | +0.02% | −0.02% |
+| 4.04 ms | 5 × 2,048 | 58.33% | 0% | +0.10% | −0.02% |
+| 4.04 ms | 6 × 4,096 | 48.61% | 0% | +0.08% | −0.04% |
+| 4.04 ms | 7 × 3,936 | 52.78% | 0% | +0.00% | +0.15% |
+
+Waiting for a new source removed the empty second graphs in these
+particular trials. Late sources still needed the same final work. With
+seven staggered sources at 2.02 ms, the first active rank's median result
+advanced from 6.602 to 6.209 ms in the packed build. The last result
+moved from 6.688 to 6.691 ms. Splitting work can help an early source
+even if the next layer still waits for the slowest one. Test whole
+services with both counter controls before changing a scheduling policy.
+
+A separate synchronous OpenSWE audit covered 43 layers with a second
+threshold (344 receiver-layer checks). Every first plan in this subset
+already saw all eight sources, and the second graphs issued no rows.
+The audit waits for each layer to drain. It validates the all-arrived
+case, and its arrival pattern cannot estimate overlap in normal serving.

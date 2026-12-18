@@ -76,6 +76,13 @@ single-source rank calls. See [H20 timings and reproduction](gate.md).
 The second release advanced one source by about 0.4 ms in the seven-source
 case. It barely changed the time until all sources had their results.
 
+If several sources arrived together, the first graph may already have
+processed the data behind the second threshold. Use
+[`--fresh`](gate.md#wait-for-a-new-source) to wait for one source beyond
+the first plan's actual coverage, up to all eight. Compare against
+`--delta 0 --fresh` to isolate the counter cost. The existing later graphs
+still drain all remaining work.
+
 ## Replay the previous forward's backlog
 
 Run `python -m experiments.backlog observations.npz` with these NumPy arrays.

@@ -16,6 +16,14 @@ from integrations.sglang.launch import environment
 CHECK = Path(__file__).resolve().parents[1] / "tests/integration/ep8_ffn.py"
 
 
+def dispatch_delay(skew, live, rank, first_group):
+    """Start a group together, then stagger the other active sources."""
+    if not 1 <= first_group < live <= 8 or not 0 <= rank < 8 or skew < 0:
+        raise ValueError("Invalid EP8 launch order")
+    position = max(0, rank - (8 - live) - first_group + 1)
+    return skew * position // (live - first_group)
+
+
 def _worker(args):
     import torch
     import torch.distributed as dist
@@ -38,6 +46,9 @@ def _worker(args):
 
         if not hasattr(service, "NOTICE_DELTA"):
             raise RuntimeError("Use the runtime from experiments.prepare_gate")
+        from sglang.srt.layers.moe import ep8_second_gate
+
+        fresh = getattr(ep8_second_gate, "FRESH_NOTICE", False)
         width = 34
         physical = layout[ref.LAYER]
         params = ref.weights(physical[rank * width : (rank + 1) * width])
@@ -79,10 +90,9 @@ def _worker(args):
                                 dist.all_reduce(marker)
                                 torch.cuda._sleep(6_000_000)
                                 start.record()
-                                if skew and rank >= 8 - live:
-                                    cycles = skew * (rank - (8 - live)) // (live - 1)
-                                    if cycles:
-                                        torch.cuda._sleep(cycles)
+                                cycles = dispatch_delay(skew, live, rank, args.first_group)
+                                if cycles:
+                                    torch.cuda._sleep(cycles)
                                 arrived.record()
                                 result, _ = ref.launch_layer(
                                     state, ep.lanes, params, x, ids, gates, len(physical)
@@ -105,12 +115,33 @@ def _worker(args):
                                 times = row.history_times[:8].cpu()[slots]
                                 if not (times[:, 0] > 0).all() or (times.diff(dim=1) < 0).any():
                                     raise AssertionError("Missing or invalid planner timestamps")
+                                # Read existing diagnostics only after epoch drain. The
+                                # planner stamps each source once, on first observation.
+                                observed = row.times.cpu()
+                                if not ((observed > 0) & (observed <= times[-1, 1])).all():
+                                    raise AssertionError("Missing source observation")
+                                seen = (observed[None, :] <= times[:2, 1:2]).sum(1).tolist()
+                                word = int(row.arrivals.item())
+                                if bool(getattr(row, "packed_gate", False)) != fresh:
+                                    raise AssertionError("Arrival encoding disagrees with runtime")
+                                if word != (17 * 8 + 7 - min(7, seen[0]) if fresh else 8):
+                                    raise AssertionError("Notice counter changed or was not reset")
+                                need = row.first_gate + delta if delta else 8
+                                if fresh:
+                                    need = min(8, max(need, seen[0] + 1))
+                                if seen[0] < row.first_gate or seen[1] < need:
+                                    raise AssertionError("Planner ran before the requested notices")
                                 samples.append(
                                     {
                                         "live": live,
                                         "skew": skew,
                                         "group": group,
                                         "delta": delta,
+                                        "fresh": fresh,
+                                        "first_group": args.first_group,
+                                        "seen": seen,
+                                        "first_gate": row.first_gate,
+                                        "arrival_word": word,
                                         "rank": rank,
                                         "source_tokens": counts[rank],
                                         "source_start_ms": start.elapsed_time(arrived),
@@ -151,6 +182,13 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=12)
     parser.add_argument("--cycles", type=int, default=4_000_000)
+    parser.add_argument(
+        "--first-group",
+        type=int,
+        choices=range(1, 5),
+        default=1,
+        help="Number of active sources to start together in the staggered trial",
+    )
     parser.add_argument("--port", type=int, default=29785)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

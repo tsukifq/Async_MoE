@@ -60,6 +60,38 @@ def measure(records):
         "padded_rows": int(padded.sum()),
         "post_plan_us_per_tile": elapsed[rows > 0].sum() * 64 / padded.sum(),
     }
+    metadata = ("fresh", "seen", "first_gate", "arrival_word")
+    if any(k in r for k in metadata for r in records):
+        if not all(k in r for k in metadata for r in records):
+            raise ValueError("Missing gate metadata")
+        fresh, first = records[0]["fresh"], records[0]["first_gate"]
+        if type(fresh) is not bool or type(first) is not int or not 1 <= first <= 7:
+            raise ValueError("Invalid gate metadata")
+        if any(r["fresh"] is not fresh or r["first_gate"] != first for r in records):
+            raise ValueError("Ranks disagree on the gate")
+        cluster = records[0].get("first_group", 1)
+        if type(cluster) is not int or not 1 <= cluster <= 4:
+            raise ValueError("Invalid first group size")
+        if any(r.get("first_group", 1) != cluster for r in records):
+            raise ValueError("Ranks disagree on the source schedule")
+        seen = np.array([r["seen"] for r in records])
+        if seen.shape != (8, 2) or seen.dtype.kind not in "iu":
+            raise ValueError("Expected two notice counts per receiver")
+        a, b = seen.T
+        goal = first + delta if delta else 8
+        expected = np.minimum(8, np.maximum(goal, a + 1)) if fresh else goal
+        word = np.array([r["arrival_word"] for r in records])
+        final = 17 * 8 + 7 - np.minimum(7, a) if fresh else 8
+        if (a < first).any() or (b < a).any() or (b > 8).any() or (b < expected).any():
+            raise ValueError("Observed sources do not satisfy the gate")
+        if (word != final).any():
+            raise ValueError("Unexpected final arrival counter")
+        values.update(
+            first_seen=a.mean(),
+            second_seen=b.mean(),
+            repeated_partial_pct=100 * ((a == b) & (a < 8)).mean(),
+            second_early_pct=100 * (b < 8).mean(),
+        )
     if not all(np.isfinite(x) and x >= 0 for x in values.values()) or not values["ready_ms"]:
         raise ValueError("Expected finite measurements and a positive ready time")
     # Routing is fixed for all three arms. A schedule can change where the
@@ -70,8 +102,12 @@ def measure(records):
 
 def summarize(samples):
     groups = defaultdict(dict)
+    modes = set()
     for sample in samples:
         (live, skew, group, delta), invariant, values = measure(sample)
+        modes.add((sample[0].get("fresh"), sample[0].get("first_group", 1)))
+        if len(modes) > 1:
+            raise ValueError("Analyze different gates and source schedules separately")
         arms = groups[live, skew, group]
         if delta in arms:
             raise ValueError("Repeated gate arm in the same group")
@@ -91,6 +127,9 @@ def summarize(samples):
     output = []
     for (live, skew, delta), rows in sorted(cases.items()):
         report = {"live": live, "skew": skew, "delta": delta, "groups": len(rows)}
+        fresh, cluster = next(iter(modes))
+        if fresh is not None:
+            report.update(fresh=fresh, first_group=cluster)
         for field in rows[0]:
             values = [r[field] for r in rows]
             stat = "median" if field.endswith(("_ms", "ready_pct")) else "mean"

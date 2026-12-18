@@ -5,6 +5,15 @@ import pytest
 pytest.importorskip("numpy")
 
 from experiments.analyze_gate import summarize
+from experiments.bench_gate import dispatch_delay
+
+
+def test_dispatch_group_preserves_spread():
+    assert [dispatch_delay(60, 5, r, 1) for r in range(8)] == [0, 0, 0, 0, 15, 30, 45, 60]
+    assert [dispatch_delay(60, 5, r, 3) for r in range(8)] == [0, 0, 0, 0, 0, 0, 30, 60]
+    assert [dispatch_delay(60, 7, r, 3) for r in range(8)] == [0, 0, 0, 0, 15, 30, 45, 60]
+    with pytest.raises(ValueError):
+        dispatch_delay(60, 5, 0, 5)
 
 
 def sample(delta, group=0):
@@ -56,3 +65,49 @@ def test_incomplete_or_inconsistent_measurements_are_rejected():
         samples[1][4][field] = value
         with pytest.raises(ValueError):
             summarize(samples)
+
+
+def observations(fresh):
+    samples = [sample(d) for d in range(3)]
+    for d, records in enumerate(samples):
+        for r in records:
+            after = 8 if d == 0 else max(5 + d, 7 if fresh else 6)
+            r.update(fresh=fresh, first_gate=5, seen=[6, after], arrival_word=137 if fresh else 8)
+    return samples
+
+
+def test_fresh_counter_and_progress():
+    fixed = summarize(observations(False))
+    packed = summarize(observations(True))
+    assert fixed[1]["mean_repeated_partial_pct"] == 100
+    assert packed[1]["mean_repeated_partial_pct"] == 0
+    assert packed[1]["mean_second_seen"] == 7
+    assert packed[1]["fresh"] is True
+    assert packed[0]["mean_second_early_pct"] == 0
+    records = observations(True)
+    for r in records[1]:
+        r.update(seen=[8, 8], arrival_word=136)
+    assert summarize(records)[1]["mean_repeated_partial_pct"] == 0
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("seen", [6, 6]), ("seen", [7, 6]), ("seen", [5]), ("arrival_word", 136), ("fresh", False)],
+)
+def test_reject_bad_progress(field, value):
+    records = observations(True)
+    records[1][3][field] = value
+    with pytest.raises(ValueError):
+        summarize(records)
+
+
+def test_no_pooled_modes():
+    records = observations(True)
+    records[1] = observations(False)[1]
+    with pytest.raises(ValueError, match="separately"):
+        summarize(records)
+    records = observations(True)
+    for r in records[2]:
+        r["first_group"] = 3
+    with pytest.raises(ValueError, match="separately"):
+        summarize(records)
