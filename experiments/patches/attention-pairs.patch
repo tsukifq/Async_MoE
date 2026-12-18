@@ -1,0 +1,85 @@
+--- a/sglang/srt/managers/scheduler_components/dp_attn.py
++++ b/sglang/srt/managers/scheduler_components/dp_attn.py
+@@ -162,5 +162,4 @@
+     # Causal (query, key) pairs this rank attends this step.
+     attention_pairs: int = 0
+-    moe_query_squares: int = 0
+ 
+     # some gathered elements
+@@ -171,5 +170,4 @@
+     global_num_tokens_for_logprob: list[int] = None
+     global_attention_pairs: list[int] = None
+-    global_moe_query_squares: list[int] = None
+     tbo_split_seq_index: torch.Tensor = None
+     global_forward_mode: int = None
+@@ -190,5 +188,4 @@
+                 int(self.is_health_check),
+                 self.attention_pairs,
+-                self.moe_query_squares,
+             ],
+             device=device,
+@@ -210,5 +207,4 @@
+                 0,  # is_health_check
+                 0,  # attention_pairs
+-                0,  # moe_query_squares
+             ],
+             device=device,
+@@ -222,5 +218,4 @@
+         self.global_num_tokens_for_logprob = [self.num_tokens_for_logprob]
+         self.global_attention_pairs = [self.attention_pairs]
+-        self.global_moe_query_squares = [self.moe_query_squares]
+         self.any_health_check = self.is_health_check
+         if _ENABLE_METRICS_DP_ATTENTION:
+@@ -300,5 +295,4 @@
+         self.any_health_check = bool(tp0_info_cpu[:, 9].max())
+         self.global_attention_pairs = tp0_info_cpu[:, 10].tolist()
+-        self.global_moe_query_squares = tp0_info_cpu[:, 11].tolist()
+         self.sync_wait_seconds = time.perf_counter() - sync_start
+         if _ENABLE_METRICS_DP_ATTENTION:
+@@ -333,5 +327,4 @@
+             tuple(mlp_sync_info.global_num_tokens),
+             tuple(mlp_sync_info.global_attention_pairs),
+-            tuple(mlp_sync_info.global_moe_query_squares),
+         )
+     # Reuse the same all-gather result for a draft model whose A2A backend
+@@ -660,9 +653,4 @@
+         # metrics flag cannot make ranks disagree on what the tensor holds.
+         attention_pairs=_local_attention_pairs(local_batch),
+-        moe_query_squares=(
+-            sum(q * q for q in local_batch.extend_lens)
+-            if is_extend_in_batch and local_batch is not None and local_batch.extend_lens
+-            else 0
+-        ),
+     )
+ 
+--- a/sglang/srt/layers/moe/ep8_replica_route.py
++++ b/sglang/srt/layers/moe/ep8_replica_route.py
+@@ -28,13 +28,16 @@
+ 
+ 
+-def _estimate(raw, pairs, squares):
+-    if not len(raw) == len(pairs) == len(squares) == 8:
++def _estimate(raw, pairs):
++    if not len(raw) == len(pairs) == 8:
+         return None
+     a, b, c, d = _R4
+     out = []
+-    for q, p, s in zip(raw, pairs, squares):
++    for q, p in zip(raw, pairs):
++        # Two upper bounds on sum(q_i ** 2). The first is exact for
++        # a single sequence. The second is exact when all cached
++        # prefixes are empty.
++        s = min(q * q, 2 * p - q)
+         cross = p - (s + q) // 2
+-        if (not 0 <= q <= 4096 or not q <= s <= q*q or cross < 0
+-                or (q + s) % 2 or (q == 0 and p)):
++        if not 0 <= q <= 4096 or p < q or (q == 0 and p):
+             return None
+         out.append(a + b * (q / 4096) + (c * s + d * cross) / 16777216 if q else 0.0)
+@@ -51,5 +54,5 @@
+     base = tuple(min(15, (n + 255) // 256) for n in counts)
+     code = _pack(base)
+-    if meta is None or len(meta) != 3 or meta[0] != counts:
++    if meta is None or len(meta) != 2 or meta[0] != counts:
+         return (code, code), None
+     pred = _estimate(*meta)

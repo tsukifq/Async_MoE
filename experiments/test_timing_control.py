@@ -16,9 +16,9 @@ OVERLAY = Path(__file__).resolve().parents[1] / "integrations/sglang/overlay"
 ROUTER = Path("srt/layers/moe/ep8_replica_route.py")
 
 
-def words(tmp_path):
+def words(tmp_path, source=OVERLAY):
     # Load the deployed code packer and regressor independently of Triton.
-    tree = ast.parse((OVERLAY / ROUTER).read_text())
+    tree = ast.parse((source / ROUTER).read_text())
     tree.body = [
         n
         for n in tree.body
@@ -70,3 +70,55 @@ def test_estimate_patch_preserves_prediction(tmp_path):
     expected = before.replace("code = self.codes[_R4_LAYERS[layer]]", "code = self.codes[0]")
     assert after != before
     assert ast.dump(ast.parse(after)) == ast.dump(ast.parse(expected))
+
+
+@pytest.fixture()
+def pair_words(tmp_path):
+    if not shutil.which("patch"):
+        pytest.skip("requires patch")
+    target = tmp_path / "sglang"
+    (target / ROUTER).parent.mkdir(parents=True)
+    shutil.copyfile(OVERLAY / ROUTER, target / ROUTER)
+    # The timing patch has all the scheduler context needed here.
+    # Recreate just those hunks so the CPU test needs no SGLang checkout.
+    scheduler = Path("srt/managers/scheduler_components/dp_attn.py")
+    patch = (OVERLAY.parent / "timing/hooks.patch").read_text()
+    hunks = patch.split(f"+++ b/{scheduler}\n")[1].split("--- a/")[0]
+    lines = [s[1:] for s in hunks.splitlines(keepends=True) if s.startswith((" ", "+"))]
+    (target / scheduler).parent.mkdir(parents=True)
+    (target / scheduler).write_text("".join(lines))
+    apply_patch(tmp_path, "attention-pairs.patch")
+    reduced = (target / scheduler).read_text()
+    assert "moe_query_squares" not in reduced
+    assert "self.global_attention_pairs = tp0_info_cpu[:, 10].tolist()" in reduced
+    assert "tuple(mlp_sync_info.global_attention_pairs)" in reduced
+    return words(tmp_path, target)
+
+
+def test_pair_pressure_matches_exact_bounds(tmp_path, pair_words):
+    q = (0, 1, 128, 256, 512, 3072, 4000, 4096)
+    exact = words(tmp_path)
+    for s, cross in (
+        (tuple(n * n for n in q), tuple(n * 8192 for n in q)),
+        (tuple((n // 2) ** 2 + (n - n // 2) ** 2 for n in q), (0,) * 8),
+    ):
+        pairs = tuple((a + b) // 2 + c for a, b, c in zip(q, s, cross))
+        for rank in range(8):
+            ref = exact(q, (q, pairs, s), rank)
+            assert ref[1] is not None
+            assert pair_words(q, (q, pairs), rank) == ref
+
+
+def test_mixed_prefix_approximation_and_invalid_pairs(tmp_path, pair_words):
+    q = (4096, 4096, 0, 0, 0, 0, 0, 0)
+    # Rank zero has two chunks of 2048 queries, each with a 2048 prefix.
+    # Rank one has a single 4096-query chunk and the same pair count.
+    pairs = (2 * (2048 * 2048 + 2048 * 2049 // 2),) * 2 + (0,) * 6
+    squares = (2 * 2048**2, 4096**2) + (0,) * 6
+    ref = words(tmp_path)(q, (q, pairs, squares), 0)
+    approx = pair_words(q, (q, pairs), 0)
+    assert ref[1][0] < approx[1][0] == approx[1][1] == ref[1][1]
+    assert ref[0][0] == approx[0][0] and ref[0][1] != approx[0][1]
+    for invalid in (pairs[:-1], (1,) + pairs[1:], pairs[:-1] + (1,)):
+        assert pair_words(q, (q, invalid), 0) == pair_words(q, None, 0)
+    assert pair_words(q, (q, pairs, squares), 0) == pair_words(q, None, 0)

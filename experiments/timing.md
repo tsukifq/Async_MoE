@@ -55,6 +55,53 @@ peak increased. Redistributing work toward a rank with more available
 time can have this effect. These recordings fix the arrival and
 completion windows. They do not measure a service speedup.
 
+## Reuse the existing DP attention statistics
+
+SGLang already exchanges the token count `q` and the number of causal
+attention pairs `p` per rank. Let `s` be the sum of squared query
+lengths and `c` the number of interactions with cached tokens. Then
+`2p = s + q + 2c`. The full estimator collects `s` in an additional
+64-bit field. The [pairs-only experiment](patches/attention-pairs.patch)
+keeps the original width of the DP exchange and uses the smaller of
+two upper bounds on `s`.
+
+```text
+s_est = min(q * q, 2 * p - q)
+c_est = p - (s_est + q) / 2
+```
+
+The first bound is exact for a single sequence. The second is exact
+when every cached prefix is empty. For packed sequences with cached
+prefixes, different query splits can have the same `q` and `p`. This
+approximation can overestimate the fitted attention cost on those
+ranks. Pairwise pressure depends on both ranks, so the direction of a
+routing change can vary. All ranks must use the same prepared tree.
+
+```bash
+python tools/prepare.py sglang build/pairs --time-aware --adaptive-slots
+patch --batch --forward --fuzz=0 --no-backup-if-mismatch -p1 -d build/pairs \
+  < experiments/patches/attention-pairs.patch
+python -m pytest -q experiments/test_timing_control.py
+```
+
+We checked the packed scores against the formula on 63,296 ordered
+rank pairs including idle ranks, both with and without the adaptive
+adapter. The following **CPU replay** compares the approximation with
+the full estimator. The first two columns count each rank or ordered
+pair once per forward. The pressure column excludes self and idle
+ranks. The route column covers all 43 layers on multi-source forwards.
+
+| Workload | Different `s` on active ranks | Changed pressure | Changed physical positions | Unfinished peak |
+|---|---:|---:|---:|---:|
+| AgentX | 407 / 1,923 | 288 / 11,092 | 122,609 / 1,844,119,500 | +0.00027% |
+| OpenSWE | 0 / 2,188 | 0 / 7,830 | 0 / 1,339,257,102 | unchanged |
+
+In these OpenSWE recordings no active rank packed multiple sequences
+in one forward. On AgentX, mean absolute error on active ranks on the
+21 affected layers rose from 0.977 to 1.020 ms. The small route change
+does not establish a speedup. The experiment still computes and packs
+the estimated scores. It has no live throughput measurement here.
+
 ## Separate the costs in a live service
 
 Use one [frozen layout](../docs/adaptive.md#reuse-a-learned-placement)
