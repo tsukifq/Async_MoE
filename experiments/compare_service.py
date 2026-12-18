@@ -6,7 +6,7 @@ import argparse
 import json
 import math
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 from pathlib import Path
 
@@ -24,6 +24,33 @@ class Run:
     outputs: dict[tuple[str, str], int]
     latency: list[float]
     seconds: float
+    pass_seconds: dict[str, float] = field(default_factory=dict)
+
+    def split(self):
+        """Keep each pass's client interval and the original request pairing."""
+        grouped = defaultdict(list)
+        for key, dt in zip(self.requests, self.latency, strict=True):
+            grouped[key[0]].append((key, dt))
+        if grouped.keys() != self.pass_seconds.keys():
+            raise ValueError("Missing pass intervals")
+        parts = {}
+        for part, rows in grouped.items():
+            requests = {k: self.requests[k] for k, _ in rows}
+            cache = {k: self.cache[k] for k in requests}
+            if all(n == cache[k] for k, (n, _) in requests.items()):
+                raise ValueError("Each reported pass must process some fresh tokens")
+            parts[part] = Run(
+                self.protocol,
+                self.variant,
+                self.name,
+                requests,
+                cache,
+                {k: self.outputs[k] for k in requests},
+                [dt for _, dt in rows],
+                self.pass_seconds[part],
+                {part: self.pass_seconds[part]},
+            )
+        return parts
 
 
 def read_run(path: Path) -> Run:
@@ -66,7 +93,10 @@ def read_run(path: Path) -> Run:
             cache[key], outputs[key] = row["cached"], row["output"]
             latency.append(b - a)
             spans[key[0]].append((a, b))
-    seconds = sum(max(b for _, b in times) - min(a for a, _ in times) for times in spans.values())
+    intervals = {
+        key: max(b for _, b in times) - min(a for a, _ in times) for key, times in spans.items()
+    }
+    seconds = sum(intervals.values())
     if not requests or not math.isfinite(seconds):
         raise ValueError("Missing scored requests or invalid pass spans")
     if sum(n for n, _ in requests.values()) == sum(cache.values()):
@@ -80,6 +110,7 @@ def read_run(path: Path) -> Run:
         outputs,
         latency,
         seconds,
+        intervals,
     )
 
 
@@ -150,7 +181,7 @@ def shared_reference(baseline, eplb, candidate):
     return {"all": counts, "same_cache": same_cache}
 
 
-def summarize(arms):
+def summarize(arms, *, by_pass=False):
     """Pair starts by position. Report both restarts and pooled effects."""
     if len(arms) < 2 or len({len(v) for v in arms.values()}) != 1 or not all(arms.values()):
         raise ValueError("Pair at least two arms with equal nonzero start counts")
@@ -175,20 +206,31 @@ def summarize(arms):
     report = {"arms": result, "pairs": pairs}
     if {"baseline", "eplb", "candidate"} <= arms.keys():
         report["tokens"] = shared_reference(arms["baseline"], arms["eplb"], arms["candidate"])
+    if by_pass:
+        # Check the full set of requests above before slicing on pass labels.
+        parts = {name: [r.split() for r in group] for name, group in arms.items()}
+        report["passes"] = {
+            label: summarize({name: [r[label] for r in group] for name, group in parts.items()})
+            for label in starts[0].pass_seconds
+        }
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("baseline", "eplb", "candidate"):
+    labels = ("baseline", "eplb", "candidate")
+    for key in labels:
         parser.add_argument("--" + key, nargs="+", type=Path, required=key != "eplb")
+    parser.add_argument(
+        "--by-pass", action="store_true", help="Also report aggregate results for each pass label"
+    )
     args = parser.parse_args()
     arms = {
-        label: [read_run(path) for path in files]
-        for label, files in vars(args).items()
-        if files is not None
+        label: [read_run(path) for path in getattr(args, label)]
+        for label in labels
+        if getattr(args, label)
     }
-    print(json.dumps(summarize(arms), indent=2, allow_nan=False))
+    print(json.dumps(summarize(arms, by_pass=args.by_pass), indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

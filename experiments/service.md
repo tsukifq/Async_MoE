@@ -110,6 +110,16 @@ token. `all_different` counts three distinct choices. Compare with
 `vs_first_start` for the baseline itself. The JSON output contains only
 aggregate statistics. Keep the per-request inputs local.
 
+For a workload switch, use a distinct pass label for each phase, even
+when replaying the same requests again. For example, use `start`,
+`switch` and `return` in a single process. Add `--by-pass` to include
+one comparison per label under `passes`. Each comparison recomputes
+the interval, latency quantiles, cache intersections and token changes
+for that phase. The top-level results still cover the entire service.
+The extra output contains the pass labels, so choose public labels.
+Each reported pass must have some fresh tokens on every start. The
+client is responsible for keeping the phase order fixed.
+
 ## H20 service protocol
 
 These measurements use DeepSeek V4 Flash FP8 with 43 MoE layers and

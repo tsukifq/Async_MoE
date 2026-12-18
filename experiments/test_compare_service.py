@@ -56,6 +56,43 @@ def test_pool_per_request_and_per_pass(tmp_path):
     assert pair["runs"][1]["fresh_tokens_s_pct"] == 100
 
 
+def test_workload_switch_keeps_intervals_and_token_subsets(tmp_path):
+    # File rows are reversed. Pass "two" repeats an ID with a new local clock.
+    arms = {
+        "baseline": [run(tmp_path, "ref1"), run(tmp_path, "ref2", scale=2)],
+        "eplb": [run(tmp_path, "ep1", update={"output": 7}), run(tmp_path, "ep2")],
+        "candidate": [
+            run(tmp_path, "alt1", update={"output": 7}),
+            run(tmp_path, "alt2", update={"cached": 0, "output": 9}),
+        ],
+    }
+    report = summarize(arms, by_pass=True)
+    parts = report.pop("passes")
+    assert report == summarize(arms)
+    first, last = parts["one"], parts["two"]
+    assert first["arms"]["baseline"]["pooled"]["seconds"] == 15
+    assert last["arms"]["baseline"]["pooled"]["seconds"] == 6
+    assert first["arms"]["baseline"]["pooled"]["p95_s"] == pytest.approx(7.7)
+    assert last["arms"]["baseline"]["pooled"]["p95_s"] == pytest.approx(3.9)
+    assert first["tokens"]["all"]["same_change"] == 1
+    assert first["tokens"]["all"]["candidate_only"] == 1
+    assert first["tokens"]["same_cache"]["candidate_only"] == 0
+    assert last["tokens"]["all"]["all_equal"] == 2
+    assert last["pairs"]["baseline_to_candidate"]["pooled"]["changed"] == 0
+    assert "passes" not in first
+
+
+def test_pass_zero_fresh_is_explicit(tmp_path):
+    file = write(tmp_path, "ref")
+    rows = [json.loads(line) for line in file.read_text().splitlines()]
+    rows[1]["cached"] = rows[1]["prompt"]
+    file.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    arms = {"a": [read_run(file)], "b": [run(tmp_path, "alt")]}
+    assert summarize(arms)["arms"]["a"]["pooled"]["fresh"] == 560
+    with pytest.raises(ValueError, match="pass must process"):
+        summarize(arms, by_pass=True)
+
+
 @pytest.mark.parametrize(
     "key,value",
     [
@@ -106,6 +143,11 @@ def test_cli_has_separate_eplb_reference_and_only_aggregate_outputs(tmp_path, ca
         "baseline_to_candidate",
         "eplb_to_candidate",
     }
+    assert "12345" not in output and "baseline-run" not in output
+    args.append("--by-pass")
+    main()
+    output = capsys.readouterr().out
+    assert set(json.loads(output)["passes"]) == {"one", "two"}
     assert "12345" not in output and "baseline-run" not in output
 
 
