@@ -200,6 +200,24 @@ asynchronous and bulk FFN results agreed bit for bit in those checks.
 
 ## Reading the aggregate file
 
+Recompute the throughput changes from a checkout using only the Python
+standard library. For example, compare the held-out AgentX results with
+EPLB, then compare the short SWE-rebench requests with the asynchronous
+32-expert path.
+
+```bash
+python -S -m experiments.compare_starts online agentx-heldout --reference eplb
+python -S -m experiments.compare_starts online swe-rebench --reference async
+python -S -m experiments.compare_starts online openswe --include-warmup
+```
+
+The [reader](compare_starts.py) checks that starts are paired, uses each
+row's control unless overridden, and prints pooled and individual changes.
+It refuses to mix experiments. The optional warmup calculation adds client
+work and time to the score. Changing the reference here affects only
+the throughput comparison. Token differences in the underlying CSV
+still refer to the recorded control.
+
 Each [CSV row](h20.csv) is a complete service start. Pair `a` with `a`
 and `b` with `b` within the same workload and experiment. Divide summed
 `fresh` by summed `seconds` to recompute the pooled rate. Per-start

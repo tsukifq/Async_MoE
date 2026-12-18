@@ -25,6 +25,14 @@ SWE-rebench 使用 8 个会话预热，另外 56 个会话计分。无副本异�
 
 相对 direct，OpenSWE 和 SWE-rebench 的无副本异步版共 7,854 个首 token 全部一致。动态版有 211 和 293 个不同，EPLB 有 203 和 292 个不同。SWE-rebench 两种策略的总差异数只差 1，具体请求有 145 个仅 EPLB 改变，146 个仅动态版改变。AgentX 同任务预热时 direct 自身重启就有 118/768 个不同。逐层同路由复算和跨服务首 token 差异分开报告。详见[配对结果与测量限制](results.md)和[每轮汇总](h20.csv)。
 
+在仓库根目录可以直接用 Python 标准库复核各组吞吐，查看两次启动的方向。默认使用各行的配对对照，`--include-warmup` 会把客户端预热的新增 token 和耗时一起计入。汇总 CSV 里只有各次启动的 P95，不能从中推出合并后的请求分位数。
+
+```bash
+python -S -m experiments.compare_starts online agentx-heldout --reference eplb
+python -S -m experiments.compare_starts online swe-rebench --reference async
+python -S -m experiments.compare_starts online openswe --include-warmup
+```
+
 ## 先在 CPU 上试跑
 
 在本分支的仓库根目录，用 Python 3.10 或更新版本运行
