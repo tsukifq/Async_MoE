@@ -20,6 +20,50 @@ Use three measurements to distinguish these effects.
    without the observer. To separate routing from placement, hold every
    physical slot fixed across the services.
 
+## Start with generated sessions
+
+Use the [recorder](record_service.py) from this branch with a **dedicated
+local SGLang server**. The synthetic [session generator](../benchmarks/agent_sessions.py)
+needs no trace files or tokenizer. Each session is serial. Sessions run
+concurrently and keep the same attention DP rank. The command below
+flushes the server's prefix cache before each pass and freezes GC once
+after warmup. Both switches affect the server process. Omit them to
+leave that state alone.
+
+```bash
+python -m experiments.record_service --port 30000 \
+  --protocol flash-fp8-ep8-h20 --case mixed --seed 17 \
+  --warmup 2 --passes 2 --flush-cache --freeze-gc \
+  --variant async --run async-1 --output build/async-1.jsonl
+```
+
+Use a new service process and output file for each independent run.
+Record the references on their own launches, changing `--variant`,
+`--run` and `--output` accordingly. Use the same protocol label for the
+model revision, kernel versions and machine configuration across all
+arms. The recorder combines that label with the input digest, suite
+case, seed, pass counts, cache settings and common server capacities to
+make the pairing key. It excludes transport and replica settings from
+the key so that these can vary across arms. Check them separately on
+each server.
+
+The `mixed` and `uniform` cases have eight sessions of four turns each.
+The `single` case uses one session of four turns. Prefixes in warmup use
+a different first token from any scored session. Only scored rows enter
+the comparison. The header includes the count of fresh tokens in each
+warmup pass. The recorder writes one output token ID per scored request
+and leaves out the synthetic prompts. Keep these files local. These
+small cases exercise the measurement procedure and are separate from
+the trace experiments below.
+
+On eight H20s, we tested the recorder against three separate local
+servers (direct, EPLB and adaptive). With two warmups and two scored
+passes per case, each server processed 64 mixed, 64 uniform and 8
+single-session scored requests. For each case the fresh counts agreed
+across servers (117,760, 114,688 and 14,336 respectively). These 408
+requests check the client and comparison format. They are excluded from
+the [trace results](results.md).
+
 ## Use a trace from your own client
 
 The [comparison tool](compare_service.py) expects one JSON Lines file per

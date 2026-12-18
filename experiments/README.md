@@ -194,6 +194,11 @@ replays dispatch, FFN and combine with the actual physical choices and
 checks gate weights, IDs and output bits. The six verified H20 builds
 include five that exercised online weight replacement.
 
+Record [generated sessions](service.md#start-with-generated-sessions)
+directly with `python -m experiments.record_service` against a dedicated
+local server. It writes the request intervals, cache hits and first token
+in the format consumed by the comparison tool.
+
 Use the [paired service comparison](service.md) to sum fresh tokens and scored
 spans, pool request latencies and compare greedy tokens on requests with
 equal cache lengths across all three arms. The tool takes one JSON Lines

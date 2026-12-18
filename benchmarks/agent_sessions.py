@@ -59,12 +59,15 @@ def request(port, path, body=None):
         raw = response.read()
         if response.status != 200:
             raise RuntimeError(f"HTTP {response.status} at {path}: {raw[:300]!r}")
-        return json.loads(raw) if raw and path != "/freeze_gc" else None
+        if path.partition("?")[0] in ("/freeze_gc", "/flush_cache"):
+            return None
+        return json.loads(raw) if raw else None
     finally:
         conn.close()
 
 
-def sample(port, ids, rank):
+def completion(port, ids, rank):
+    """Return the sample, greedy token and interval on the client's monotonic clock."""
     body = {
         "input_ids": ids,
         "routed_dp_rank": rank,
@@ -72,18 +75,24 @@ def sample(port, ids, rank):
     }
     start = time.perf_counter()
     reply = request(port, "/generate", body)
-    elapsed = time.perf_counter() - start
+    finish = time.perf_counter()
     meta = reply["meta_info"]
     tokens, cached = meta["prompt_tokens"], meta["cached_tokens"]
     if (
         tokens != len(ids)
         or meta.get("dp_rank") != rank
         or len(reply["output_ids"]) != 1
+        or type(reply["output_ids"][0]) is not int
+        or reply["output_ids"][0] < 0
         or type(cached) is not int
         or not 0 <= cached <= tokens
     ):
         raise ValueError("Unexpected prefill completion or cache accounting")
-    return Sample(tokens, cached, elapsed)
+    return Sample(tokens, cached, finish - start), reply["output_ids"][0], start, finish
+
+
+def sample(port, ids, rank):
+    return completion(port, ids, rank)[0]
 
 
 def summarize(samples, wall):

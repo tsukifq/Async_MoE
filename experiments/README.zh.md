@@ -117,4 +117,14 @@ done
 
 [同路由逐层复算](verify.md)用异步版实际选中的物理专家再执行一次同步 dispatch、FFN、combine。OpenSWE 的 16 个请求共 615,600 个新增 token。无副本版、反馈版、等待新来源版、跳过空槽版和两种首轮轮询版本各核对 158,824,800 个有效路由位置和 108,424,396,800 个 BF16 元素，逻辑专家、权重和输出位均一致。反馈版换入 253 份权重，其他四个动态版本各换入 255 份。复算会改变到达时间，单独运行，不计入性能评估。
 
+手里没有 trace 时，可直接用[合成会话记录器](service.md#start-with-generated-sessions)。在专用本地服务上运行，以下命令会在每轮前清理前缀缓存，预热后冻结 GC。各版本使用相同的协议标识，分别启动独立服务并更换 `--variant`、`--run` 和输出路径。
+
+```bash
+python -m experiments.record_service --port 30000 --case mixed \
+  --protocol flash-fp8-ep8-h20 --variant async --run async-1 \
+  --warmup 2 --passes 2 --flush-cache --freeze-gc --output build/async-1.jsonl
+```
+
+可选 `mixed`、`uniform`、`single`。三类会话已在 direct、EPLB 和动态版上跑通，共 408 个计分请求。这组小样本用来验证复跑流程，和上面的端到端测量分开。
+
 [服务对比工具](service.md)每个独立进程读取一个 JSON Lines 文件。按实际新增 token 总数和计分区间总时长算吞吐，对全部计分请求取 P95。三组服务同时比较时，工具还会在缓存长度三方相同的请求上，分别统计只有 EPLB 改变、只有候选版改变、双方改到同一 token 和三方各不相同的次数。协议标识要区分同一批任务预热和独立任务预热。
