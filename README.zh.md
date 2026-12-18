@@ -2,6 +2,8 @@
 
 [English](README.md) · [构建](docs/build.md) · [执行设计](docs/design.md) · [动态专家放置](docs/adaptive.md) · [验证记录](docs/validation.md) · [参与开发](CONTRIBUTING.md)
 
+[进行中的调度优化与 CPU 回放](experiments/README.zh.md)保存在本开发分支，默认运行路径保持不变。
+
 Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有些卡只需处理短增量，有些卡还在读取很长的 KV 前缀。接收卡按专家合并先到的行，提前启动 FFN。某个来源在本卡的工作完成后，即可独立回传。
 
 整模路径基于 **DeepEP 2.6 direct** 和 **SGLang 0.5.23**，已在单机八卡 H20、DeepSeek V4 Flash FP8 上验证。也可以通过[独立 API](docs/api.md) 接入自己的 FFN。

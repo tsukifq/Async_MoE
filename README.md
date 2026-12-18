@@ -2,6 +2,8 @@
 
 [中文](README.zh.md) · [Build](docs/build.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [Measurements](docs/validation.md) · [Contributing](CONTRIBUTING.md)
 
+[In-progress scheduling experiments and CPU replays](experiments/README.md) are isolated from the default runtime.
+
 Async MoE is a research runtime for **prefill in multi-turn agent inference**.
 During one model step, a worker with a short suffix may finish attention while
 another is still reading a long prefix. The receiving GPU can pool ready rows
