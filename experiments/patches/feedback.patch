@@ -1,0 +1,155 @@
+--- a/sglang/srt/layers/moe/deepep_row_service.py
++++ b/sglang/srt/layers/moe/deepep_row_service.py
+@@ -72,4 +72,8 @@
+         )
+         identity = torch.ones_like(dispatch.route_weights) if fold_route_weights and not prefolded_return else None
++        self.feedback = None
++        if self.bound_slots and self.num_experts == 34:
++            from .ep8_feedback import attach
++            self.feedback = attach(dispatch.x.device)
+         self.pool = RowEpochPool(RowTaskConfig(64,task_cap,None,24),device=dispatch.x.device,
+             lane_capacity=dispatch.route_weights.size(1),metadata_capacity=capacity,source_tokens=source_tokens,
+@@ -82,4 +86,7 @@
+                 lease.tokens.mapped_return_weights = identity
+                 lease.tokens.prefolded_return = prefolded_return
++        if self.feedback is not None:
++            for lease in self.pool.leases:
++                lease.row.feedback = self.feedback.device
+         self.single_slot = None
+         if (mapped and os.getenv("EP_STREAMING_COMPACT_SOURCE_X") == "1"
+@@ -188,4 +195,6 @@
+             stage_done.record(source_stream)
+         self.pool.consumed(lease,result,consumed)
++        if self.feedback is not None and dispatch.generation % 43 == 0:
++            self.feedback.stage(dispatch.generation, self.drain, dispatch.single_slot is not None)
+         if self.audit_pending:
+             result.epoch_drained.synchronize()
+@@ -208,4 +217,7 @@
+         # native reader and cloned-output consumer must end before graph free.
+         self.pool.destroy_after_drain()
++        if self.feedback is not None:
++            from .ep8_feedback import detach
++            detach(self.feedback)
+         if self.event_stream_lease is not None:
+             self.event_stream_lease.release_after_drain()
+--- a/sglang/srt/layers/moe/deepep_row_slots.py
++++ b/sglang/srt/layers/moe/deepep_row_slots.py
+@@ -143,4 +143,5 @@
+                            self.completed_sources, self.history_times, self.generation_value,
+                            self.iterations, self.useful_iterations)
++            retire_args += (getattr(self, "feedback", None), self.arrivals, self.psum)
+             retire_options = dict(SLOT=slot, SOURCES=self.num_sources, EXPERTS=self.num_experts,
+                                   num_warps=4)
+--- a/sglang/srt/layers/moe/deepep_row_slot_scatter.py
++++ b/sglang/srt/layers/moe/deepep_row_slot_scatter.py
+@@ -47,7 +47,18 @@
+ def _slot_retire_after_write(batch_counts, completed, prefix, done, totals, known,
+                              eos, error, completed_sources, history_times, generation,
+-                             iterations, useful, SLOT: tl.constexpr,
++                             iterations, useful, feedback, arrivals, slot_psum,
++                             SLOT: tl.constexpr,
+                              SOURCES: tl.constexpr, EXPERTS: tl.constexpr):
+     # The preceding graph node completed every store before this grid starts.
++    # Sample after W2 writes. Count the entire straddling slot, waiting
++    # for no other source. Keep a tag even for empty and early slots.
++    if feedback is not None:
++        late = tl.load(arrivals, volatile=True) >= SOURCES
++        tag = tl.load(generation).to(tl.int64)
++        # Each segment starts at the previous BM64-aligned end. Rounding
++        # the last end also works when the final expert has no rows.
++        tiles = (tl.load(slot_psum + EXPERTS - 1) + 63) // 64
++        index = ((tag - 1 + 172) % 172) * SOURCES + SLOT
++        tl.store(feedback + index, (tag << 16) | tl.where(late, tiles, 0).to(tl.int64))
+     # This also runs for empty slots to publish newly known zero-row sources.
+     _retire_parallel(batch_counts, completed, prefix, done, totals, known, eos, error,
+--- a/sglang/srt/managers/scheduler_components/dp_attn.py
++++ b/sglang/srt/managers/scheduler_components/dp_attn.py
+@@ -14,4 +14,5 @@
+ from sglang.srt.layers.dp_attention import dp_gather_width, world_dp_gather_enabled
+ from sglang.srt.layers.moe.utils import get_moe_a2a_backend
++from sglang.srt.layers.moe import ep8_feedback
+ from sglang.srt.managers.schedule_batch import ScheduleBatch
+ from sglang.srt.managers.scheduler_components.metrics_reporter import (
+@@ -172,4 +173,5 @@
+     global_attention_pairs: list[int] = None
+     global_moe_query_squares: list[int] = None
++    moe_backlog: tuple = ep8_feedback.NO_BIAS
+     tbo_split_seq_index: torch.Tensor = None
+     global_forward_mode: int = None
+@@ -191,4 +193,5 @@
+                 self.attention_pairs,
+                 self.moe_query_squares,
++                *ep8_feedback.local_message(),
+             ],
+             device=device,
+@@ -211,4 +214,5 @@
+                 0,  # attention_pairs
+                 0,  # moe_query_squares
++                *ep8_feedback.EMPTY,
+             ],
+             device=device,
+@@ -301,4 +305,8 @@
+         self.global_attention_pairs = tp0_info_cpu[:, 10].tolist()
+         self.global_moe_query_squares = tp0_info_cpu[:, 11].tolist()
++        if self.num_dp_ranks == 8 and self.is_extend_in_batch:
++            self.moe_backlog = ep8_feedback.collect(
++                tp0_info_cpu[:, 12:].tolist(), self.global_num_tokens
++            )
+         self.sync_wait_seconds = time.perf_counter() - sync_start
+         if _ENABLE_METRICS_DP_ATTENTION:
+@@ -334,4 +342,5 @@
+             tuple(mlp_sync_info.global_attention_pairs),
+             tuple(mlp_sync_info.global_moe_query_squares),
++            mlp_sync_info.moe_backlog,
+         )
+     # Reuse the same all-gather result for a draft model whose A2A backend
+--- a/sglang/srt/layers/moe/ep8_replica_route.py
++++ b/sglang/srt/layers/moe/ep8_replica_route.py
+@@ -44,4 +44,8 @@
+ def _pack(pressure):
+-    # Bit 60 is a sentinel outside the 8x5 bits. Force one signed i64
++    # Bit 60 is a sentinel outside the eight packed fields. Force one signed i64
+     # specialization, including steps with high DP ranks entirely idle.
++    if POLICY == "volume" and GAIN <= 2:
++        # The pressure and backlog words can be added without carries.
++        # 31 * 2 + 64 = 126, and eight 7-bit fields end below bit 60.
++        return (1 << 60) | sum((GAIN * v) << (7 * j) for j, v in enumerate(pressure))
+     return (1 << 60) | sum(v << (5 * j) for j, v in enumerate(pressure))
+@@ -63,4 +67,4 @@
+ 
+-@triton.jit(do_not_specialize=["n", "pressure"])
+-def _place(ids, alternatives, result, n, pressure, rank: tl.constexpr,
++@triton.jit(do_not_specialize=["n", "pressure", "backlog"])
++def _place(backlog, ids, alternatives, result, n, pressure, rank: tl.constexpr,
+            METHOD: tl.constexpr, GAIN: tl.constexpr, GAP: tl.constexpr, BLOCK: tl.constexpr,
+@@ -85,5 +89,15 @@
+             p = pressure.to(tl.uint64)
+-            here = ((p >> (5 * owner)) & 31).to(tl.int32)
+-            there = ((p >> (5 * dest)) & 31).to(tl.int32)
+-            delta += (here - there) * GAIN
++            if GAIN <= 2:
++                merged = p + backlog.to(tl.uint64)
++                here = ((merged >> (7 * owner)) & 127).to(tl.int32)
++                there = ((merged >> (7 * dest)) & 127).to(tl.int32)
++                delta += here - there
++            else:
++                here = ((p >> (5 * owner)) & 31).to(tl.int32)
++                there = ((p >> (5 * dest)) & 31).to(tl.int32)
++                delta += (here - there) * GAIN
++                bias = backlog.to(tl.uint64)
++                source_bias = ((bias >> (7 * owner)) & 127).to(tl.int32)
++                target_bias = ((bias >> (7 * dest)) & 127).to(tl.int32)
++                delta += source_bias - target_bias
+         allowed &= delta > GAP
+@@ -146,2 +160,7 @@
+         meta = getattr(ctx, "moe_time_meta", None)
++        backlog = 1 << 60
++        if meta is not None and len(meta) == 4:
++            if meta[0] == counts and len(meta[3]) == 43:
++                backlog = meta[3][layer]
++            meta = meta[:3]
+         key = (counts, meta)
+@@ -153,2 +172,3 @@
+         _place[(triton.cdiv(n, 128),)](
++            backlog,
+             ids, self.alts[layer], output, n, code,

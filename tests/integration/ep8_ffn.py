@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 from contextlib import nullcontext
+from importlib.util import find_spec
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -46,7 +47,7 @@ def weights(local_ids):
     )
 
 
-def inputs(n, rank, step, hot):
+def inputs(n, rank, step, hot, *, forced=None):
     t = torch.arange(n, device="cuda")[:, None]
     k = torch.arange(6, device="cuda")[None, :]
     groups = torch.arange(32, device="cuda")[None, :]
@@ -56,7 +57,9 @@ def inputs(n, rank, step, hot):
     values = 1 + ((code >> (groups % 16)) & 1)
     scales = (1 + ((t + groups + step) & 1)).float()
     x = values.repeat_interleave(128, dim=1).to(FP8)
-    if step in (0, 3, 7):
+    if forced is not None:
+        ids = forced.expand(n, -1).contiguous()
+    elif step in (0, 3, 7):
         # One overloaded group including a logical expert with a replica.
         ids = ((hot + k) % 32 + hot // 32 * 32).expand(n, -1).contiguous()
     else:
@@ -70,10 +73,89 @@ def inputs(n, rank, step, hot):
     return (x, scales), ids, gates, reference.repeat_interleave(128, dim=1)
 
 
+def gather_feedback_for_test(feedback, counts, generation):
+    # Exercise the prepared scheduler's own DP row exchange and metadata
+    # propagation at a fully drained boundary. Only the test waits for it.
+    from sglang.srt.managers.scheduler_components import dp_attn
+
+    torch.cuda.synchronize()
+    n = counts[dist.get_rank()]
+    info = dp_attn.MLPSyncBatchInfo(
+        num_dp_ranks=8,
+        tp_size=1,
+        cp_size=1,
+        num_tokens=n,
+        num_tokens_for_logprob=0,
+        can_run_decode_cuda_graph=False,
+        can_run_draft_cuda_graph=False,
+        can_run_prefill_cuda_graph=False,
+        is_extend_in_batch=bool(n),
+        local_can_run_tbo=False,
+        local_forward_mode=1,
+        attention_pairs=n * (n + 1) // 2 + 512 * n,
+        moe_query_squares=n * n,
+    )
+    group = SimpleNamespace(active_ranks=torch.ones(8, device="cuda", dtype=torch.long))
+    with patch.object(dp_attn, "get_parallel", return_value=SimpleNamespace(tp_group=group)):
+        info.all_gather("cuda", dist.group.WORLD)
+    batch = SimpleNamespace()
+    dp_attn._update_gather_batch(batch, info, require_mlp_tp_gather=True)
+    if batch.moe_time_meta[:3] != (
+        counts,
+        tuple(q * (q + 1) // 2 + 512 * q for q in counts),
+        tuple(q * q for q in counts),
+    ):
+        raise AssertionError("Feedback changed the original DP metadata")
+    messages = info.tp0_info_cpu[:, 12:].tolist()
+    expected_step = generation // 43 - feedback.LAG + 1
+    if any(row[2] != expected_step for row in messages):
+        raise AssertionError("Feedback did not match the expected completed forward")
+    if not sum(sum(row[3:]) for row in messages):
+        raise AssertionError("No unfinished work observed in the test")
+    return batch.moe_time_meta[3]
+
+
+def launch_layer(lifecycle, lanes, params, x, ids, gates, experts):
+    from sglang.srt.layers.moe import deepep_row_service as rows
+    from sglang.srt.layers.moe.deepep_streaming import DeepEPStreamingDispatch
+
+    w13, s13, w2, s2 = params
+    slot = rows.direct_slot_target(lanes, ids.shape[0], params, 10.0, fold_route_weights=True)
+    handle, event = lanes.dispatch_prefill(
+        x,
+        ids,
+        gates,
+        experts,
+        128,
+        0,
+        False,
+        slot.native_target() if slot else None,
+    )
+    view = DeepEPStreamingDispatch.from_runtime(
+        buffer=lanes,
+        raw=lanes.get_streaming_lane_view(),
+        source_topk_idx=ids,
+        transport_handle=handle,
+        transport_event=event,
+        single_slot=slot,
+    )
+    result = rows.launch(
+        view,
+        w13,
+        w2,
+        s13,
+        s2,
+        (128, 128),
+        swiglu_limit=10.0,
+        fold_route_weights=True,
+    )
+    lifecycle.retain(result)
+    return result, slot
+
+
 def run(ep, rank, layout):
     from sglang.srt import runtime_context
     from sglang.srt.layers.moe import deepep_row_service as rows
-    from sglang.srt.layers.moe.deepep_streaming import DeepEPStreamingDispatch
     from sglang.srt.layers.moe.token_dispatcher import deepep_v2_async
     from sglang.srt.model_executor.forward_context import (
         ForwardContext,
@@ -112,13 +194,32 @@ def run(ep, rank, layout):
                 (0, 0, 512, 4096, 2401, 902, 1600, 4096),
             ]
         )
+    feedback = None
+    feedback_updates = 0
+    changed = torch.zeros(1, device="cuda", dtype=torch.long)
+    bias = None
+    if router and find_spec("sglang.srt.layers.moe.ep8_feedback") is not None:
+        from sglang.srt.layers.moe import ep8_feedback as feedback
+
+        # First make one primary busy and leave its replica destination
+        # idle. Excluding already replicated experts keeps this true for
+        # arbitrary legal layouts and the smallest nonzero feedback gain.
+        owner = hot // 32 * 32
+        replicas = {e for j, e in enumerate(physical) if j % width >= 32}
+        heavy = [e for e in range(owner, owner + 32) if e not in replicas][:6]
+        # Then give the two candidate ranks equal primary traffic.
+        balanced = [owner + (hot + k) % 32 for k in range(3)] + [0, 1, 2]
+        past_ids, next_ids = torch.tensor([heavy, balanced], device="cuda").unbind()
+        # Skip the first partial recording. Exercise ring reuse with
+        # complete multi-source forwards and a fixed synthetic layer.
+        cases.extend([(128, 96, 80, 64, 56, 40, 32, 24)] * (43 * (feedback.LAG + 4) - len(cases)))
     results = []
     lanes = ep.lanes
     lifecycle = deepep_v2_async.epochs(ep)
     lifecycle.enter("row", ep.group)
     parallel = SimpleNamespace(attn_dp_size=8, attn_dp_rank=rank)
     # No server process: supply just the same topology and scoped DP counts.
-    gates = []
+    submitted_waits = []
     delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
     audit = nullcontext()
     if delta is not None:
@@ -129,12 +230,15 @@ def run(ep, rank, layout):
         original = submitter._submit
 
         def capture(*args):
-            gates.append((args[3], *args[-3:]))
+            submitted_waits.append((args[3], *args[-3:]))
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture)
     with audit, patch.object(runtime_context, "get_parallel", return_value=parallel):
         for step, counts in enumerate(cases):
+            if feedback and step % 43 == 0 and step >= (feedback.LAG + 1) * 43:
+                bias = gather_feedback_for_test(feedback, counts, step)
+                feedback_updates += 1
             n = counts[rank]
             ctx = ForwardContext(
                 attn_backend=None,
@@ -146,41 +250,22 @@ def run(ep, rank, layout):
 
                 squares = tuple(q * q for q in counts)
                 pairs = tuple(q * (q + 1) // 2 + 512 * q for q in counts)
-                ctx = replace(ctx, moe_time_meta=(counts, pairs, squares))
+                meta = (counts, pairs, squares)
+                ctx = replace(ctx, moe_time_meta=meta if bias is None else (*meta, bias))
             with forward_context(ctx):
-                x, logical, gates, expected = inputs(n, rank, step, hot)
+                # First record heavy work at one primary, then balance the
+                # two candidate ranks while the signal is still in flight.
+                forced = None
+                if feedback and step >= 43:
+                    forced = past_ids if bias is None else next_ids
+                x, logical, gates, expected = inputs(n, rank, step, hot, forced=forced)
                 main = logical // 32 * width + logical % 32
                 ids = router.route(main, LAYER) if router else main
-                slot = rows.direct_slot_target(lanes, n, params, 10.0, fold_route_weights=True)
-                handle, event = lanes.dispatch_prefill(
-                    x,
-                    ids,
-                    gates,
-                    len(physical),
-                    128,
-                    0,
-                    False,
-                    slot.native_target() if slot else None,
-                )
-                view = DeepEPStreamingDispatch.from_runtime(
-                    buffer=lanes,
-                    raw=lanes.get_streaming_lane_view(),
-                    source_topk_idx=ids,
-                    transport_handle=handle,
-                    transport_event=event,
-                    single_slot=slot,
-                )
-                result = rows.launch(
-                    view,
-                    w13,
-                    w2,
-                    s13,
-                    s2,
-                    (128, 128),
-                    swiglu_limit=10.0,
-                    fold_route_weights=True,
-                )
-                lifecycle.retain(result)
+                if bias is not None:
+                    with forward_context(replace(ctx, moe_time_meta=meta)):
+                        control = router.route(main, LAYER)
+                    changed += (ids != control).sum()
+                result, slot = launch_layer(lifecycle, lanes, params, x, ids, gates, len(physical))
                 results.append((result, expected, logical, ids, main, slot, x, gates))
     # Defer byte checks until several generations have shared the same pool.
     totals = torch.zeros(5, device="cuda", dtype=torch.long)
@@ -214,18 +299,31 @@ def run(ep, rank, layout):
             (2, 7, 1, 2 + delta if delta else 0),
             (6, 4, 1, 7 if delta == 1 else 0),
         ]
-        if gates[-4:] != expected or any(row[-1] for row in gates[:-4]):
-            raise AssertionError(f"Unexpected second-gate submissions {gates}")
-        report.update(notice_delta=delta, waits=gates)
-    report.update(local_experts=width, steps=len(cases))
+        if submitted_waits[-4:] != expected or any(row[-1] for row in submitted_waits[:-4]):
+            raise AssertionError(f"Unexpected second-gate submissions {submitted_waits}")
+        report.update(notice_delta=delta, waits=submitted_waits)
+    if feedback:
+        if feedback_updates != 3 or feedback._history.accepted != feedback_updates:
+            raise AssertionError("Expected three complete feedback samples")
+        dist.all_reduce(changed)
+        if bool(changed.item()) != bool(feedback.GAIN):
+            raise AssertionError("Feedback did not exercise the expected physical choices")
+        report.update(
+            feedback_updates=feedback_updates,
+            lag=feedback.LAG,
+            gain=feedback.GAIN,
+            changed_by_feedback=changed.item(),
+        )
+    report.update(
+        local_experts=width,
+        steps=len(cases),
+        local_peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+        local_peak_reserved_bytes=torch.cuda.max_memory_reserved(),
+    )
     return report
 
 
-@torch.inference_mode()
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--layout", type=Path)
-    args = parser.parse_args()
+def distributed_check(layout, run_case):
     from deep_ep import destroy_all_managed_nccl_comm
 
     rank = int(os.environ["LOCAL_RANK"])
@@ -233,7 +331,6 @@ def main():
     dist.init_process_group("nccl", device_id=torch.device("cuda", rank))
     if dist.get_world_size() != 8:
         raise ValueError("The integrated test needs eight ranks")
-    layout = json.loads(args.layout.read_text())["physical_to_logical_map"] if args.layout else None
     from sglang.srt.layers.moe.token_dispatcher import deepep_v2
 
     # Exercise the prepared dispatcher's real buffer selection and lifetime.
@@ -249,10 +346,20 @@ def main():
             use_fp8_dispatch=True,
             allow_hybrid_mode=False,
         )
-        report = run(ep, rank, layout)
+        report = run_case(ep, rank, layout)
         buffers.destroy()
     destroy_all_managed_nccl_comm()
     dist.destroy_process_group()
+    return rank, report
+
+
+@torch.inference_mode()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--layout", type=Path)
+    args = parser.parse_args()
+    layout = json.loads(args.layout.read_text())["physical_to_logical_map"] if args.layout else None
+    rank, report = distributed_check(layout, run)
     if rank == 0:
         print(json.dumps(report), flush=True)
     if report["bf16_mismatches"] or report["logical_mismatches"] or report["direct_slots"] != 16:

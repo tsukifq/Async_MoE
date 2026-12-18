@@ -72,8 +72,9 @@ a skewed all-to-one primary. In each of three H20 EP8 runs, 482,123,776 BF16
 elements matched the synthetic reference and all physical IDs mapped back
 to the selected logical experts. The second wait changed on four steps for
 delta one and three steps for delta two. The check also exercises 16
-single-source rank calls. This validates the submitted waits and results,
-while serving performance needs separate measurement.
+single-source rank calls. See [H20 timings and reproduction](gate.md).
+The second release advanced one source by about 0.4 ms in the seven-source
+case. It barely changed the time until all sources had their results.
 
 ## Replay the previous forward's backlog
 
@@ -111,6 +112,11 @@ with identical transfers. Pricing entire refinement waves reduced transfers
 but had mixed effects on the peak. Both alternative placement policies
 remain offline.
 
+The [third-copy trial](replay.md#a-third-physical-copy-with-the-same-sixteen-slots)
+reassigns one slot per selected layer, keeping the same total weight budget.
+Use it to separate the benefit of a third receiver from a better two-way
+split. It requires no change to service layout validation.
+
 ## Reproduce the two placement prototypes separately
 
 Follow the [build instructions](../docs/build.md) for the pinned SGLang
@@ -141,17 +147,16 @@ adaptive configuration with the same initial layout and migration budget.
   proposals at that boundary. In four single-pair comparisons fewer weights
   moved, while throughput changes ranged from −2.42% to +0.26%.
 
-## Work still open
+## Feed retired work back into the next dispatch
 
-1. Measure the age and availability of backlog at dispatch without a new
-   critical-path collective. Test the feedback overhead against a matched control.
-2. Measure the service cost of collecting per-expert retirement counts
-   before using the offline wave admission policy in live placement.
-   A third physical copy would require changing the current one-replica
-   invariant while keeping the total at sixteen extra slots per layer.
-3. Test a second early FFN against identical graph counts and measure empty
-   launches, GEMM efficiency, staging traffic, peak memory and source return
-   times. Keep bounded buffer reuse and the single-source fast path.
+The [isolated feedback runtime](feedback.md) samples BM64 tiles after W2,
+queries the copy on the drain stream and reuses the DP batch exchange.
+Measure the unmodified runtime, a zero-gain control and a two-step feedback
+arm. A missing or inconsistent sample leaves the time-aware router unchanged.
+The counters cover receiver totals. Live wave admission would also need
+per-expert measurements and a separate evaluation of their cost.
+
+## Evaluation criteria
 
 Use matched warmup and repeated starts across workloads. Compare `async`,
 frozen `rawopt` and adaptive `rawopt`. Measure upstream DeepEP 2.6 and
