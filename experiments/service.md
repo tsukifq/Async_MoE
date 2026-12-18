@@ -97,6 +97,12 @@ Each pass has a distinct ID such as `1-mixed` or `4-mixed`. Comparing
 those two intervals can reveal a change in service behavior. Check that
 placement actually changed before attributing a difference to migration.
 
+We ran this example on four H20 EP8 services using direct, EPLB, async
+and adaptive routing. All four recorded 200 scored requests and 364,544
+fresh tokens each. The client matched the prompt lengths and ranks
+across arms and kept the eight passes separate. These runs validate
+the recording protocol and are excluded from the trace results.
+
 ## Use a trace from your own client
 
 The [comparison tool](compare_service.py) expects one JSON Lines file per

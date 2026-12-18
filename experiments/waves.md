@@ -114,3 +114,85 @@ route identity, masks, gate weights and output bits separately.
   **nonempty** source. `poll_saw_new_active` counts polls that saw a new
   nonempty source. The reader also checks that each receiver has issued
   at most six times the input lengths behind the notices it has seen.
+
+## Observed plans on eight H20s
+
+We ran twelve isolated DeepSeek V4 Flash FP8 services with the same
+neutral 32+2 map, a 4,096-token chunk per rank, time-aware routing and
+no weight updates. Each row is one service. The table uses only scored
+intervals from [these workloads](service.md), summing both AgentX passes
+after repeated-root warmup. All ranks and 43 layers passed the coverage
+and residual checks. The [aggregate counters](h20-waves.csv) exclude
+warmup. These diagnostics did not contribute to [throughput](results.md).
+
+The first, second and overall early percentages have the same
+denominator, all real multi-source rows. A row is early when the plan
+still lacks a notice from at least one nonempty source. Full schedules
+can launch several plans early, so the first two columns need not add
+up to the third. Empty graphs are a fraction of submitted multi-source
+graphs. Saved graphs use each service's own lengths as the control.
+The number of forwards varies with closed-loop batching.
+
+| Workload | Probe | Multi-source forwards | Graphs saved | Graphs empty | Early in first | Early in eligible second | Early overall |
+|---|---|---:|---:|---:|---:|---:|---:|
+| AgentX | Control | 285 | 0% | 63.85% | 37.25% | 0% | 52.11% |
+| | First + 1 | 282 | 0% | 61.83% | 37.28% | 3.45% | 55.17% |
+| | First + 1, fresh | 284 | 0% | 59.83% | 37.22% | 6.00% | 57.08% |
+| | Short | 286 | 6.71% | 61.21% | 37.18% | 0% | 52.40% |
+| | Seven | 282 | 0% | 59.27% | 37.12% | 12.80% | 65.16% |
+| | Short + seven | 286 | 6.84% | 56.54% | 37.06% | 12.28% | 64.08% |
+| OpenSWE | Control | 507 | 0% | 48.61% | 32.73% | 0% | 37.96% |
+| | First + 1 | 499 | 0% | 46.53% | 33.36% | 4.48% | 41.76% |
+| | First + 1, fresh | 510 | 0% | 45.16% | 33.08% | 5.34% | 43.54% |
+| | Short | 515 | 12.17% | 41.39% | 32.82% | 0% | 37.79% |
+| | Seven | 495 | 0% | 45.19% | 32.89% | 10.94% | 48.37% |
+| | Short + seven | 493 | 11.52% | 38.30% | 33.00% | 9.76% | 48.17% |
+
+In the CSV, `observe-0`, `observe-1` and `observe-f` denote control,
+first + 1 and first + 1 with freshness. The three `wave-*` rows use the
+corresponding [drain mode](drain.md). Columns starting with `second_`
+cover only eligible plans. Waiting for a new notice eliminated repeated
+incomplete masks in both services. The fraction of **eligible second
+graphs** with zero rows dropped from 49.64% to 0.99% on AgentX and
+41.36% to 2.07% on OpenSWE. The smaller drop across all graphs reflects
+the many empty graphs later in the queue.
+
+### Where empty graphs occurred
+
+In the two control services, 358,694 of 424,325 empty AgentX graphs
+(84.53%) and 290,167 of 315,027 empty OpenSWE graphs (92.11%) ran after
+the receiver's last nonempty plan. The remaining ones ran before later
+work. The reader separates both cases from layers with no local work.
+An empty final graph also carries a coverage check. Even when no rows
+are left, removing this graph would require preserving the fence.
+
+The trailing planners accounted for 46.89% and 18.74% of summed planning
+time respectively. Dividing their total durations by eight gives 0.617 s
+and 0.426 s per rank over the scored intervals. These sums include work
+overlapped with other kernels. They exclude graph submission, other
+nodes and retirement. They cannot estimate the critical-path saving.
+
+We also replayed the [shorter budget](analyze_drain.py) on the observed
+control queues. All omitted positions in launch order had zero rows.
+They accounted for 43,344 of 664,608 submissions on AgentX (6.52%) and
+74,992 of 648,096 on OpenSWE (11.57%). A fresh run of the short policy
+can see different input lengths, as in the table above.
+
+### What the first wait buys
+
+These rows use the control services. Candidate share divides by receiver
+layers within each group. The other columns use the polling candidates
+as their denominator. Added rows include newly usable partial tiles.
+
+| Workload | Active sources | Poll candidates | Candidate share | New active input | Same mask and ≥90 µs | Mean added rows |
+|---|---:|---:|---:|---:|---:|---:|
+| AgentX | 2–4 | 8,784 | 75.10% | 21.36% | 78.64% | 645 |
+| | 5–8 | 26,532 | 30.73% | 53.37% | 46.63% | 2,312 |
+| OpenSWE | 2–4 | 103,222 | 89.57% | 13.94% | 86.06% | 367 |
+| | 5–8 | 29,673 | 50.15% | 31.07% | 68.93% | 961 |
+
+With two to four sources, most candidates waited nearly the full
+[polling budget](poll.md) without seeing a new input. With more sources,
+the wait collected more rows. Issuing earlier can shrink the first GEMM
+and leave more work for the drain. Use the uninstrumented services to
+judge the net effect.

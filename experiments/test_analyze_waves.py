@@ -66,6 +66,23 @@ def test_missing_idle_notice_does_not_count_as_early():
     assert first["poll_saw_new"] == 344 and first["poll_saw_new_active"] == 0
 
 
+def test_empty_launch_positions_exclude_unissued_indices():
+    meta, waves = sample()
+    # Receiver 0 is empty. Deliver its rows to receiver 1, leaving
+    # the first two plans on receiver 1 empty as well.
+    waves[:, :2, :, 1:3] = 0
+    waves[:, 1, 2:4, 1:3] = 18432
+    result = summarize(meta, waves, delta=1, fresh=True)
+    assert result["empty_no_local_work"] == 7 * 43
+    assert result["empty_before_last_work"] == 2 * 43
+    assert result["empty_after_last_work"] == (3 + 6 * 4) * 43
+    assert result["trailing_plan_ns"] == result["empty_after_last_work"] * 91999
+    assert result["multi_plan_ns"] == result["multi_graphs"] * 91999
+    assert result["multi_empty"] == (7 + 2 + 3 + 6 * 4) * 43
+    assert result["empty_final_graph"] == 8 * 43
+    assert result["empty_full_schedule"] == result["full_schedule_graphs"] == 0
+
+
 def test_notice_count_alone_cannot_explain_rows():
     meta, waves = sample()
     waves[:, :, 0, (3, 7)] = 7
@@ -131,6 +148,8 @@ def test_single_and_full():
     result = summarize(meta, waves, delta=1, fresh=True)
     assert result["second"]["eligible_layers"] == 0
     assert result["multi_graphs"] == 8 * 8 * 43
+    assert result["full_schedule_graphs"] == result["multi_graphs"]
+    assert result["empty_full_schedule"] == result["multi_empty"]
 
 
 @pytest.mark.parametrize(

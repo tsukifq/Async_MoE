@@ -162,6 +162,11 @@ def summarize(meta, waves, *, delta, fresh, drain=None):
     a, b = mask[eligible, :, 0], mask[eligible, :, 1]
     work = rows[eligible, :, 1]
     multi = live > 1
+    # Classify empty launches by their position on this receiver. An
+    # unfinished queue can still need the last graph's all-arrived fence.
+    empty = valid & (rows == 0) & multi[:, None, None]
+    last_work = np.where(rows > 0, index, -1).max(2, keepdims=True)
+    trailing = empty & (last_work >= 0) & (index > last_work)
     return {
         "delta": delta,
         "fresh": fresh,
@@ -174,7 +179,15 @@ def summarize(meta, waves, *, delta, fresh, drain=None):
         "multi_rows": int(expected[multi].sum()),
         "multi_graphs": int(8 * launched[multi].sum()),
         "multi_omitted": int(8 * (original[multi] - graphs[multi]).sum()),
-        "multi_empty": int((valid[multi] & (rows[multi] == 0)).sum()),
+        "multi_empty": int(empty.sum()),
+        "empty_before_last_work": int((empty & (index < last_work)).sum()),
+        "empty_after_last_work": int(trailing.sum()),
+        "trailing_plan_ns": int((end - begin)[trailing].sum()),
+        "multi_plan_ns": int((end - begin)[multi].sum()),
+        "empty_no_local_work": int((empty & (last_work == -1)).sum()),
+        "empty_final_graph": int(empty[:, :, 7].sum()),
+        "empty_full_schedule": int(empty[graphs == 8].sum()),
+        "full_schedule_graphs": int((multi & (graphs == 8)).sum()) * 8 * 8,
         "multi_first_partial_rows": int(rows[multi, :, 0][mask[multi, :, 0] != 255].sum()),
         "multi_partial_rows": int(rows[multi][mask[multi] != 255].sum()),
         "multi_first_early_rows": int(rows[multi, :, 0][waiting[multi, :, 0]].sum()),
