@@ -93,3 +93,5 @@ done
 用 `python -m experiments.third_copy observations.npz --neutral` 做[第三份拷贝的固定预算实验](replay.md#a-third-physical-copy-with-the-same-sixteen-slots)。每层最多调一个槽，前 32 步观察，再等两步发布。被换走的专家先回主卡，新增对齐量计入代价。总预算仍为每层 16 份额外权重。从通用布局起步，计分后缀的未完成峰值在 AgentX 和 OpenSWE 分别下降 0.249% 和 0.117%，去重后远端访问分别增加 0.053% 和 0.034%。线上仍限制每个专家最多一个异卡副本。接入服务还需评估逐专家收尾计数、三路选择和搬权成本。
 
 用相同预热和独立重启跨负载比较 `async`、冻结与动态 `rawopt`。上游 DeepEP 2.6 和 SGLang EPLB 使用独立环境测量，EPLB 采用相同的副本预算。检查逻辑 top-k、权重、回传完整性和同路由数值，结合 EPLB 首 token 差异、实际新增 token 吞吐和 P95 判断能否合入。
+
+[服务对比工具](service.md)每个独立进程读取一个 JSON Lines 文件。按实际新增 token 总数和计分区间总时长算吞吐，对全部计分请求取 P95。三组服务同时比较时，工具还会在缓存长度三方相同的请求上，分别统计只有 EPLB 改变、只有候选版改变、双方改到同一 token 和三方各不相同的次数。协议标识要区分同一批任务预热和独立任务预热。

@@ -164,3 +164,8 @@ SGLang EPLB in separate environments, matching the replica budget for EPLB.
 Check logical top-k, weights, exactly-once returns and same-route numerics.
 Report first-token differences against EPLB alongside fresh-token throughput
 and P95 latency.
+
+Use the [paired service comparison](service.md) to sum fresh tokens and scored
+spans, pool request latencies and compare greedy tokens on requests with
+equal cache lengths across all three arms. The tool takes one JSON Lines
+file per service start and needs no GPU or model.

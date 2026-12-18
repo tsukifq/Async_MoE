@@ -1,0 +1,129 @@
+"""Exercise the paired service accounting without a running server."""
+
+import json
+import sys
+
+import pytest
+
+pytest.importorskip("numpy")
+from experiments.compare_service import main, read_run, summarize
+
+
+def write(tmp_path, name, *, protocol="p", scale=1, update=None, variant="a", repeat=False):
+    path = tmp_path / name
+    header = {"protocol": protocol, "run": name, "variant": variant}
+    rows = []
+    for part, index, start, end in [("one", "x", 1, 4), ("one", "y", 2, 6), ("two", "x", 90, 92)]:
+        rows.append(
+            {
+                "pass": part,
+                "id": index,
+                "prompt": 300,
+                "rank": int(index == "y"),
+                "cached": 20,
+                "output": 12345,
+                "sent_s": start * scale,
+                "finished_s": end * scale,
+            }
+        )
+    rows[0].update(update or {})
+    if repeat:
+        rows.append(rows[0])
+    path.write_text("".join(json.dumps(r) + "\n" for r in [header, *reversed(rows)]))
+    return path
+
+
+def run(*args, **kwargs):
+    return read_run(write(*args, **kwargs))
+
+
+def test_pool_per_request_and_per_pass(tmp_path):
+    a = run(tmp_path, "a")
+    b = run(tmp_path, "b", scale=2, update={"output": 2})
+    c = run(tmp_path, "c", update={"cached": 21, "output": 3})
+    d = run(tmp_path, "d", update={"output": 4})
+    result = summarize({"fixed": [a, b], "alt": [c, d]})
+    base = result["arms"]["fixed"]
+    assert base["pooled"]["seconds"] == 21
+    assert base["pooled"]["fresh_tokens_s"] == 80
+    assert base["pooled"]["p95_s"] == 7.5
+    assert base["vs_first_start"][0]["changed"] == 1
+    pair = result["pairs"]["fixed_to_alt"]
+    assert pair["pooled"]["fresh_tokens_s_pct"] == pytest.approx(100 * (1679 / 14 / 80 - 1))
+    assert pair["pooled"]["changed"] == 2
+    assert pair["pooled"]["same_cache"] == 5
+    assert pair["pooled"]["same_cache_changed"] == 1
+    assert pair["runs"][1]["fresh_tokens_s_pct"] == 100
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("sent_s", float("nan")),
+        ("finished_s", 1),
+        ("finished_s", float("inf")),
+        ("cached", 301),
+        ("prompt", 0),
+        ("rank", False),
+        ("id", ""),
+        ("pass", 2),
+        ("output", [0, 1]),
+    ],
+)
+def test_invalid_record(tmp_path, key, value):
+    with pytest.raises(ValueError):
+        run(tmp_path, "bad", update={key: value})
+
+
+def test_reject_misalignment_and_pooling_different_warmups(tmp_path):
+    a, b = run(tmp_path, "a"), run(tmp_path, "b")
+    with pytest.raises(ValueError, match="Repeated"):
+        run(tmp_path, "repeat", repeat=True)
+    for change in ({"rank": 3}, {"prompt": 301}, {"id": "z"}, {"pass": "test"}):
+        with pytest.raises(ValueError, match="Different protocol"):
+            summarize({"one": [a], "two": [run(tmp_path, "b", update=change)]})
+    for groups in [
+        {},
+        {"one": [], "two": []},
+        {"one": [a, b], "two": [a]},
+        {"one": [a], "two": [a]},
+        {"one": [a], "two": [run(tmp_path, "b", protocol="different")]},
+        {"one": [a, b], "two": [run(tmp_path, "c"), run(tmp_path, "d", variant="changed")]},
+    ]:
+        with pytest.raises(ValueError):
+            summarize(groups)
+
+
+def test_cli_has_separate_eplb_reference_and_only_aggregate_outputs(tmp_path, capsys, monkeypatch):
+    args = ["compare"]
+    for option in ("baseline", "eplb", "candidate"):
+        args += ["--" + option, str(write(tmp_path, option + "-run"))]
+    monkeypatch.setattr(sys, "argv", args)
+    main()
+    output = capsys.readouterr().out
+    assert set(json.loads(output)["pairs"]) == {
+        "baseline_to_eplb",
+        "baseline_to_candidate",
+        "eplb_to_candidate",
+    }
+    assert "12345" not in output and "baseline-run" not in output
+
+
+def test_same_cache_intersection(tmp_path):
+    trials = [(1, 12345), (12345, 2), (3, 3), (4, 5)]
+    arms = {"baseline": [], "eplb": [], "candidate": []}
+    for i, (e, c) in enumerate(trials):
+        arms["baseline"].append(run(tmp_path, f"ref{i}"))
+        arms["eplb"].append(run(tmp_path, f"ep{i}", update={"output": e, "cached": 20 + (i == 0)}))
+        arms["candidate"].append(
+            run(tmp_path, f"alt{i}", update={"output": c, "cached": 20 + (i == 3)})
+        )
+    counts = summarize(arms)["tokens"]
+    assert counts["all"] == {
+        "all_equal": 8,
+        "candidate_only": 1,
+        "eplb_only": 1,
+        "same_change": 1,
+        "all_different": 1,
+    }
+    assert counts["same_cache"] == {**counts["all"], "eplb_only": 0, "all_different": 0}
