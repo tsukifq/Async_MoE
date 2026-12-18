@@ -34,7 +34,7 @@ def _engine():
             check=True,
         )
         replay = ct.CDLL(str(library)).replay
-        replay.argtypes = [ct.c_int] * 6 + [ct.c_void_p] * 16
+        replay.argtypes = [ct.c_int] * 7 + [ct.c_void_p] * 16
         replay.restype = ct.c_int
         return replay
 
@@ -136,6 +136,8 @@ def run(
     gain=0,
     compact=False,
     remote_price=False,
+    local_price=None,
+    eligible=False,
     ready=None,
     copies=None,
     state=None,
@@ -148,12 +150,18 @@ def run(
     'copies' optionally replaces the replica slots at each dispatch.
     'third' permits a second foreign receiver for one expert per layer in
     the proposed layout. Recorded layouts retain the usual constraint.
+    'eligible' counts only candidates above the usual score margin.
+    'local_price' discounts local visits relative to the remote price of 48.
     Pass the same ReplayState to continue routing across layout updates.
     """
     if type(lag) is not int or lag <= 0 or type(gain) is not int or not 0 <= gain <= 64:
         raise ValueError("Expected a positive lag and a pressure gain in [0, 64]")
-    if any(type(flag) is not bool for flag in (compact, remote_price, third)):
+    if any(type(flag) is not bool for flag in (compact, remote_price, eligible, third)):
         raise ValueError("Expected boolean routing settings")
+    if local_price is None:
+        local_price = 0 if remote_price else 48
+    elif remote_price or type(local_price) is not int or not 0 <= local_price <= 48:
+        raise ValueError("Choose remote pricing or a local price in [0, 48]")
     if compact and third:
         raise ValueError("The compact correction requires two-way routing")
     steps, layers = len(counts), len(layout)
@@ -249,7 +257,8 @@ def run(
         lag,
         gain,
         compact,
-        remote_price,
+        local_price,
+        eligible,
         *(a.ctypes.data for a in arrays),
     )
     if errors:
@@ -280,7 +289,10 @@ def main():
     parser.add_argument("--gain", type=int, default=0)
     parser.add_argument("--lag", type=int, default=1)
     parser.add_argument("--compact", action="store_true")
-    parser.add_argument("--remote-price", action="store_true")
+    price = parser.add_mutually_exclusive_group()
+    price.add_argument("--remote-price", action="store_true", help="Equivalent to --local-price 0")
+    price.add_argument("--local-price", type=int, help="Local visit price, 0 to 48 (default 48)")
+    parser.add_argument("--eligible", action="store_true", help="Count only downhill competitors")
     parser.add_argument(
         "--third", action="store_true", help="Allow one three-way proposal per layer"
     )

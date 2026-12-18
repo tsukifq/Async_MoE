@@ -76,7 +76,7 @@ def test_direct_step_produces_no_backlog():
     assert not res.experts[1, ..., 1:].any()
 
 
-def oracle(rows, src, layout, pressure):
+def oracle(rows, src, layout, pressure, *, downhill=False, local_price=48):
     alt = {layout[d, j]: d * 34 + j for d in range(8) for j in (32, 33)}
     result = np.empty_like(rows)
     for start in range(0, len(rows), 128):
@@ -84,6 +84,8 @@ def oracle(rows, src, layout, pressure):
         dest = block // 32
         eligible = [x for x in block.flat if x in alt]
         score = np.bincount(dest.ravel(), minlength=8) + pressure
+        if downhill:
+            eligible = [x for x in eligible if score[x // 32] > score[alt[x] // 34] + 4]
         for j, token in enumerate(block):
             for k, x in enumerate(token):
                 i = start + j
@@ -93,10 +95,11 @@ def oracle(rows, src, layout, pressure):
                     continue
                 b = alt[x] // 34
                 diff = score[a] - score[b] - 4
-                charge = int(b not in dest[j]) - int((dest[j] == a).sum() == 1)
+                charge = (local_price if b == src else 48) * int(b not in dest[j])
+                charge -= (local_price if a == src else 48) * int((dest[j] == a).sum() == 1)
                 competition = sum(int(y // 32 == a) + int(alt[y] // 34 == b) for y in eligible)
                 stripe = (37 * i + 13 * k + 23 * src) % 128
-                if diff > 0 and (stripe + 48 * charge) * competition < 160 * diff:
+                if diff > 0 and (stripe + charge) * competition < 160 * diff:
                     result[i, k] = alt[x]
     return result
 
@@ -133,6 +136,28 @@ def test_exact_block_parity_and_compaction_conserves_logical_rows_and_visits():
                 )
 
             np.testing.assert_array_equal(logical(adjusted), logical(exact))
+
+
+@pytest.mark.parametrize("price", [0, 32, 48])
+def test_competition_and_visit_price_match_independent_reference(price):
+    data = example([[195, 128] + [0] * 6])
+    layout = data["layout"][0]
+    # Owner 0 has candidates for both receivers, but only the one on
+    # rank 1 has headroom. Include an incomplete last block.
+    layout[1, 33], layout[2, 32] = 130, 1
+    for src in range(2):
+        buf = data["routes"][src]
+        ids = np.tile([0, 1, 32, 64, 65, 66], (len(buf), 1))
+        buf[:] = oracle(ids, src, layout, np.zeros(8), downhill=True, local_price=price)
+    exact = run(**data, eligible=True, local_price=price)
+    assert exact.metrics[..., 1].sum() == 0
+    assert run(**data, local_price=price).metrics[..., 1].sum() > 0
+    if not price:
+        assert not run(**data, eligible=True, remote_price=True).metrics[..., 1].any()
+    with pytest.raises(ValueError, match="price"):
+        run(**data, remote_price=True, local_price=price)
+    with pytest.raises(ValueError, match="price"):
+        run(**data, local_price=49)
 
 
 def test_waterfill_caps_a_hot_rank_and_preserves_all_rows():

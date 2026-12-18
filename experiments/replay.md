@@ -45,6 +45,11 @@ to get its backlog. The direct path has no such cutoff.
   stripe price. Simultaneous moves of multiple choices can interact. Report
   unique visits on the final token destinations, including local visits
   separately in the total.
+- `--local-price` interpolates between free local visits (0, equivalent to
+  `--remote-price`) and equal prices (48). The remote price stays at 48.
+  `--eligible` counts a competitor in the incoming and outgoing histograms
+  only when its score difference exceeds the four-row margin. This adds
+  a dependency on the completed block scores.
 - `--compact` corrects two partial tiles of the same expert **before** source
   dispatch. Split a 64-row budget per copy among sources by differences of
   integer cumulative token shares. If both remainders fit one tile, try
@@ -164,6 +169,40 @@ only per-layer rank totals. The replay holds logical routes, arrival masks
 and retirement windows fixed. End-to-end throughput needs a separate
 measurement.
 
+### Which rows compete for the same receiver?
+
+An expert with a replica can still have a lower score on the primary.
+In that case none of its rows will move, yet the original competition
+denominator includes them. The following CPU experiment filters those
+rows before counting competitors. It also tests whether cheaper local
+visits can offset the cost of moving more rows.
+
+```bash
+for price in 48 32 0; do
+  python -m experiments.policy_replay observations.npz --neutral --policy adaptive \
+    --gain 32 --lag 2 --eligible --local-price "$price" || exit 1
+done
+```
+
+Compare with the same options omitting both `--eligible` and
+`--local-price`. Remove `--neutral` to check the recorded layout. The
+table uses the neutral start, adaptive publications and lag-two feedback
+in **both** arms. Peak columns are relative changes in padded work.
+
+| Trace | Local price | Unfinished peak | All-work peak | Remote visits | Total visits |
+|---|---:|---:|---:|---:|---:|
+| AgentX | 48 | −0.241% | −0.285% | +0.129% | +0.126% |
+| AgentX | 32 | −0.304% | −0.428% | −0.111% | +0.276% |
+| AgentX | 0 | −0.388% | −0.747% | −0.538% | +0.617% |
+| OpenSWE | 48 | −0.111% | −0.154% | +0.104% | +0.102% |
+| OpenSWE | 32 | −0.060% | −0.279% | −0.026% | +0.191% |
+| OpenSWE | 0 | +0.117% | −0.502% | −0.266% | +0.398% |
+
+Treating local visits as free increased the unfinished peak on OpenSWE
+despite reducing both remote visits and the all-work peak. Local
+destinations still stage rows and return contributions. These choices
+remain CPU experiments. Neither workload has a custom policy.
+
 ## A third physical copy with the same sixteen slots
 
 The [third-copy replay](third_copy.py) can exchange one foreign slot
@@ -224,3 +263,8 @@ arrival and retirement windows. A third copy saved little work here
 and increased remote visits in every case. Its practical value would
 also depend on three-way routing cost, eviction traffic and how long
 the expert stays hot.
+
+The direct suffixes contained 67 AgentX and 113 OpenSWE steps. With the
+neutral layout, their all-work peaks fell by 0.275% and 0.124%, while
+remote visits rose by 0.040% and 0.060%. Single-source steps have no
+unfinished-work cutoff and do not contribute to the multi-source table.

@@ -167,7 +167,7 @@ struct Third {
             h = (h ^ (h >> 16)) * 0x85ebca6bu;
             int choice = int(h >> 16) * (x + y) < 65536 * x ? first : slot;
             destinations[i] = choice;
-            ++incoming[choice / E];
+            if (incoming) ++incoming[choice / E];
         }
     }
 };
@@ -176,7 +176,7 @@ struct Third {
 // from the historical one, so always decode recorded choices first.
 bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third third,
            const int32_t* pressure, const int32_t* bias, int n, int src, int budget,
-           bool remote_price, Histogram& hist, Metrics& m, Batch& batch) {
+           int local_price, bool eligible, Histogram& hist, Metrics& m, Batch& batch) {
     if (budget) batch.begin();
     for (int start = 0; start < n; start += Block) {
         int length = std::min(n - start, Block);
@@ -195,7 +195,7 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
                 ++scores[a];
                 duplicate[j] |= owners[j] & (1 << a);
                 owners[j] |= 1 << a;
-                if (alt[x] >= 0) {
+                if (!eligible && alt[x] >= 0) {
                     ++outgoing[a];
                     if (x != third.expert) ++incoming[alt[x] / E];
                 }
@@ -203,7 +203,20 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
         }
         int preferred[Block * K];
         if (third.expert >= 0)
-            third.assign(alt[third.expert], scores, logical, preferred, incoming, src, start, length);
+            third.assign(alt[third.expert], scores, logical, preferred,
+                         eligible ? nullptr : incoming, src, start, length);
+        if (eligible) {
+            // An uphill edge cannot be admitted. Exclude it from the
+            // two competition histograms after the scores are complete.
+            for (int z = 0; z < length * K; ++z) {
+                int x = logical[z], a = x / P;
+                int dest = x == third.expert ? preferred[z] : alt[x];
+                if (dest >= 0 && scores[a] - scores[dest / E] > 4) {
+                    ++outgoing[a];
+                    ++incoming[dest / E];
+                }
+            }
+        }
         for (int j = 0; j < length; ++j) {
             int i = start + j, mask = 0;
             uint32_t visits = 0;
@@ -212,9 +225,9 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
                 if (alt[x] >= 0) {
                     int dest = x == third.expert ? preferred[j * K + k] : alt[x];
                     int b = dest / E, diff = scores[a] - scores[b] - 4;
-                    int cost = (b != src || !remote_price) * !(owners[j] & (1 << b))
-                             - (a != src || !remote_price) * !(duplicate[j] & (1 << a));
-                    int stripe = ((37 * i + 13 * k + 23 * src) & 127) + 48 * cost;
+                    int cost = (b == src ? local_price : 48) * !(owners[j] & (1 << b))
+                             - (a == src ? local_price : 48) * !(duplicate[j] & (1 << a));
+                    int stripe = ((37 * i + 13 * k + 23 * src) & 127) + cost;
                     if (diff > 0 && stripe * (outgoing[a] + incoming[b]) < 160 * diff)
                         slot = dest;
                     if (budget) batch.add(slot, i, k);
@@ -262,7 +275,7 @@ static_assert(sizeof(Expert) == 3 * sizeof(int32_t));
 // only after the configured delivery lag. The controller never reads a
 // current unfinished count or arrival mask before routing.
 extern "C" int replay(
-    int steps, int layers, int lag, int gain, int compact, int remote_price,
+    int steps, int layers, int lag, int gain, int compact, int local_price, int eligible,
     const int16_t* const* routes, const int64_t* offsets, const int32_t* lengths,
     const int32_t* layout, const int32_t* copies, const int32_t* pressure,
     const uint8_t* masks, const uint8_t* retired, const uint8_t* resets,
@@ -334,7 +347,7 @@ extern "C" int replay(
                     prefix += q[src];
                 }
                 if (!route(ids, layout + l * N, alt, third, pressure + (f * R + src) * R, adj,
-                           q[src], src, limit, remote_price, by_source[src], metrics[f], batch)) {
+                           q[src], src, limit, local_price, eligible, by_source[src], metrics[f], batch)) {
                     ++errors;
                     break;
                 }

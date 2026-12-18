@@ -59,7 +59,18 @@ def _publish(layout, moves, step, ledger):
     return updated
 
 
-def simulate(data, initial, *, policy="adaptive", gain=0, lag=2, transfer=4, publication=80):
+def simulate(
+    data,
+    initial,
+    *,
+    policy="adaptive",
+    gain=0,
+    lag=2,
+    transfer=4,
+    publication=80,
+    eligible=False,
+    local_price=48,
+):
     """Plan every four forwards, with publication delays of two and four.
 
     The first transaction becomes visible midway through the next group.
@@ -120,6 +131,8 @@ def simulate(data, initial, *, policy="adaptive", gain=0, lag=2, transfer=4, pub
                 state=history,
                 gain=gain,
                 lag=lag,
+                eligible=eligible,
+                local_price=local_price,
                 **{k: data[k][left:right] for k in fields},
             )
             if combined is None:
@@ -164,6 +177,8 @@ def main():
     parser.add_argument("--neutral", action="store_true", help="Start with the public seed layout")
     parser.add_argument("--gain", type=int, default=0)
     parser.add_argument("--lag", type=int, default=2)
+    parser.add_argument("--eligible", action="store_true", help="Count only downhill competitors")
+    parser.add_argument("--local-price", type=int, default=48, help="Local visit price, 0 to 48")
     parser.add_argument("--transfer", type=int, default=4, help="Tile price per expert")
     parser.add_argument("--publication", type=int, default=80, help="Tile price per wave")
     args = vars(parser.parse_args())
