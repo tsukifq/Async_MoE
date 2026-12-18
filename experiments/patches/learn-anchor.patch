@@ -1,0 +1,67 @@
+--- /dev/null
++++ b/sglang/srt/layers/moe/adaptive_anchor.py
+@@ -0,0 +1,36 @@
++"""Promote a strong current placement to the recovery target once per service."""
++from .adaptive_confirm import ConfirmedWindow
++from .adaptive_policy import PRIMARY, coverage
++
++
++class LearnedAnchor(ConfirmedWindow):
++    def __init__(self, initial, **settings):
++        super().__init__(initial, **settings)
++        self.promoted = False
++
++    def plan(self, layout, counts):
++        previous = self.previous
++        first, second, stats = super().plan(layout, counts)
++        if self.promoted or stats["waiting"] or previous is None or stats["restoring"]:
++            return first, second, stats
++
++        low, high = self.solver.gate
++        if stats["coverage"] < high or stats["coverage"] < 2 * stats["base"]:
++            return first, second, stats
++        # Use a single published mapping to compare both non-overlapping samples.
++        evidence = []
++        for sample in (previous, self.previous):
++            present = coverage(sample, layout[:, :, PRIMARY:])
++            original = coverage(sample, self.solver.anchor[:, :, PRIMARY:])
++            if present < low or present < 2 * original:
++                return first, second, stats
++            evidence.append((present, original))
++
++        # Rebase on weights that already exist. No update is in flight at
++        # this boundary. Discard both proposed waves, including refinements.
++        self.solver.anchor = layout.copy()
++        self.solver.active = False
++        self.refine = False
++        self.promoted = True
++        stats.update(promoted=True, evidence=evidence, active=False, confirmed=False, refine=False)
++        return [], [], stats
+--- a/sglang/srt/layers/moe/adaptive_runtime.py
++++ b/sglang/srt/layers/moe/adaptive_runtime.py
+@@ -11,7 +11,7 @@
+ import torch
+ import torch.distributed as dist
+ 
+-from .adaptive_confirm import ConfirmedWindow
++from .adaptive_anchor import LearnedAnchor
+ from .adaptive_exchange import WEIGHTS, Staging, set_tables
+ from .adaptive_policy import E, L, R, validate
+ 
+@@ -50,7 +50,7 @@
+             "ema": 0.5,
+             "margin": 1.0,
+         }
+-        self.policy = ConfirmedWindow(self.layout, **self.args)
++        self.policy = LearnedAnchor(self.layout, **self.args)
+         self.counter = torch.zeros((L, E), device="cuda", dtype=torch.int32)
+         self.table.counters = self.counter.unbind()
+         self.pool = ThreadPoolExecutor(1, thread_name_prefix="ep8-plan") if not rank else None
+@@ -80,6 +80,7 @@
+         self.note(
+             "loaded",
+             period=self.w,
++            learn_anchor=True,
+             policy=self.args,
+             width=self.exchange.width,
+             warm_ms=(time.perf_counter() - start) * 1000,

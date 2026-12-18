@@ -1,0 +1,76 @@
+--- a/sglang/srt/layers/moe/adaptive_runtime.py
++++ b/sglang/srt/layers/moe/adaptive_runtime.py
+@@ -37,6 +37,10 @@
+         )
+         validate(self.layout)
+         self.seq = self.generation = 0
++        self.unreduced = 0
++        self.expected = 0
++        self.deferred = 0
++        self.planning = False
+         self.w = 4
+         self.budget = 32
+         self.cap = 4
+@@ -80,6 +84,7 @@
+         self.note(
+             "loaded",
+             period=self.w,
++            deferred_counts=True,
+             policy=self.args,
+             width=self.exchange.width,
+             warm_ms=(time.perf_counter() - start) * 1000,
+@@ -162,6 +167,13 @@
+         start = time.perf_counter()
+         if first:
+             info = self._announce()
++            if self.rank == 0:
++                if info['rows'] != self.expected * (6 * L) or info['waiting']:
++                    raise RuntimeError(f"DP token counts differ from logical routes: {self.expected}, {info}")
++                info.update(deferred=self.deferred, dp_tokens=self.expected)
++            self.expected = 0
++            self.deferred = 0
++            self.planning = False
+         else:
+             self.moves, self.follow = self.follow, []
+             info = {"ms": 0.0, "follow": True}
+@@ -194,7 +206,12 @@
+         self.moves = []
+ 
+     @torch.no_grad()
+-    def step(self):
++    def step(self, counts):
++        # This specialization requires the global DP8 gather before padding.
++        # All participants see exactly the same CPU vector, including idle ranks.
++        if counts is None or len(counts) != R:
++            raise RuntimeError("Missing EP8 DP gather")
++        self.unreduced += sum(counts)
+         self.seq += 1
+         phase = self.seq % self.w
+         while self.samples and self.samples[0][1][3].query():
+@@ -210,8 +227,13 @@
+         if self.moves:
+             self._commit()
+         if phase == 0:
+-            self._begin()
+-        elif phase == 1 and self.seq > self.w:
++            if self.unreduced >= self.policy.min_tokens:
++                self.expected, self.unreduced = self.unreduced, 0
++                self.planning = True
++                self._begin()
++            else:
++                self.deferred += 1
++        elif phase == 1 and self.planning:
+             self._stage(True)
+         elif phase == 3 and self.follow:
+             self._stage(False)
+--- a/sglang/srt/model_executor/model_runner.py
++++ b/sglang/srt/model_executor/model_runner.py
+@@ -1903,7 +1903,7 @@
+             )
+ 
+         if self._ep8_adaptive is not None:
+-            self._ep8_adaptive.step()
++            self._ep8_adaptive.step(forward_batch.original_global_num_tokens_cpu)
+         # should_advance_eplb_counter is always True on non-hip platform
+         if self.eplb_manager is not None and should_advance_eplb_counter(forward_batch):
+             self.eplb_manager.on_forward_pass_end()
