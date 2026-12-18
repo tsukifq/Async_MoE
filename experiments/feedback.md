@@ -172,3 +172,15 @@ first table and retirement columns follow the second. The copy test
 reports aggregate and detailed payloads per forward. Host timings cover
 separate calls. Summing these values cannot recover service latency,
 because the retiring graphs, transfers and scheduling can overlap.
+
+### Feedback on a fixed placement
+
+The [fixed-table service comparison](timing.md#h20-service-results-with-a-frozen-table)
+holds the 688 replica positions constant across both workloads. Gain 32
+improved pooled throughput over gain zero by 0.20% on AgentX and 0.32%
+on OpenSWE. Compared with running without the observer, the same policy
+changed rates by −0.07% and +0.67%. With gain 32, the lagged signal was
+available for 503/518 and 800/928 multi-source decisions in the complete
+logging intervals. These results differ from those with [online placement
+updates](results.md). The extra observation and exchange work has to be
+included when comparing a deployment against the original policy.

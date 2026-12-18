@@ -198,6 +198,18 @@ and 146 only under `time`. The [same-route audit](verify.md)
 checks a distinct property. Holding the dispatched IDs fixed, the
 asynchronous and bulk FFN results agreed bit for bit in those checks.
 
+## Fixed placement controls
+
+In [24 additional starts](timing.md#h20-service-results-with-a-frozen-table)
+we kept the same 34-slot layout from AgentX warmup on both workloads.
+Allowing volume-based routing to the replicas changed throughput by
++4.71% on AgentX with repeated roots and −0.56% on OpenSWE, relative to
+using the primaries in that same allocation. Turning on the attention
+correction changed the rate by −0.11% and −0.02% relative to volume.
+Both paired changes reversed sign on restart. The online gains above
+include placement and routing together. We found no consistent net
+throughput gain from the attention estimator alone.
+
 ## Reading the aggregate file
 
 Recompute the throughput changes from a checkout using only the Python

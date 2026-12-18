@@ -33,6 +33,19 @@ python -S -m experiments.compare_starts online swe-rebench --reference async
 python -S -m experiments.compare_starts online openswe --include-warmup
 ```
 
+### 固定副本表后还有多少收益
+
+[24 次独立启动](timing.md#h20-service-results-with-a-frozen-table)共用 AgentX 第一次预热学到的 688 个副本位置，预热和计分都禁止换权。只用主专家也保留 34 个槽位。因此第一行衡量的是用不用已经加载的副本。
+
+| 改动 | AgentX 同任务吞吐 | P95 | OpenSWE 吞吐 | P95 |
+|---|---:|---:|---:|---:|
+| 只用主专家 → 按量分流 | +4.71% | −4.85% | −0.56% | +1.20% |
+| 按量分流 → 加入估时 | −0.11% | +0.59% | −0.02% | +0.24% |
+| 只收集滞后信号 → 启用反馈 | +0.20% | −3.40% | +0.32% | −0.47% |
+| 原估时版 → 收集并启用反馈 | −0.07% | −1.62% | +0.67% | −0.50% |
+
+两组加入估时的配对吞吐均为一正一负。AgentX 的按量分流两遍都更快，同一张表用到 OpenSWE 则两遍都慢。动态版端到端收益包含副本位置和分流方式等多项变化，单独开启估时没有稳定增益。另一个[只复用现有 DP 统计的估时实验](timing.md#reuse-the-existing-dp-attention-statistics)在 AgentX 回放中改派了约 0.00665% 的多来源路由位置，OpenSWE 没有变化，尚未实测服务吞吐。
+
 ## 先在 CPU 上试跑
 
 在本分支的仓库根目录，用 Python 3.10 或更新版本运行

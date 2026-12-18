@@ -150,3 +150,74 @@ The primary control pays for 34 slots and uses the 34-expert kernels.
 The separate 32-expert `async` service has a different memory and graph
 budget. Across independent starts, request completion order can still
 change batching and cache use even with identical physical tables.
+
+## H20 service results with a frozen table
+
+Across these 24 fresh starts we used a single layout, exported at the
+warmup boundary of the first [online AgentX run](results.md) with
+repeated task roots. It included 462 published copies across 17 updates
+and no pending transaction. OpenSWE used that same AgentX table. We kept
+the workload-specific warmups and KV capacities from the online block
+and disabled further weight movement. No score measurements were used to
+choose the layout.
+
+Each row combines two starts per workload with the policy order reversed.
+We measured 24,960 scored requests in total. Rate is fresh tokens per
+second, P95 is in seconds and pools individual requests. The last two
+columns count changed greedy tokens across restarts of the same policy.
+
+| Policy | AgentX rate | P95 | OpenSWE rate | P95 | AgentX / 768 | OpenSWE / 1,312 |
+|---|---:|---:|---:|---:|---:|---:|
+| primary | 27,707 | 34.052 | 16,656 | 2.725 | 131 | 0 |
+| volume | 29,011 | 32.401 | 16,563 | 2.758 | 142 | 103 |
+| estimate | 28,759 | 32.356 | 16,729 | 2.738 | 163 | 102 |
+| time | 28,979 | 32.593 | 16,560 | 2.765 | 155 | 0 |
+| observe | 28,900 | 33.192 | 16,618 | 2.764 | 154 | 0 |
+| feedback | 28,959 | 32.064 | 16,671 | 2.751 | 182 | 105 |
+
+Each comparison below uses the first named policy as its denominator.
+The brackets give the two paired throughput changes in execution blocks
+A and B. The percentage outside the brackets uses summed work and time.
+
+| Change | AgentX rate [A, B] | P95 | OpenSWE rate [A, B] | P95 |
+|---|---:|---:|---:|---:|
+| primary → volume | +4.71% [+4.85, +4.57] | −4.85% | −0.56% [−0.29, −0.83] | +1.20% |
+| volume → estimate | −0.87% [−0.39, −1.34] | −0.14% | +1.00% [+0.29, +1.72] | −0.72% |
+| estimate → time | +0.76% [+0.70, +0.83] | +0.73% | −1.01% [+0.10, −2.11] | +0.97% |
+| volume → time | −0.11% [+0.30, −0.52] | +0.59% | −0.02% [+0.39, −0.42] | +0.24% |
+| time → observe | −0.27% [−0.49, −0.05] | +1.84% | +0.35% [+0.09, +0.61] | −0.04% |
+| observe → feedback | +0.20% [+0.17, +0.23] | −3.40% | +0.32% [+0.01, +0.63] | −0.47% |
+| time → feedback | −0.07% [−0.32, +0.18] | −1.62% | +0.67% [+0.10, +1.24] | −0.50% |
+
+* **Using the replicas** helped on AgentX, where the warm layout came
+  from the same task roots. Applying it unchanged to OpenSWE lost a
+  little throughput in both starts. This experiment changes physical
+  routing with the same loaded weights. It does not measure the cost
+  of adding the two slots.
+* **Attention timing** made little net difference relative to volume.
+  The two paired results changed sign on both workloads. On AgentX,
+  acting on the estimate recovered most of the rate lost in the
+  bookkeeping control. On OpenSWE the bookkeeping control itself ran
+  faster. Whole-service timings include closed-loop batching and queue
+  effects. The difference is too small and variable to assign a stable
+  time cost to the estimator.
+* **Lagged pressure** improved slightly over collecting the signal
+  without using it in all four comparisons. The net result over
+  `time` varied. The [online block](results.md) also allowed weight
+  updates and showed lower rates with feedback on both of these
+  workloads. Keep the feedback optional.
+
+On OpenSWE, `volume` and `estimate` use the same selection rule. They
+agreed on every output in start A and differed on 102 in B. All cached
+lengths were identical. Each policy itself changed a similar number of
+outputs on restart. A fixed expert table still allows different batching,
+DP pressure and physical routes across services. See the separate
+[bitwise check with physical routes held fixed](verify.md).
+
+Recompute rates from the [per-start CSV](h20.csv). Its token reference
+for the `frozen` block is `time`.
+
+```bash
+python -S -m experiments.compare_starts frozen agentx --reference volume
+python -S -m experiments.compare_starts frozen openswe --reference observe
+```

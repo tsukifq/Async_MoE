@@ -14,8 +14,10 @@ time-aware adaptive path reached +12.57% and +10.51% with these warmups.
 SWE-rebench favored the 32-expert path (+5.81%) over adaptive placement
 (+4.42%). Lagged feedback had mixed results. The comparison includes
 cache and token changes, warmup reuse and [per-start aggregates](h20.csv).
-The [timing controls](timing.md) isolate the contribution of the
-attention correction with one fixed replica table.
+With a [frozen AgentX table](timing.md#h20-service-results-with-a-frozen-table),
+using the replicas with volume routing changed rates by +4.71% on
+AgentX and −0.56% on OpenSWE. The attention correction changed those
+rates by −0.11% and −0.02% and reversed direction on restart.
 
 ## Start on a CPU
 
