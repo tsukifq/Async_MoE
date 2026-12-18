@@ -1,0 +1,169 @@
+"""Small deterministic EP8 dispatch examples, including an independent oracle."""
+
+import shutil
+
+import pytest
+
+np = pytest.importorskip("numpy")
+
+from experiments.replay import run
+
+pytestmark = pytest.mark.skipif(shutil.which("c++") is None, reason="C++17 required")
+
+
+def example(counts, layers=1):
+    q = np.array(counts)
+    layout = np.empty((layers, 8, 34), np.int32)
+    layout[..., :32] = np.arange(256).reshape(8, 32)
+    # Expert 0 has a copy on rank 1, expert 32 has one on rank 2, etc.
+    layout[..., 32:] = np.roll(layout[..., :2], 1, axis=1)
+    steps = len(q)
+    masks = np.zeros((steps, layers, 8, 8), np.uint8)
+    multi = (q > 0).sum(-1) > 1
+    masks[multi, ..., 0] = 1
+    masks[multi, ..., 7] = 255
+    routes = [np.tile(np.arange(6, dtype=np.int16), (n * layers, 1)) for n in q.sum(0)]
+    return {
+        "routes": routes,
+        "counts": q,
+        "layout": layout,
+        "pressure": np.zeros_like(masks),
+        "masks": masks,
+        "retired": np.zeros_like(masks),
+        "starts": [0],
+    }
+
+
+def test_unfinished_experts_include_the_whole_straddling_slot():
+    data = example([[65, 2] + [0] * 6])
+    # No replicas in this logical top-6.
+    for routes in data["routes"]:
+        routes += 2
+    res = run(**data)
+    assert res.waves[0, 0, 0, 0].tolist() == [384, 384, 390, 6]
+    assert res.waves[0, 0, 0, 7].tolist() == [18, 384, 18, 6]
+    assert res.experts[0, 0, 0, 2].tolist() == [67, 67, 128]
+    data["retired"][..., 0] = 1
+    res = run(**data)
+    assert res.experts[0, 0, 0, 2].tolist() == [67, 3, 64]
+    assert res.metrics.tolist() == [[[0, 0, 2, 67, 0, 0]]]
+
+
+def test_no_current_or_cross_pass_feedback_and_no_stale_reuse():
+    data = example([[128, 17] + [0] * 6] * 5, layers=2)
+    data["starts"] = [0, 3]
+    ready = np.ones((5, 2), bool)
+    ready[2, 1] = False
+    res = run(**data, gain=16, ready=ready)
+    assert not res.bias[[0, 3]].any()
+    assert (res.bias[[1, 4], :, 0] == 16).all()
+    assert not res.bias[2, 1].any() and res.bias[2, 0].any()
+    delayed = run(**data, gain=16, lag=2)
+    assert not delayed.bias[[0, 1, 3, 4]].any()
+    assert delayed.bias[2].any()
+    data["retired"][2, :, :, 7] = True
+    changed = run(**data, gain=16, ready=ready)
+    np.testing.assert_array_equal(changed.bias, res.bias)
+    np.testing.assert_array_equal(changed.metrics, res.metrics)
+
+
+def test_direct_step_produces_no_backlog():
+    data = example([[128, 1] + [0] * 6, [61] + [0] * 7, [112, 6] + [0] * 6])
+    res = run(**data, compact=True, gain=32)
+    assert not res.bias.any()
+    assert not res.waves[1].any()
+    assert res.experts[1, ..., 0].sum() == 61 * 6
+    assert not res.experts[1, ..., 1:].any()
+
+
+def oracle(rows, src, layout, pressure):
+    alt = {layout[d, j]: d * 34 + j for d in range(8) for j in (32, 33)}
+    result = np.empty_like(rows)
+    for start in range(0, len(rows), 128):
+        block = rows[start : start + 128]
+        dest = block // 32
+        eligible = [x for x in block.flat if x in alt]
+        score = np.bincount(dest.ravel(), minlength=8) + pressure
+        for j, token in enumerate(block):
+            for k, x in enumerate(token):
+                i = start + j
+                a = x // 32
+                result[i, k] = x + 2 * a
+                if x not in alt:
+                    continue
+                b = alt[x] // 34
+                diff = score[a] - score[b] - 4
+                charge = int(b not in dest[j]) - int((dest[j] == a).sum() == 1)
+                competition = sum(int(y // 32 == a) + int(alt[y] // 34 == b) for y in eligible)
+                stripe = (37 * i + 13 * k + 23 * src) % 128
+                if diff > 0 and (stripe + 48 * charge) * competition < 160 * diff:
+                    result[i, k] = alt[x]
+    return result
+
+
+def test_exact_block_parity_and_compaction_conserves_logical_rows_and_visits():
+    rng = np.random.default_rng(212)
+    data = example([[17, 193, 256, 3, 0, 128, 23, 64]] * 2, layers=2)
+    layout = data["layout"][0]
+    data["pressure"][:] = rng.integers(0, 39, data["pressure"].shape)
+    for src, n in enumerate(data["counts"][0]):
+        if not n:
+            continue
+        for t in range(4):
+            ids = np.array(
+                [
+                    rng.choice([0, 1, 2, 5, 6, 32, 34, 35, 64, 96, 130, 160], 6, replace=False)
+                    for _ in range(n)
+                ]
+            )
+            p = data["pressure"][t // 2, t % 2, src]
+            data["routes"][src][t * n : (t + 1) * n] = oracle(ids, src, layout, p)
+    exact = run(**data)
+    assert exact.metrics[..., 1].sum() == 0
+    adjusted = run(**data, compact=True)
+    assert adjusted.metrics[..., 4].sum() > 0
+    assert (adjusted.metrics[..., 4] <= 64 * 16).all()
+    assert (adjusted.metrics[..., 2:4] <= exact.metrics[..., 2:4]).all()
+    for t in range(2):
+        for layer in range(2):
+
+            def logical(res, t=t, layer=layer):
+                return np.bincount(
+                    layout.ravel(), weights=res.experts[t, layer, ..., 0].ravel(), minlength=256
+                )
+
+            np.testing.assert_array_equal(logical(adjusted), logical(exact))
+
+
+def test_waterfill_caps_a_hot_rank_and_preserves_all_rows():
+    data = example([[4096] * 8])
+    for routes in data["routes"]:
+        routes += 2
+    data["masks"].fill(255)
+    res = run(**data)
+    waves = res.waves[0, 0, 0]
+    assert waves[:, 0].sum() == 4096 * 6 * 8
+    assert (waves[:6, 1] == 28288).all()
+    assert (waves[:, 1] <= 28288).all()
+    data["masks"][..., :7] = 0
+    with pytest.raises(ValueError, match="incomplete drain"):
+        run(**data)
+
+
+@pytest.mark.parametrize("bad", ["routes", "length", "mask", "copies", "counts", "lag"])
+def test_invalid_records_fail_before_unsafe_access(bad):
+    data = example([[2, 1] + [0] * 6])
+    if bad == "routes":
+        data["routes"][1][0, 0] = 272
+    elif bad == "length":
+        data["routes"][0] = data["routes"][0][:1]
+    elif bad == "mask":
+        data["masks"][..., 2] = 4
+    elif bad == "copies":
+        data["layout"][0, 2, 32] = 0
+    elif bad == "counts":
+        data["counts"][0, 0] = 4097
+    else:
+        data["lag"] = 0
+    with pytest.raises(ValueError):
+        run(**data)

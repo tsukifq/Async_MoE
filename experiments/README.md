@@ -98,8 +98,8 @@ On earlier single-node H20 EP8 diagnostics with DeepSeek V4 Flash FP8 and
 4,096 tokens per rank, the mixture predicted the longer local FFN tail in
 69.67% of AgentX comparisons (277 forwards) and 68.96% of OpenSWE comparisons
 (457 forwards). These are exploratory ordering scores on a fixed layout.
-The next check is whether a signal available by dispatch time improves
-decisions over the existing block router.
+The [closed-loop replay](replay.md) compares actual block decisions,
+including delayed observations, tile corrections and unique token destinations.
 
 ## Reproduce the two placement prototypes separately
 
@@ -133,10 +133,8 @@ adaptive configuration with the same initial layout and migration budget.
 
 ## Work still open
 
-1. Measure how much of each rank's backlog can reach the next dispatch in
-   time without a new critical-path collective. Combine it with the cost of
-   partial tiles and extra token destinations. Coordinate simultaneous moves
-   from multiple sources.
+1. Measure the age and availability of backlog at dispatch without a new
+   critical-path collective. Test the feedback overhead against a matched control.
 2. Attribute unfinished tiles to logical experts. Select the replica receiver
    using measured overlap with attention, then charge for eviction, weight
    transfer and publication. Compare fast routing and slower placement updates.
