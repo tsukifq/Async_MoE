@@ -8,10 +8,10 @@ CPU models replay decisions. Use a fresh SGLang tree for each
 variant. Offline replay alone cannot establish an end-to-end speedup.
 
 [Two-start H20 service results](results.md) show the asynchronous path
-without replicas at +7.99% fresh throughput on AgentX and +8.68% on
-OpenSWE over DeepEP 2.6 direct. The existing time-aware adaptive path
-reached +12.75% and +10.51% with these warmups. Lagged feedback did not
-improve the aggregate rates over that path. The comparison includes
+without replicas at +8.59% fresh throughput on AgentX with disjoint
+warmup tasks and +8.68% on OpenSWE over DeepEP 2.6 direct. The existing
+time-aware adaptive path reached +12.57% and +10.51% with these warmups.
+Lagged feedback did not improve both workloads. The comparison includes
 cache and token changes, warmup reuse and [per-start aggregates](h20.csv).
 
 ## Start on a CPU

@@ -2,7 +2,7 @@
 
 [English](README.md) · [构建](docs/build.md) · [执行设计](docs/design.md) · [动态专家放置](docs/adaptive.md) · [验证记录](docs/validation.md) · [参与开发](CONTRIBUTING.md)
 
-[进行中的调度优化与 CPU 回放](experiments/README.zh.md)保存在本开发分支，默认运行路径保持不变。
+当前分支为 `dev/async-scheduling`。查看[开发版整模结果与分析](experiments/README.zh.md)、[分次测量](experiments/results.md)和[无需 trace 的合成会话](experiments/service.md#start-with-generated-sessions)。默认运行路径保持不变。
 
 Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有些卡只需处理短增量，有些卡还在读取很长的 KV 前缀。接收卡按专家合并先到的行，提前启动 FFN。某个来源在本卡的工作完成后，即可独立回传。
 
@@ -20,7 +20,7 @@ Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有�
 用 Git 获取源码，运行演示只需要 Python 3.10 或更新版本。
 
 ```bash
-git clone --depth 1 https://github.com/tsukifq/Async_MoE.git
+git clone --branch dev/async-scheduling --depth 1 https://github.com/tsukifq/Async_MoE.git
 cd Async_MoE
 python -S -m examples.plan_prefill
 ```
@@ -68,7 +68,9 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 
 按[动态放置说明](docs/adaptive.md)构建适配器。启动 `rawopt` 时加 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`，允许控制器根据历史访问量分批调整两个冗余槽。预热完成且请求排空后，[导出布局](docs/adaptive.md#reuse-a-learned-placement)。下次启动将 `--layout` 指向导出的文件，省略 `--adaptive-slots` 即可固定权重位置并保留在线分流。
 
-## 参考结果
+## 发布版测量
+
+下表保留发布版的测量结果。开发分支另行配对重启，加入了公版 EPLB 对照，见[开发版结果与限制](experiments/README.zh.md#八卡端到端结果)。
 
 以下为八卡 H20 整模预填充的**新增 token 吞吐**相对[单独测量的上游 DeepEP 2.6 direct 基线](docs/validation.md#agent-replays)的变化。各组分别合并两次独立启动，扣除实际缓存命中，不计预热请求。
 

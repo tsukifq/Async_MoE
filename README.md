@@ -2,7 +2,9 @@
 
 [中文](README.zh.md) · [Build](docs/build.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [Measurements](docs/validation.md) · [Contributing](CONTRIBUTING.md)
 
-[In-progress scheduling experiments and CPU replays](experiments/README.md) are isolated from the default runtime.
+This is `dev/async-scheduling`. See the [H20 service comparisons](experiments/results.md),
+[scheduling experiments](experiments/README.md) and [generated session replay](experiments/service.md#start-with-generated-sessions).
+The default launcher keeps its existing behavior.
 
 Async MoE is a research runtime for **prefill in multi-turn agent inference**.
 During one model step, a worker with a short suffix may finish attention while
@@ -30,7 +32,7 @@ greedy outputs.
 With Python 3.10 or later, run
 
 ```bash
-git clone --depth 1 https://github.com/tsukifq/Async_MoE.git
+git clone --branch dev/async-scheduling --depth 1 https://github.com/tsukifq/Async_MoE.git
 cd Async_MoE
 python -S -m examples.plan_prefill
 ```
@@ -89,7 +91,10 @@ After warmup, drain requests and [export the learned map](docs/adaptive.md#reuse
 Pass that map as `--layout` on the next launch. Omit `--adaptive-slots`
 to keep the weights in place while continuing to route between replicas.
 
-## Reference measurements
+## Release measurements
+
+The table below describes the release runs. For the separate development
+series with an EPLB control, see the [matched starts and limitations](experiments/results.md).
 
 These **fresh prefill tokens/s** changes use a separately measured
 [upstream DeepEP 2.6 direct baseline](docs/validation.md#agent-replays).
