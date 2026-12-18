@@ -134,7 +134,9 @@ def test_independent_builds(tmp_path):
         (1, False, 2, False),
         (None, False, None, True),
     ):
-        args = Namespace(delta=delta, fresh=fresh, gain=None, lag=lag, skip_empty=skip)
+        args = Namespace(
+            delta=delta, fresh=fresh, gain=None, lag=lag, skip_empty=skip, first_rows=None
+        )
         with pytest.raises(ValueError, match="needs"):
             install_audit(tmp_path, args)
     assert not list(tmp_path.iterdir())

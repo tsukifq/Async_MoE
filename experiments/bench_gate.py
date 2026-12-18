@@ -16,6 +16,20 @@ from integrations.sglang.launch import environment
 CHECK = Path(__file__).resolve().parents[1] / "tests/integration/ep8_ffn.py"
 
 
+POLL_CASES = (
+    (2, 128),
+    (2, 2048),
+    (2, 4096),
+    (3, 1024),
+    (3, 2048),
+    (3, 4096),
+    (4, 2048),
+    (4, 4096),
+    (6, 4096),
+    (7, 3936),
+)
+
+
 def dispatch_delay(skew, live, rank, first_group):
     """Start a group together, then stagger the other active sources."""
     if not 1 <= first_group < live <= 8 or not 0 <= rank < 8 or skew < 0:
@@ -28,7 +42,7 @@ def _worker(args):
     import torch
     import torch.distributed as dist
 
-    from async_moe.ep8 import validate_layout
+    from async_moe.ep8 import first_live_gate, validate_layout
 
     spec = importlib.util.spec_from_file_location("ep8_ffn", CHECK)
     ref = importlib.util.module_from_spec(spec)
@@ -49,6 +63,8 @@ def _worker(args):
         from sglang.srt.layers.moe import ep8_second_gate
 
         fresh = getattr(ep8_second_gate, "FRESH_NOTICE", False)
+        if not args.first_wave and getattr(ep8_second_gate, "POLL_ROWS", 3072) != 3072:
+            raise ValueError("Use --first-wave for polling experiments")
         width = 34
         physical = layout[ref.LAYER]
         params = ref.weights(physical[rank * width : (rank + 1) * width])
@@ -62,9 +78,14 @@ def _worker(args):
         # CUDA events measure the local intervals only. The same queued
         # start delay lets the CPU submit before the source skew begins.
         start, arrived, ready, drained = [torch.cuda.Event(enable_timing=True) for _ in range(4)]
-        orders = list(itertools.permutations(range(3)))
+        if args.first_wave:
+            # Hold the second graph until all sources in every measurement.
+            orders, shapes, delays = [(0,)], POLL_CASES, (0, 160_000, args.cycles)
+        else:
+            orders = list(itertools.permutations(range(3)))
+            shapes, delays = ((5, 2048), (6, 4096), (7, 3936)), (0, args.cycles)
         with patch.object(runtime_context, "get_parallel", return_value=parallel):
-            for live, tokens in ((5, 2048), (6, 4096), (7, 3936)):
+            for live, tokens in shapes:
                 counts = (0,) * (8 - live) + (tokens,) * live
                 ctx = ForwardContext(
                     attn_backend=None,
@@ -82,7 +103,7 @@ def _worker(args):
                     ids = table.route(primary, ref.LAYER)
                     if not torch.equal(inverse[ids], logical):
                         raise AssertionError("Logical expert changed")
-                    for skew in (0, args.cycles):
+                    for skew in delays:
                         for group in range(-2, args.repeats):
                             for delta in orders[group % len(orders)]:
                                 service.NOTICE_DELTA = delta
@@ -113,6 +134,16 @@ def _worker(args):
                                     or row._node_updates_ready.item() != 1
                                 ):
                                     raise AssertionError("Missing EP8 empty-slot node updates")
+                                if args.first_wave and (
+                                    skip_empty
+                                    or fresh
+                                    or row.first_gate != first_live_gate(counts, 3072)
+                                    or row.first_rows != getattr(ep8_second_gate, "POLL_ROWS", 3072)
+                                    or row.first_wait_ns != 96_000
+                                ):
+                                    raise AssertionError(
+                                        "Expected only the local polling threshold to vary"
+                                    )
                                 count, _, *second = row.slot_budget
                                 if second != ([row.first_gate + delta] if delta else []):
                                     raise AssertionError("Expected the certified second wait")
@@ -140,6 +171,7 @@ def _worker(args):
                                 samples.append(
                                     {
                                         "live": live,
+                                        "first_rows": row.first_rows,
                                         "skew": skew,
                                         "group": group,
                                         "delta": delta,
@@ -196,11 +228,18 @@ def main():
         default=1,
         help="Number of active sources to start together in the staggered trial",
     )
+    parser.add_argument(
+        "--first-wave",
+        action="store_true",
+        help="Sweep local polling on two to seven active sources",
+    )
     parser.add_argument("--port", type=int, default=29785)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.output.exists() or args.repeats < 1 or args.cycles < 1:
         parser.error("Choose a new output file and positive cycles and repetitions")
+    if args.first_wave and (args.first_group != 1 or args.cycles <= 160_000):
+        parser.error("--first-wave requires --first-group 1 and more than 160000 cycles")
     if args.worker:
         _worker(args)
         return

@@ -15,10 +15,18 @@ def install_audit(tree, args):
         raise ValueError("--fresh needs --delta")
     if args.skip_empty and args.delta is None:
         raise ValueError("--skip-empty needs --delta")
+    if args.first_rows is not None and args.delta is None:
+        raise ValueError("--first-rows needs --delta")
     if args.lag is not None and args.gain is None:
         raise ValueError("--lag needs --gain")
     if args.delta is not None:
-        install_gate(tree, args.delta, fresh=args.fresh, skip_empty=args.skip_empty)
+        install_gate(
+            tree,
+            args.delta,
+            fresh=args.fresh,
+            skip_empty=args.skip_empty,
+            first_rows=3072 if args.first_rows is None else args.first_rows,
+        )
     elif args.gain is not None:
         if args.lag is None:
             args.lag = 2
@@ -38,6 +46,7 @@ def main():
     group.add_argument("--gain", type=int, choices=[0, 4, 8, 16, 32])
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--skip-empty", action="store_true")
+    parser.add_argument("--first-rows", type=int, choices=[0, 64, 3072])
     parser.add_argument("--lag", type=int, choices=[1, 2, 3, 4])
     dest = build(parser, install_audit)
     print(f"Prepared verification service in {dest}. Keep this build out of performance runs.")

@@ -191,3 +191,20 @@ def test_skip_empty_build(tmp_path, fresh):
     assert "self.prefold_weights is None" in code
     assert ("fresh_arrivals=" in code) is fresh
     assert "mapped empty-slot updates require EP8" not in code
+
+
+@pytest.mark.parametrize("rows", [0, 64, 3072])
+def test_local_poll_is_independent_of_notice_target(tmp_path, rows):
+    if not shutil.which("patch"):
+        pytest.skip("requires patch")
+    shutil.copytree(OVERLAY, tmp_path / "sglang")
+    install_gate(tmp_path, 0, fresh=True, skip_empty=True, first_rows=rows)
+    moe = tmp_path / "sglang/srt/layers/moe"
+    code = (moe / "deepep_row_multistream.py").read_text()
+    compile(code, "deepep_row_multistream.py", "exec")
+    gates = (moe / "ep8_second_gate.py").read_text()
+    assert ("self.first_rows = POLL_ROWS" in code) is (rows != 3072)
+    assert (f"POLL_ROWS = {rows}" in gates) is (rows != 3072)
+    assert (
+        "first_live_gate(counts, self.first_target)" in (moe / "deepep_row_service.py").read_text()
+    )

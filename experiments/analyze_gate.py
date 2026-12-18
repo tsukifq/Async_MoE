@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 
-def measure(records):
+def measure(records, *, first_wave=False):
     """All CUDA intervals are local to a rank, including its synthetic delay."""
     keys = {(r["live"], r["skew"], r["group"], r["delta"]) for r in records}
     if len(keys) != 1 or [r["rank"] for r in records] != list(range(8)):
@@ -17,7 +17,7 @@ def measure(records):
     live, skew, group, delta = key
     tokens = tuple(r["source_tokens"] for r in records)
     if (
-        live not in (5, 6, 7)
+        live not in (range(2, 8) if first_wave else (5, 6, 7))
         or not 0 <= min(tokens) <= max(tokens) <= 4096
         or sum(n > 0 for n in tokens) != live
         or delta not in (0, 1, 2)
@@ -108,6 +108,8 @@ def summarize(samples):
         skip = sample[0].get("skip_empty", False)
         if type(skip) is not bool or any(r.get("skip_empty", False) is not skip for r in sample):
             raise ValueError("Ranks disagree on empty-slot updates")
+        if any(r.get("first_rows", 3072) != 3072 for r in sample):
+            raise ValueError("Use analyze_poll for local polling experiments")
         modes.add((sample[0].get("fresh"), sample[0].get("first_group", 1), skip))
         if len(modes) > 1:
             raise ValueError("Analyze different gates and source schedules separately")

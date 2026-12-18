@@ -1,0 +1,10 @@
+--- a/sglang/srt/layers/moe/deepep_row_multistream.py
++++ b/sglang/srt/layers/moe/deepep_row_multistream.py
+@@ -55,4 +55,7 @@
+                                                dtype=torch.int32, device=self.device)
+         self.first_rows = int(os.getenv("ROW_FIRST_ROWS", "0"))
++        if self.num_sources == 8 and self.num_experts == 34 and self.concurrent_ffn:
++            from .ep8_second_gate import POLL_ROWS
++            self.first_rows = POLL_ROWS
+         self.first_wait_ns = int(os.getenv("ROW_FIRST_WAIT_US", "0")) * 1000
+         self.first_gate = int(os.getenv("ROW_FIRST_GATE_SOURCES", "1"))

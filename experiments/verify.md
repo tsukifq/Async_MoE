@@ -39,7 +39,8 @@ python -m experiments.analyze_ffn build/verify-feedback.log --tokens "$FRESH"
 
 To check the second gate, prepare a new audit tree with `--delta 1` or
 `--delta 1 --fresh` in place of `--gain 32 --lag 2`. For empty slots use
-`--delta 0 --skip-empty`. The gate and feedback
+`--delta 0 --skip-empty`. To check [local polling](poll.md), use
+`--delta 0 --first-rows 0` or `--delta 0 --first-rows 64`. The gate and feedback
 builds are separate. For baseline asynchronous dispatch without replicas
 use the following commands.
 
@@ -90,7 +91,7 @@ against both DeepEP direct and EPLB.
 
 ## Eight H20s with DeepSeek V4 Flash FP8
 
-Four separate verification services replayed the first two OpenSWE
+Six separate verification services replayed the first two OpenSWE
 requests on each of eight streams. All used the same 4,096-token prefill
 chunk and 615,600 fresh tokens. Each completed 25 forwards × 43 layers
 × 8 ranks, including ranks with no local tokens. In each service, all
@@ -104,8 +105,10 @@ matched bit for bit at the same physical routing.
 | Adaptive, gain 32, lag 2 | 253 | 7,808,513 | 3,993,289 | 5,273,513 |
 | Adaptive, fresh, delta 1 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
 | Adaptive, skip empty, delta 0 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
+| Adaptive, no local poll, delta 0 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
+| Adaptive, stop at 64 rows, delta 0 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
 
-The three adaptive services each published eight updates. These counts
+The five adaptive services each published eight updates. These counts
 show that the comparison covered computation after the weights changed.
 This workload had no masked routes. The [CPU tests](test_verify_ffn.py)
 exercise changed masks, incorrect expert IDs, changed weight bits and
