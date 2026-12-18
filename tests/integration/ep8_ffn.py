@@ -7,6 +7,7 @@ row scheduler, transport and optional online replica choices are real.
 import argparse
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -55,7 +56,7 @@ def inputs(n, rank, step, hot):
     values = 1 + ((code >> (groups % 16)) & 1)
     scales = (1 + ((t + groups + step) & 1)).float()
     x = values.repeat_interleave(128, dim=1).to(FP8)
-    if step in (0, 3):
+    if step in (0, 3, 7):
         # One overloaded group including a logical expert with a replica.
         ids = ((hot + k) % 32 + hot // 32 * 32).expand(n, -1).contiguous()
     else:
@@ -100,13 +101,39 @@ def run(ep, rank, layout):
         (CAPACITY,) + (0,) * 7,
         (0, 128, 73, 0, 0, 0, 0, 0),
     ]
+    if router:
+        # Short queues with 5, 6 and 7 live sources. The middle case sends
+        # all six choices to the same primary rank before replica routing.
+        cases.extend(
+            [
+                (2048,) * 5 + (0,) * 3,
+                (4096,) * 6 + (0,) * 2,
+                (0,) + (3936,) * 7,
+                (0, 0, 512, 4096, 2401, 902, 1600, 4096),
+            ]
+        )
     results = []
     lanes = ep.lanes
     lifecycle = deepep_v2_async.epochs(ep)
     lifecycle.enter("row", ep.group)
     parallel = SimpleNamespace(attn_dp_size=8, attn_dp_rank=rank)
     # No server process: supply just the same topology and scoped DP counts.
-    with patch.object(runtime_context, "get_parallel", return_value=parallel):
+    gates = []
+    delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
+    audit = nullcontext()
+    if delta is not None:
+        # Verify the actual driver arguments. A silent fallback to the
+        # ordinary submitter would otherwise pass every numerical check.
+        from sglang.srt.layers.moe import deepep_row_submit_ep8 as submitter
+
+        original = submitter._submit
+
+        def capture(*args):
+            gates.append((args[3], *args[-3:]))
+            return original(*args)
+
+        audit = patch.object(submitter, "_submit", capture)
+    with audit, patch.object(runtime_context, "get_parallel", return_value=parallel):
         for step, counts in enumerate(cases):
             n = counts[rank]
             ctx = ForwardContext(
@@ -180,6 +207,16 @@ def run(ep, rank, layout):
             totals.tolist(),
         )
     )
+    if delta is not None:
+        expected = [
+            (5, 4, 1, 5 + delta if delta else 0),
+            (3, 7, 1, 3 + delta if delta else 0),
+            (2, 7, 1, 2 + delta if delta else 0),
+            (6, 4, 1, 7 if delta == 1 else 0),
+        ]
+        if gates[-4:] != expected or any(row[-1] for row in gates[:-4]):
+            raise AssertionError(f"Unexpected second-gate submissions {gates}")
+        report.update(notice_delta=delta, waits=gates)
     report.update(local_experts=width, steps=len(cases))
     return report
 

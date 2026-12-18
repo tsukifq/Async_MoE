@@ -1,5 +1,7 @@
 """CPU references for bounded early FFN launches and BM64 replica routing."""
 
+from functools import lru_cache
+
 from async_moe.ep8 import first_live_gate, slot_budget
 
 CAPACITY = 28288
@@ -11,7 +13,7 @@ def second_gate(counts, delta=1):
 
     The short 32+2 queue reserves one early graph. Try releasing the next
     graph before all eight notices without increasing the total graph count.
-    The returned tuple is for replay only. It is not a submitter argument.
+    The tuple describes the replay. Only with_second_gate encodes a budget.
     """
     if delta not in (1, 2):
         raise ValueError("Expected one or two additional notices")
@@ -43,6 +45,22 @@ def second_gate(counts, delta=1):
     if upper > (budget[0] - 2) * CAPACITY:
         return None
     return (first, second) + (8,) * (budget[0] - 2)
+
+
+@lru_cache(maxsize=128)
+def with_second_gate(counts, first, budget, delta):
+    """Encode a certified wait for the opt-in submitter, retaining its graph count.
+
+    Called with immutable DP8 counts after the service checks local counts
+    and graph geometry. Cache the proof across layers. Delta zero runs the
+    same check but keeps the original all-arrived wait as a matched control.
+    """
+    if type(delta) is not int or delta not in (0, 1, 2):
+        raise ValueError("Expected zero, one or two additional notices")
+    gates = second_gate(counts, delta or 1)
+    if gates is None or first != gates[0] or budget != (len(gates), 1) or not delta:
+        return budget
+    return (*budget, gates[1])
 
 
 def _tiles(rows):

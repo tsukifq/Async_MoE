@@ -4,8 +4,8 @@
 
 The `dev/async-scheduling` branch keeps the prefill experiments separate from
 the default DeepEP 2.6 direct path. No launcher imports this directory. The
-CPU models replay decisions. The two SGLang patches each require a separate
-prepared tree. None of the results below establish an end-to-end speedup.
+CPU models replay decisions. Use a fresh SGLang tree for each
+variant. Offline replay alone cannot establish an end-to-end speedup.
 
 ## Start on a CPU
 
@@ -26,13 +26,54 @@ PY
   graph. In the example, wait for five notices, then six, then all eight for
   the tail. Idle ranks also send notices. The test reserves worst-case tail
   capacity for every arrival order. `None` keeps the original plan. The
-  tuple is a replay result. A second gate still needs native submission support.
+  tuple describes a replay. The optional submitter takes the checked budget.
 - [BM64 routing](scheduling.py) preserves the earlier H20 current-layer
   quota calculation in `wave_quota`. It models one source and an empty
   replica pool. `tile_delta` also covers a partially filled copy, counting
   only pending rows of the same logical expert. Moving six rows can save
   or add one tile. The cost of a new destination and work already launched
   must be accounted for separately.
+
+## Submit the second early FFN on H20
+
+Use the [GPU environment](../docs/build.md) with the prepared DeepEP extension,
+a clean SGLang 0.5.23 package and eight idle H20s. The following command builds
+a separate graph submitter for each variant. To inspect the sources on CPU,
+use `--sources-only` and skip the launcher.
+
+```bash
+mkdir -p build
+python -m async_moe.ep8 build/replicas.json
+for delta in 0 1 2; do
+  python -m experiments.prepare_gate "build/gate-$delta" --delta "$delta" || exit 1
+  python -m integrations.sglang.launch rawopt --runtime "build/gate-$delta" \
+    --layout build/replicas.json --check || exit 1
+done
+```
+
+All three builds include the attention time estimate. Delta zero runs the
+same host proof but retains the original all-arrived wait. With delta one
+or two, graph 1 waits for the first threshold plus that many notices. It
+also waits for graph 0 to publish its plan. Later graphs drain after eight
+notices. The final submission always uses graph 7. No new graph, scratch
+bank or source buffer is allocated. The full queue, audit, single-source
+path and unproven short queues retain their previous schedules.
+
+For each early release the host bounds remaining padded work by the larger
+of two cases. A full graph removes 28,288 rows from the old upper bound.
+Otherwise, at most 63 arrived rows per physical expert remain, plus all
+routes of the largest possible unseen sources and a second rounding allowance.
+The upper bound can only decrease. Release graph 1 early only if the remaining
+graphs cover the bound. The [driver tests](test_gate_submit.py) exercise
+shared streams, skipped indices and all completion fences on CPU.
+
+The model-free check covers 10 steps with 5, 6 and 7 live sources, including
+a skewed all-to-one primary. In each of three H20 EP8 runs, 482,123,776 BF16
+elements matched the synthetic reference and all physical IDs mapped back
+to the selected logical experts. The second wait changed on four steps for
+delta one and three steps for delta two. The check also exercises 16
+single-source rank calls. This validates the submitted waits and results,
+while serving performance needs separate measurement.
 
 ## Replay the previous forward's backlog
 

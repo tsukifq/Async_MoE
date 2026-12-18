@@ -1,0 +1,79 @@
+--- a/sglang/srt/layers/moe/deepep_row_service.py
++++ b/sglang/srt/layers/moe/deepep_row_service.py
+@@ -8,4 +8,5 @@
+ 
+ from async_moe.ep8 import first_live_gate, slot_budget
++from .ep8_second_gate import NOTICE_DELTA, with_second_gate
+ from .deepep_row_epoch_pool import RowEpochPool
+ from .deepep_row_task_reference import RowTaskConfig
+@@ -170,4 +171,9 @@
+                             lease.row.first_gate = max(
+                                 self.first_default, first_live_gate(counts, self.first_target))
++                            if (self.num_experts == 34 and self.first_target == 3072
++                                    and dispatch.buffer.num_max_tokens_per_rank == 4096
++                                    and lease.row.config.batch_capacity == 28288):
++                                lease.row.slot_budget = with_second_gate(
++                                    tuple(counts), lease.row.first_gate, lease.row.slot_budget, NOTICE_DELTA)
+         # Pool.submit uses the same exact clamp value as the graph signature.
+         source_stream = torch.cuda.current_stream(dispatch.x.device)
+--- a/sglang/srt/layers/moe/deepep_row_submit_ep8.py
++++ b/sglang/srt/layers/moe/deepep_row_submit_ep8.py
+@@ -9,9 +9,9 @@
+ 
+ _library = ct.CDLL(str(Path(__file__).with_name("librow_budget_ep8.so")))
+-_submit = _library.submit_bounded
++_submit = _library.submit_two_gates
+ _submit.argtypes = (
+     [ct.POINTER(SlotLaunch), ct.c_uint64, ct.c_uint64, ct.c_uint64]
+     + [ct.c_void_p] * 4
+-    + [ct.c_uint, ct.c_uint]
++    + [ct.c_uint, ct.c_uint, ct.c_uint]
+ )
+ _submit.restype = ct.c_int
+@@ -34,5 +34,6 @@
+         # both sets plus two maximum-size sources. Shorter queues have a
+         # separate proof based on the actual global token bound.
+-        count, eager = (8, 6) if budget is None else budget
++        count, eager, *gate = (8, 6) if budget is None else budget
++        second, = gate or (0,)
+         if count == 8 and eager > 6:
+             raise ValueError("The full EP8 schedule needs two final drain slots")
+@@ -41,5 +42,5 @@
+             initialized.cuda_event, reset.cuda_event,
+             generation_gate.cuda_event if generation_gate is not None else None,
+-            completion.cuda_stream, count, eager,
++            completion.cuda_stream, count, eager, second,
+         )
+         if error:
+--- a/sglang/srt/layers/moe/row_budget_ep8.cpp
++++ b/sglang/srt/layers/moe/row_budget_ep8.cpp
+@@ -11,9 +11,14 @@
+ };
+ 
+-extern "C" CUresult submit_bounded(const SlotLaunch* all, CUdeviceptr arrivals,
++extern "C" CUresult submit_two_gates(const SlotLaunch* all, CUdeviceptr arrivals,
+         CUdeviceptr plan_seq, unsigned long long first_sources, CUevent initialized,
+         CUevent reset, CUevent generation_gate, CUstream completion,
+-        unsigned count, unsigned eager) {
+-    if (count < 1 || count > 8 || eager >= count)
++        unsigned count, unsigned eager, unsigned second) {
++    // Validate the entire schedule before touching any stream. Only a
++    // capacity-certified short queue can opt into the second early graph.
++    if (count < 1 || count > 8 || eager >= count || (count == 8 && eager > 6) ||
++        first_sources < 1 || first_sources > 8 ||
++        (second && (count < 3 || count == 8 || eager != 1 ||
++                    second <= first_sources || second >= 8)))
+         return CUDA_ERROR_INVALID_VALUE;
+     // Keep slot 7's coverage check even in a one-slot submission.
+@@ -31,6 +36,9 @@
+             if (generation_gate && (err = cuStreamWaitEvent(slot.stream, generation_gate, 0)) != CUDA_SUCCESS) return err;
+         }
+-        if (i <= eager) {
+-            auto required = i == eager ? 8 : (i ? i + 1 : first_sources);
++        const unsigned drain = second ? 2u : eager;
++        if (i <= drain) {
++            unsigned long long required = 8;
++            if (i < drain)
++                required = i == 0 ? first_sources : (second ? second : i + 1);
+             if ((err = cuStreamWaitValue64(slot.stream, arrivals, required, CU_STREAM_WAIT_VALUE_GEQ)) != CUDA_SUCCESS) return err;
+         }
