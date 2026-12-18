@@ -129,8 +129,12 @@ def test_incomplete_and_invalid_logs():
 
 
 def test_independent_builds(tmp_path):
-    for delta, fresh, lag in ((None, True, None), (1, False, 2)):
-        args = Namespace(delta=delta, fresh=fresh, gain=None, lag=lag)
+    for delta, fresh, lag, skip in (
+        (None, True, None, False),
+        (1, False, 2, False),
+        (None, False, None, True),
+    ):
+        args = Namespace(delta=delta, fresh=fresh, gain=None, lag=lag, skip_empty=skip)
         with pytest.raises(ValueError, match="needs"):
             install_audit(tmp_path, args)
     assert not list(tmp_path.iterdir())

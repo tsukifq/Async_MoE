@@ -83,6 +83,11 @@ the first plan's actual coverage, up to all eight. Compare against
 `--delta 0 --fresh` to isolate the counter cost. The existing later graphs
 still drain all remaining work.
 
+The [empty-slot experiment](gate.md#skip-compute-nodes-in-empty-replica-slots)
+disables six compute nodes while keeping the planner and retirement
+active. On 34-expert EP8 it shortened empty slots, with mixed changes in
+the time until all active ranks had results.
+
 ## Replay the previous forward's backlog
 
 Run `python -m experiments.backlog observations.npz` with these NumPy arrays.
@@ -174,8 +179,8 @@ and P95 latency.
 
 Run the [same-route verifier](verify.md) separately from timed runs. It
 replays dispatch, FFN and combine with the actual physical choices and
-checks gate weights, IDs and output bits. The three verified H20 builds
-include two that exercised online weight replacement.
+checks gate weights, IDs and output bits. The four verified H20 builds
+include three that exercised online weight replacement.
 
 Use the [paired service comparison](service.md) to sum fresh tokens and scored
 spans, pool request latencies and compare greedy tokens on requests with

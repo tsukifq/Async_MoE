@@ -105,7 +105,10 @@ def summarize(samples):
     modes = set()
     for sample in samples:
         (live, skew, group, delta), invariant, values = measure(sample)
-        modes.add((sample[0].get("fresh"), sample[0].get("first_group", 1)))
+        skip = sample[0].get("skip_empty", False)
+        if type(skip) is not bool or any(r.get("skip_empty", False) is not skip for r in sample):
+            raise ValueError("Ranks disagree on empty-slot updates")
+        modes.add((sample[0].get("fresh"), sample[0].get("first_group", 1), skip))
         if len(modes) > 1:
             raise ValueError("Analyze different gates and source schedules separately")
         arms = groups[live, skew, group]
@@ -127,9 +130,9 @@ def summarize(samples):
     output = []
     for (live, skew, delta), rows in sorted(cases.items()):
         report = {"live": live, "skew": skew, "delta": delta, "groups": len(rows)}
-        fresh, cluster = next(iter(modes))
+        fresh, cluster, skip = next(iter(modes))
         if fresh is not None:
-            report.update(fresh=fresh, first_group=cluster)
+            report.update(fresh=fresh, first_group=cluster, skip_empty=skip)
         for field in rows[0]:
             values = [r[field] for r in rows]
             stat = "median" if field.endswith(("_ms", "ready_pct")) else "mean"
@@ -140,12 +143,61 @@ def summarize(samples):
     return output
 
 
+def compare_empty(baseline, updates):
+    """Compare independent runs by matching every case and the per-rank work."""
+    before, after = summarize(baseline), summarize(updates)
+
+    def collect(samples, enabled):
+        work = {}
+        empty = defaultdict(list)
+        for records in samples:
+            if any(r.get("skip_empty") is not enabled for r in records):
+                raise ValueError("Expected explicit empty-slot settings for both runs")
+            key, invariant, _ = measure(records)
+            r = records[0]
+            work[key] = (invariant, r.get("first_group", 1), r.get("fresh"))
+            for rank in records:
+                for n, elapsed in zip(rank["rows"], rank["post_plan_us"], strict=True):
+                    if not n:
+                        empty[r["skew"]].append(elapsed)
+        return work, empty
+
+    left, a = collect(baseline, False)
+    right, b = collect(updates, True)
+    if not left or left != right:
+        raise ValueError("Different cases, source schedules or receiver work")
+    by_skew = defaultdict(list)
+    for x, y in zip(before, after, strict=True):
+        by_skew[x["skew"]].append(100 * (y["median_ready_ms"] / x["median_ready_ms"] - 1))
+
+    def median(times):
+        return float(np.median(times)) if times else None
+
+    return [
+        {
+            "skew": skew,
+            "cases": len(changes),
+            "baseline_empty_post_plan_us": median(a[skew]),
+            "updates_empty_post_plan_us": median(b[skew]),
+            "case_ready_pct_min_median_max": np.quantile(changes, [0, 0.5, 1]).tolist(),
+        }
+        for skew, changes in sorted(by_skew.items())
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("measurements", type=Path)
+    parser.add_argument("--compare-empty", type=Path, help="Second file recorded with --skip-empty")
     args = parser.parse_args()
     with args.measurements.open() as stream:
-        print(json.dumps(summarize(map(json.loads, stream)), indent=2, allow_nan=False))
+        rows = map(json.loads, stream)
+        if args.compare_empty:
+            with args.compare_empty.open() as updated:
+                result = compare_empty(list(rows), list(map(json.loads, updated)))
+        else:
+            result = summarize(rows)
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

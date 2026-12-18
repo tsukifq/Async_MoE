@@ -111,3 +111,36 @@ def test_no_pooled_modes():
         r["first_group"] = 3
     with pytest.raises(ValueError, match="separately"):
         summarize(records)
+
+
+def test_empty_node_modes_must_match():
+    cases = [sample(d) for d in (0, 1, 2)]
+    cases[0][0]["skip_empty"] = True
+    with pytest.raises(ValueError, match="empty-slot"):
+        summarize(cases)
+    for row in cases[0]:
+        row["skip_empty"] = True
+    with pytest.raises(ValueError, match="separately"):
+        summarize(cases)
+
+
+def test_isolate_empty_post_plan_time():
+    from experiments.analyze_gate import compare_empty
+
+    before, after = observations(False), observations(False)
+    for base, current in zip(before, after, strict=True):
+        for a, b in zip(base, current, strict=True):
+            a["skip_empty"] = False
+            b["skip_empty"] = True
+            b["post_plan_us"][1] *= 0.5
+    (row,) = compare_empty(before, after)
+    assert row["baseline_empty_post_plan_us"] == 10
+    assert row["updates_empty_post_plan_us"] == 5
+    assert row["case_ready_pct_min_median_max"] == [0, 0, 0]
+    with pytest.raises(ValueError, match="explicit"):
+        compare_empty(after, before)
+    for case in after:
+        for rank in case:
+            rank["first_group"] = 2
+    with pytest.raises(ValueError, match="schedules"):
+        compare_empty(before, after)

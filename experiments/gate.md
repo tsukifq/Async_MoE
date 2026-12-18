@@ -209,3 +209,58 @@ threshold (344 receiver-layer checks). Every first plan in this subset
 already saw all eight sources, and the second graphs issued no rows.
 The audit waits for each layer to drain. It validates the all-arrived
 case, and its arrival pattern cannot estimate overlap in normal serving.
+
+## Skip compute nodes in empty replica slots
+
+For the mapped EP8 graph, the planner sees the selected row count before
+any GEMM starts. `--skip-empty` extends the 32-expert node update mechanism
+to 34 local experts. Each planner enables or disables six kernels for
+this slot (row map, pack, two GEMMs, activation and route scale). The
+planner and the kernel that retires the slot always run. A later nonempty
+invocation re-enables the same nodes. This preserves the return protocol
+for empty sources, the graph count and all completion events.
+
+Use the same CUDA 13 environment as the other H20 tests. The
+[graph inspector](../integrations/sglang/overlay/kernels/jit/csrc/async_ffn/row_slot_nodes.cuh)
+checks the ABI, node count and kernel types. The [patch](patches/skip-empty.patch)
+requires mapped return, concurrent FFN and the route scale kernel. Verify
+the runtime on the target driver before running a service.
+
+```bash
+python -m experiments.prepare_gate build/nodes --delta 0 --skip-empty
+python -m integrations.sglang.launch rawopt --runtime build/nodes \
+  --layout build/replicas.json --check
+for group in 1 3; do
+  order=(gate-1 nodes)
+  if [ "$group" = 3 ]; then order=(nodes gate-1); fi
+  for name in "${order[@]}"; do
+    python -m experiments.bench_gate --runtime "build/$name" \
+      --layout build/replicas.json --first-group "$group" --repeats 18 \
+      --cycles 4000000 --output "build/$name-empty-$group.jsonl" || exit 1
+  done
+  python -m experiments.analyze_gate "build/gate-1-empty-$group.jsonl" \
+    --compare-empty "build/nodes-empty-$group.jsonl" || exit 1
+done
+```
+
+The two builds with updates (deltas 0 and 1) each passed the 482,123,776
+element integration check. In the timing runs the harness also verified
+the active update templates for all eight slots. The comparison matches
+the staged and padded work on each receiver. It pools empty-slot times
+from the end of planning through retirement. For the last result it
+compares the per-case medians from two independent processes, then takes
+the median across nine cases (three live counts × three deltas). The
+harness rotates the deltas inside each process. It ran the baseline first
+for group 1 and the updates first for group 3.
+
+| Initial sources | Spread | Empty slot, original | Empty slot, updates | Last active result |
+|---:|---:|---:|---:|---:|
+| 1 | No added delay | 54.14 µs | 39.87 µs | +0.19% |
+| 1 | 2.02 ms | 86.05 µs | 56.29 µs | −0.02% |
+| 3 | No added delay | 54.50 µs | 41.76 µs | +0.13% |
+| 3 | 2.02 ms | 95.74 µs | 71.14 µs | +0.40% |
+
+The time saved inside an empty graph overlaps other work. For group 3
+with delay, median planning time on nonempty slots rose from 8.32 to
+8.80 µs. Faster empty retirement did not reliably advance the last
+result. Keep this option separate from the arrival gate.

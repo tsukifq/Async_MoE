@@ -107,6 +107,12 @@ def _worker(args):
                                     continue
                                 pool = ep.lanes._ffn_pool.pool
                                 row = pool.leases[(pool.next_bank - 1) % 3].row
+                                skip_empty = bool(row.empty_node_update)
+                                if skip_empty and (
+                                    row._node_templates.shape != (8, 2, 6, 40)
+                                    or row._node_updates_ready.item() != 1
+                                ):
+                                    raise AssertionError("Missing EP8 empty-slot node updates")
                                 count, _, *second = row.slot_budget
                                 if second != ([row.first_gate + delta] if delta else []):
                                     raise AssertionError("Expected the certified second wait")
@@ -138,6 +144,7 @@ def _worker(args):
                                         "group": group,
                                         "delta": delta,
                                         "fresh": fresh,
+                                        "skip_empty": skip_empty,
                                         "first_group": args.first_group,
                                         "seen": seen,
                                         "first_gate": row.first_gate,

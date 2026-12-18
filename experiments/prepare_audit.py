@@ -13,10 +13,12 @@ def install_audit(tree, args):
     """Always audit in this runtime. Keep the performance trees untouched."""
     if args.fresh and args.delta is None:
         raise ValueError("--fresh needs --delta")
+    if args.skip_empty and args.delta is None:
+        raise ValueError("--skip-empty needs --delta")
     if args.lag is not None and args.gain is None:
         raise ValueError("--lag needs --gain")
     if args.delta is not None:
-        install_gate(tree, args.delta, fresh=args.fresh)
+        install_gate(tree, args.delta, fresh=args.fresh, skip_empty=args.skip_empty)
     elif args.gain is not None:
         if args.lag is None:
             args.lag = 2
@@ -35,6 +37,7 @@ def main():
     group.add_argument("--delta", type=int, choices=[0, 1, 2])
     group.add_argument("--gain", type=int, choices=[0, 4, 8, 16, 32])
     parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--skip-empty", action="store_true")
     parser.add_argument("--lag", type=int, choices=[1, 2, 3, 4])
     dest = build(parser, install_audit)
     print(f"Prepared verification service in {dest}. Keep this build out of performance runs.")

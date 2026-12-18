@@ -176,3 +176,18 @@ def test_fresh_wait_in_every_notice_order():
                     release = word >= 16 * fixed and bool(word & 8)
                     assert release == (arrivals >= min(8, max(seen + 1, fixed)))
                 word += 17
+
+
+@pytest.mark.parametrize("fresh", [True, False])
+def test_skip_empty_build(tmp_path, fresh):
+    if not shutil.which("patch"):
+        pytest.skip("requires patch")
+    shutil.copytree(OVERLAY, tmp_path / "sglang")
+    install_gate(tmp_path, 0, fresh=fresh, skip_empty=True)
+    src = tmp_path / "sglang/srt/layers/moe/deepep_row_multistream.py"
+    code = src.read_text()
+    compile(code, str(src), "exec")
+    assert "self.empty_node_update = True" in code
+    assert "self.prefold_weights is None" in code
+    assert ("fresh_arrivals=" in code) is fresh
+    assert "mapped empty-slot updates require EP8" not in code
