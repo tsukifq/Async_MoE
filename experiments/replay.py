@@ -34,7 +34,7 @@ def _engine():
             check=True,
         )
         replay = ct.CDLL(str(library)).replay
-        replay.argtypes = [ct.c_int] * 6 + [ct.c_void_p] * 14
+        replay.argtypes = [ct.c_int] * 6 + [ct.c_void_p] * 16
         replay.restype = ct.c_int
         return replay
 
@@ -87,6 +87,38 @@ class Result:
         )
 
 
+class ReplayState:
+    """Bounded EP8 pressure history for successive placement windows.
+
+    Start the first window at [0]. Pass starts=[] to continue an existing
+    pass. Starts in later windows are indices relative to those windows.
+    """
+
+    def __init__(self):
+        self._key = self._previous = self._stats = None
+
+    def _read(self, key):
+        layers, lag, _ = key
+        if not 1 <= lag <= 4:
+            raise ValueError("Streaming replay supports a lag of one to four forwards")
+        if self._key is None:
+            return np.zeros((lag, layers, 8), np.int32), np.zeros((layers, 9))
+        if self._key != key:
+            raise ValueError("Use a new history when changing layers, lag or gain")
+        return self._previous, self._stats.copy()
+
+    def _commit(self, key, previous, stats, starts, result):
+        lag = key[1]
+        # Drop all samples from earlier passes, including when a reset was
+        # less than one feedback lag before the end of this window.
+        if len(starts):
+            previous = np.zeros_like(previous)
+        recent = result.experts[(starts[-1] if len(starts) else 0) :][-lag:]
+        pending = recent[..., 2].sum(-1, dtype=np.int32)
+        self._previous = np.concatenate((previous[len(pending) :], pending))
+        self._key, self._stats = key, stats
+
+
 def run(
     routes,
     counts,
@@ -102,12 +134,14 @@ def run(
     remote_price=False,
     ready=None,
     copies=None,
+    state=None,
 ):
     """Replay recorded physical top-6 IDs. One array per source, in step/layer order.
 
     'ready[t,l]' means that the sample from t-lag has already arrived. A
     missed sample has no effect. No waiting, carry-over or future lookup.
     'copies' optionally replaces the replica slots at each dispatch.
+    Pass the same ReplayState to continue routing across layout updates.
     """
     if type(lag) is not int or lag <= 0 or type(gain) is not int or not 0 <= gain <= 64:
         raise ValueError("Expected a positive lag and a pressure gain in [0, 64]")
@@ -139,9 +173,15 @@ def run(
     ):
         raise ValueError("Require monotone masks, a full drain and empty direct steps")
     reset = np.zeros(steps, np.uint8)
+    if state is not None and not isinstance(state, ReplayState):
+        raise ValueError("Expected a ReplayState")
+    if not len(starts):
+        starts = np.empty(0, np.int32)
     starts = _array(starts, (len(starts),), 0, steps - 1, "pass boundaries")
-    if len(starts) == 0 or starts[0] != 0 or (np.diff(starts) <= 0).any():
-        raise ValueError("Pass boundaries must increase from zero")
+    if (np.diff(starts) <= 0).any():
+        raise ValueError("Pass boundaries must increase")
+    if (state is None or state._key is None) and (not len(starts) or starts[0]):
+        raise ValueError("Start the first pass at zero")
     reset[starts] = 1
     if ready is None:
         ready = np.ones(shape, np.uint8)
@@ -164,6 +204,16 @@ def run(
         np.zeros((*shape, 6), np.int32),
         np.zeros((*shape, 8), np.int32),
     )
+    if state is None:
+        # The mandatory reset at zero prevents any access before this pass.
+        previous, stats = np.empty(0, np.int32), np.zeros((layers, 9))
+        lag = min(lag, steps)
+    else:
+        previous, stats = state._read((layers, lag, gain))
+        previous = np.require(previous, dtype=np.int32, requirements=["C", "A"])
+        stats = np.require(stats, dtype=np.float64, requirements=["C", "A", "W"])
+        if previous.shape != (lag, layers, 8) or stats.shape != (layers, 9):
+            raise ValueError("Invalid replay history")
     arrays = (
         pointers,
         offsets,
@@ -179,11 +229,13 @@ def run(
         result.waves,
         result.metrics,
         result.bias,
+        previous,
+        stats,
     )
     errors = _engine()(
         steps,
         layers,
-        min(lag, steps),
+        lag,
         gain,
         compact,
         remote_price,
@@ -191,7 +243,21 @@ def run(
     )
     if errors:
         raise ValueError("Invalid route IDs, duplicate compactable choices or incomplete drain")
+    if state is not None:
+        state._commit((layers, lag, gain), previous, stats, starts, result)
     return result
+
+
+def recording(path):
+    """Load the shared fixed-layout recording format for CPU experiments."""
+    with np.load(path, allow_pickle=False) as data:
+        inputs = {
+            name: data[name]
+            for name in ("counts", "layout", "pressure", "masks", "retired", "starts")
+        }
+        inputs.update({name: data[name] for name in ("ready", "copies") if name in data})
+        inputs["routes"] = [data[f"routes{i}"] for i in range(8)]
+    return inputs
 
 
 def main():
@@ -205,15 +271,9 @@ def main():
     parser.add_argument("--compact", action="store_true")
     parser.add_argument("--remote-price", action="store_true")
     options = vars(parser.parse_args())
-    with np.load(options.pop("observations"), allow_pickle=False) as data:
-        inputs = {
-            name: data[name]
-            for name in ("counts", "layout", "pressure", "masks", "retired", "starts")
-        }
-        inputs.update({name: data[name] for name in ("ready", "copies") if name in data})
-        routes = [data[f"routes{i}"] for i in range(8)]
+    inputs = recording(options.pop("observations"))
     live = (inputs["counts"] > 0).sum(axis=1)
-    result = run(routes, **inputs, **options)
+    result = run(**inputs, **options)
     print(
         json.dumps({"multi": result.totals(live > 1), "single": result.totals(live == 1)}, indent=2)
     )

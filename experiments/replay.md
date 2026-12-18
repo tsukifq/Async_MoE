@@ -79,3 +79,87 @@ The sweep used gains 4, 8, 16 and 32 on both traces. They are exploratory
 comparisons, with no holdout claim. Every alternative freezes source
 visibility and which slots finish before the cutoff. Changing work can
 change both in service. No throughput or latency is inferred from this table.
+
+## Couple online routing and placement
+
+Use the same input archive with 43 layers and omit the optional `copies`
+array. The [driver](policy_replay.py) reconstructs one logical histogram
+per layer from the actual replica hits. It imports the CPU controller from
+the [adaptive integration](../docs/adaptive.md). The public seed layout is
+available through `--neutral`. Without that flag the run starts at the
+recorded layout. Start both ways to separate convergence from refinement.
+
+```bash
+export OMP_NUM_THREADS=4
+python -m experiments.policy_replay recording.npz --neutral --policy fixed
+python -m experiments.policy_replay recording.npz --neutral --policy adaptive
+python -m experiments.policy_replay recording.npz --neutral --policy adaptive --gain 32 --lag 2
+python -m experiments.policy_replay recording.npz --neutral --policy peak
+python -m experiments.policy_replay recording.npz --neutral --policy guarded
+```
+
+The controller reviews traffic every four forwards after at least 65,536
+tokens. Model a transfer as visible two forwards after the decision and a
+second wave as visible four forwards after it. Each wave replaces up to 32
+of the 688 physical replica slots, with at most four transmissions and four
+receives per rank. An expert costs 25,171,968 bytes for the three FP8
+matrices and their FP32 scales. The driver counts only published changes
+observed by a later forward. It does not time a weight transfer.
+
+`ReplayState` preserves each layer's accumulated shares and up to four
+forwards of unfinished work across windows and layout changes. Use
+`starts=[0]` to start a pass and `starts=[]` to continue it. A reset inside
+a window drops older samples even when the lag crosses the reset. A rejected
+replay leaves the history unchanged. The [tests](test_placement.py) check
+the published layouts by replaying them again in one uninterrupted pass.
+
+- **Adaptive** uses the existing coverage and two-window confirmation
+  policy. It counts logical hits, so enabling a different physical route
+  preserves its decisions on an identical logical stream.
+- **Peak** attributes outstanding work to the physical experts on the
+  busiest receiver. Estimate the cost of sending half the traffic to a peer
+  using that peer's observed fraction of late tiles. An unseen receiver
+  gets no overlap credit. Bound the benefit by the gap to the second
+  busiest receiver and account for partial tiles at the evicted expert's
+  primary. Select at most one change per layer. Protect a slot if it held a
+  different expert during part of the window.
+- **Guarded** keeps adaptive convergence and recovery. It can decline an
+  entire confirmed refinement when the estimated peak reduction fails to
+  cover evictions and migration. Credit at most one saving per layer.
+  No partial transactions are published.
+
+For the last two policies the default prices are four BM64 tiles per
+transfer and 80 per publication. Vary them with `--transfer` and
+`--publication`. These are sensitivity parameters. They approximate the
+scale of the overhead at a full 32-expert wave, with roughly 1 ms for a
+transfer phase and 13 µs of post-plan work per tile in earlier H20
+diagnostics. Transfer, publication and compute can overlap. The peak
+measurements below exclude those prices.
+
+### Two timescales on the same recordings
+
+Entries show the relative change in summed multi-source peak unfinished
+rows against **adaptive** without pressure feedback. In parentheses are
+the expert transfers and publications for the entire recording. The
+recorded starting layout was already informed by earlier traffic.
+
+| Recording and initial layout | Adaptive | Adaptive + gain 32, lag 2 | Peak | Guarded |
+|---|---:|---:|---:|---:|
+| AgentX, neutral | 0% (910/34) | −1.502% (910/34) | +0.533% (1,735/68) | −0.051% (865/31) |
+| AgentX, recorded | 0% (437/29) | −1.353% (437/29) | −0.760% (1,083/68) | +0.062% (366/23) |
+| OpenSWE, neutral | 0% (543/24) | −0.315% (543/24) | +0.253% (1,621/58) | +0.059% (512/20) |
+| OpenSWE, recorded | 0% (367/21) | −0.359% (367/21) | −0.022% (1,084/58) | +0.030% (344/19) |
+
+The two-forward feedback kept every published layout identical. It increased
+remote destination visits by 0.014% to 0.117%. A one-forward lag reduced
+peak unfinished rows by 1.646% to 1.865% on AgentX and 0.408% to 0.440% on
+OpenSWE when every sample was available. The service may miss this deadline.
+
+Charging for each confirmed wave reduced traffic in all four comparisons
+but left the peak within 0.07% of the original. Replacing the placement
+policy entirely was expensive, especially from a cold start. Both new
+placement policies are offline experiments. They assume access to
+per-expert completion counts. The optional serving feedback transports
+only per-layer rank totals. The replay holds logical routes, arrival masks
+and retirement windows fixed. End-to-end throughput needs a separate
+measurement.

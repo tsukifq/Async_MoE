@@ -167,3 +167,53 @@ def test_invalid_records_fail_before_unsafe_access(bad):
         data["lag"] = 0
     with pytest.raises(ValueError):
         run(**data)
+
+
+@pytest.mark.parametrize("lag", [1, 2, 3, 4])
+def test_windows_preserve_the_full_history_with_gaps_and_interior_resets(lag):
+    from experiments.replay import ReplayState
+
+    data = example([[37, 10, 0, 0, 0, 0, 0, 0]] * 13, layers=2)
+    data["starts"] = [0, 3, 8]
+    data["ready"] = np.ones((13, 2), bool)
+    data["ready"][[1, 9], 0] = 0
+    data["ready"][5, 1] = 0
+    data["retired"][3::2, 0, :, 0] = 1
+    copies = np.tile(data["layout"][..., 32:], (13, 1, 1, 1))
+    copies[2:6, :, 1, 0] = 3
+    data["copies"] = copies
+    complete = run(**data, lag=lag, gain=32)
+    state = ReplayState()
+    parts = []
+    for i, j in ((0, 1), (1, 4), (4, 6), (6, 7), (7, 10), (10, 13)):
+        sample = {k: v[i:j] for k, v in data.items() if k not in {"layout", "routes", "starts"}}
+        sample["routes"] = [
+            a[i * n * 2 : j * n * 2] for a, n in zip(data["routes"], data["counts"][0])
+        ]
+        sample["starts"] = [s - i for s in data["starts"] if i <= s < j]
+        part = run(**sample, layout=data["layout"], state=state, lag=lag, gain=32)
+        parts.append(part)
+    for name in vars(complete):
+        joined = np.concatenate([getattr(part, name) for part in parts])
+        np.testing.assert_array_equal(joined, getattr(complete, name))
+
+
+def test_streaming_exceptions_do_not_advance_history():
+    from experiments.replay import ReplayState
+
+    data = example([[30, 10, 0, 0, 0, 0, 0, 0]])
+    history = ReplayState()
+    with pytest.raises(ValueError):
+        run(**data, state=history, lag=5)
+    run(**data, state=history, lag=2, gain=16)
+    data["starts"] = []
+    with pytest.raises(ValueError):
+        run(**data, state=ReplayState())
+    with pytest.raises(ValueError):
+        run(**data, state=history, lag=1, gain=16)
+    data["routes"][0][0, 0] = 272
+    with pytest.raises(ValueError):
+        run(**data, state=history, lag=2, gain=16)
+    data["routes"][0][0, 0] = 0
+    assert not run(**data, state=history, lag=2, gain=16).bias.any()
+    assert run(**data, state=history, lag=2, gain=16).bias.any()

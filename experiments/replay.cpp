@@ -238,13 +238,17 @@ extern "C" int replay(
     const int16_t* const* routes, const int64_t* offsets, const int32_t* lengths,
     const int32_t* layout, const int32_t* copies, const int32_t* pressure,
     const uint8_t* masks, const uint8_t* retired, const uint8_t* resets,
-    const uint8_t* ready, Expert* experts, Wave* waves, Metrics* metrics, int32_t* bias) {
+    const uint8_t* ready, Expert* experts, Wave* waves, Metrics* metrics, int32_t* bias,
+    const int32_t* previous, double* stats) {
     int errors = 0;
 #pragma omp parallel for schedule(static) reduction(+ : errors)
     for (int l = 0; l < layers; ++l) {
         Batch batch;
-        int start = 0, samples = 0;
-        double history[R] = {};
+        // A window may start partway through a pass. The caller supplies the
+        // last lag forwards in chronological order, then the layer means.
+        int start = -lag;
+        auto* history = stats + l * (R + 1);
+        double& samples = history[R];
         for (int s = 0; s < steps; ++s) {
             if (resets[s]) {
                 start = s;
@@ -260,12 +264,15 @@ extern "C" int replay(
                 active += q[r] > 0;
             }
             if (gain && s - start >= lag && ready[f]) {
-                const auto* before = experts + (f - lag * layers) * N;
                 int pending[R] = {}, sum = 0;
-                for (int j = 0; j < N; ++j) {
-                    pending[j / E] += before[j].padded;
-                    sum += before[j].padded;
+                if (s < lag) {
+                    std::copy_n(previous + f * R, R, pending);
+                } else {
+                    const auto* before = experts + (f - lag * layers) * N;
+                    for (int j = 0; j < N; ++j)
+                        pending[j / E] += before[j].padded;
                 }
+                for (int n : pending) sum += n;
                 if (sum > 0) {
                     ++samples;
                     for (int r = 0; r < R; ++r) {

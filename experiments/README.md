@@ -101,6 +101,16 @@ On earlier single-node H20 EP8 diagnostics with DeepSeek V4 Flash FP8 and
 The [closed-loop replay](replay.md) compares actual block decisions,
 including delayed observations, tile corrections and unique token destinations.
 
+## Replay routing and replica replacement together
+
+Use the [two-timescale replay](replay.md#couple-online-routing-and-placement)
+to start at the seed or recorded layout, measure outstanding work by expert
+and track every published wave. On both AgentX and OpenSWE, two-step
+feedback on the existing adaptive placement reduced peak unfinished rows
+with identical transfers. Pricing entire refinement waves reduced transfers
+but had mixed effects on the peak. Both alternative placement policies
+remain offline.
+
 ## Reproduce the two placement prototypes separately
 
 Follow the [build instructions](../docs/build.md) for the pinned SGLang
@@ -135,9 +145,8 @@ adaptive configuration with the same initial layout and migration budget.
 
 1. Measure the age and availability of backlog at dispatch without a new
    critical-path collective. Test the feedback overhead against a matched control.
-2. Attribute unfinished tiles to logical experts. Select the replica receiver
-   using measured overlap with attention, then charge for eviction, weight
-   transfer and publication. Compare fast routing and slower placement updates.
+2. Measure the service cost of collecting per-expert retirement counts
+   before using the offline wave admission policy in live placement.
    A third physical copy would require changing the current one-replica
    invariant while keeping the total at sixteen extra slots per layer.
 3. Test a second early FFN against identical graph counts and measure empty
