@@ -152,6 +152,40 @@ all-arrived suffix to check row conservation. A later release can
 expose more rows at once while leaving less time to hide the work.
 The replay assumes zero added delay and does not time a GEMM.
 
+## Check the native submission on eight H20s
+
+We ran the [model-free integration test](../tests/integration/ep8_ffn.py)
+for each of the three modes with both expert counts. The test sends
+all six routes to six distinct, unreplicated experts on rank zero in
+the final seven cases. It checks the arguments passed to the native
+submitter, drains every generation, then compares the returned BF16
+bits with an independent synthetic reference.
+
+| Active inputs | First wait | Original graphs | Short graphs | Second wait, seven | Second wait, short-seven |
+|---|---:|---:|---:|---:|---:|
+| 2 × 3,072 | 7 | 3 | 2 | 8 | 8 |
+| 2 × 4,096 | 7 | 3 | 3 | 8 | 8 |
+| 3 × 4,096 | 6 | 4 | 3 | 7 | 8 |
+| 6 × 4,096 | 3 | 7 | 6 | 7 | 7 |
+| 3 × boundary | 7 | 4 | 2 | 8 | 8 |
+| 4 × 4,096 | 5 | 5 | 4 | 7 | 7 |
+| 8 × 2,048 | 2 | 5 | 4 | 7 | 7 |
+
+The boundary input is 2,847 tokens for 32 experts and 3,025 for 34.
+Eight means wait for all sources. When only two graphs are submitted,
+the second is the final graph. The shorter schedule used 24 launches
+across these cases compared with 31 on the original schedule. For three
+full inputs it gave up the seventh-notice release to fit the shorter
+queue. The [planner recording](waves.md) checks when those waits still
+leave a nonempty source unseen in a service.
+
+For **each mode**, 13 steps at 32 experts checked 549,847,040 output
+elements. At 34 experts, 17 steps checked 863,227,904 elements and
+118,792 routes moved to replica slots. All six tests matched the BF16
+reference and all selected experts mapped back to their expected
+logical IDs. Each test included 16 single-source rank calls. See the
+[service audit](verify.md) for a separate test with real model weights.
+
 ## Run on an idle H20 EP8 node
 
 Use [the pinned environment](../docs/build.md). Start each build in a
@@ -172,4 +206,4 @@ done
 
 For an independent [same-route service audit](verify.md), build with
 `python -m experiments.prepare_audit build/check-short --drain short --adaptive-slots`.
-Use the control and short runtimes without this audit for timing.
+Use the control and experimental runtimes without this audit for timing.
