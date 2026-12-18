@@ -61,3 +61,13 @@ def test_require_receiver_local_times_and_the_unmodified_second_wait():
         opportunity(data, arrival, end)
     other = example([[8] * 8])
     assert opportunity(other, arrival, end) == {"eligible_forwards": 0, "multi_forwards": 1}
+
+
+def test_seventh_notice_replay():
+    data, arrival, end = timeline()
+    fixed = opportunity(data, arrival, end, wait_seven="seven")
+    assert fixed["early_rows"] == 2048 * 6
+    shorter = opportunity(data, arrival, end, wait_seven="short-seven")
+    assert shorter == fixed
+    with pytest.raises(ValueError, match="single second"):
+        opportunity(data, arrival, end, fresh=True, wait_seven="seven")

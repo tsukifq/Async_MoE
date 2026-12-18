@@ -100,6 +100,14 @@ unchanged and varies how many usable rows the planner waits for. A
 shorter wait helped two 2,048-token sources separated by 86 µs. Across
 ten shapes there was no consistent improvement.
 
+The [drain bound](drain.md) uses the number of sources the first graph
+must have seen to reserve fewer later graphs. On recorded 34-expert
+schedules it could omit 6.74% of multi-source launches on AgentX and
+11.83% on OpenSWE. Use `--counts-only` to estimate this from per-source
+lengths. A separate mode lets graph 1 start at seven notices when the
+remaining graphs can still drain the worst-case load. The two modes
+can be combined. All three use the same settings with 32 or 34 experts.
+
 ## Replay the previous forward's backlog
 
 Run `python -m experiments.backlog observations.npz` with these NumPy arrays.

@@ -6,13 +6,14 @@ from pathlib import Path
 
 import numpy as np
 
+from experiments.drain import seven_gate
 from experiments.replay import _array, recording, run
 from experiments.scheduling import second_gate
 
 POPCOUNT = np.array([i.bit_count() for i in range(256)])
 
 
-def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False):
+def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False, wait_seven=None):
     """Replan graph 1 only. The first graph and all later waits stay fixed.
 
     Use signed nanoseconds relative to the receiver's last active source.
@@ -21,6 +22,8 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
     """
     if type(delta) is not int or delta not in (1, 2) or type(fresh) is not bool:
         raise ValueError("Expected a notice delta of one or two and a boolean fresh flag")
+    if wait_seven not in (None, "seven", "short-seven") or (wait_seven and (fresh or delta != 1)):
+        raise ValueError("Choose a single second wait for replay")
     if type(overhead_us) is not int or not 0 <= overhead_us <= 1_000_000:
         raise ValueError("Expected a delay between zero and one second in microseconds")
     if "copies" in data:
@@ -30,7 +33,10 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
     arrivals = _array(arrivals, (*shape, 8), -(2**60), 2**60, "arrival times", np.int64)
     plan_end = _array(plan_end, shape, -(2**60), 2**60, "first plan end", np.int64)
     masks = _array(data["masks"], (*shape, 8), 0, 255, "masks", np.uint8).copy()
-    choices = [second_gate(row, delta) for row in q.tolist()]
+    if wait_seven:
+        choices = [seven_gate(row, compact=wait_seven == "short-seven") for row in q.tolist()]
+    else:
+        choices = [second_gate(row, delta) for row in q.tolist()]
     selected = np.array([g is not None for g in choices], dtype=bool)
     multi = np.count_nonzero(q, axis=1) > 1
     if not selected.any():
@@ -85,7 +91,9 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
-    parser.add_argument("--delta", type=int, choices=(1, 2), default=1)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--delta", type=int, choices=(1, 2), default=1)
+    group.add_argument("--wait-seven", choices=("seven", "short-seven"))
     parser.add_argument("--overhead-us", type=int, default=0)
     parser.add_argument("--fresh", action="store_true", help="Also require a new source notice")
     args = vars(parser.parse_args())

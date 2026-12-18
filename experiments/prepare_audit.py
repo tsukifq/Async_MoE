@@ -5,6 +5,8 @@ import shutil
 from pathlib import Path
 
 from experiments.build import apply_patch, build
+from experiments.drain import MODES
+from experiments.prepare_drain import install_drain
 from experiments.prepare_feedback import install_feedback
 from experiments.prepare_gate import install_gate
 
@@ -31,6 +33,8 @@ def install_audit(tree, args):
         if args.lag is None:
             args.lag = 2
         install_feedback(tree, args)
+    elif args.drain:
+        install_drain(tree, args.drain)
     apply_patch(tree, "verify-ffn.patch")
     moe = tree / "sglang/srt/layers/moe"
     if args.adaptive_slots:
@@ -44,6 +48,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--delta", type=int, choices=[0, 1, 2])
     group.add_argument("--gain", type=int, choices=[0, 4, 8, 16, 32])
+    group.add_argument("--drain", choices=MODES)
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--skip-empty", action="store_true")
     parser.add_argument("--first-rows", type=int, choices=[0, 64, 3072])

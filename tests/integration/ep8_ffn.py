@@ -221,6 +221,23 @@ def run(ep, rank, layout):
     # No server process: supply just the same topology and scoped DP counts.
     submitted_waits = []
     delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
+    drain_mode = getattr(rows, "DRAIN_MODE", None)
+    if drain_mode:
+        # All six choices can stay at the same receiver in these tail cases.
+        # The 4096 pair needs both drain slots even after the tighter proof.
+        boundary = 2847 if width == 32 else 3025
+        drain_cases = (
+            (2, 3072),
+            (2, 4096),
+            (3, 4096),
+            (6, 4096),
+            (3, boundary),
+            (4, 4096),
+            (8, 2048),
+        )
+        cases.extend((0,) * (8 - n) + (size,) * n for n, size in drain_cases)
+        primary = [e for e in range(32) if physical.count(e) == 1][:6]
+        concentrated = torch.tensor(primary, device="cuda")
     fresh = False
     audit = nullcontext()
     if delta is not None:
@@ -239,6 +256,16 @@ def run(ep, rank, layout):
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture)
+    elif drain_mode:
+        from sglang.srt.layers.moe import deepep_row_submit_ep8 as submitter
+
+        original = submitter._submit
+
+        def capture_drain(*args):
+            submitted_waits.append((args[3], *args[8:]))
+            return original(*args)
+
+        audit = patch.object(submitter, "_submit", capture_drain)
     with audit, patch.object(runtime_context, "get_parallel", return_value=parallel):
         for step, counts in enumerate(cases):
             if feedback and step % 43 == 0 and step >= (feedback.LAG + 1) * 43:
@@ -263,6 +290,8 @@ def run(ep, rank, layout):
                 forced = None
                 if feedback and step >= 43:
                     forced = past_ids if bias is None else next_ids
+                if drain_mode and step >= len(cases) - len(drain_cases):
+                    forced = concentrated
                 x, logical, gates, expected = inputs(n, rank, step, hot, forced=forced)
                 main = logical // 32 * width + logical % 32
                 ids = router.route(main, LAYER) if router else main
@@ -307,6 +336,18 @@ def run(ep, rank, layout):
         if submitted_waits[-4:] != expected or any(row[-1] for row in submitted_waits[:-4]):
             raise AssertionError(f"Unexpected second-gate submissions {submitted_waits}")
         report.update(notice_delta=delta, fresh=fresh, waits=submitted_waits)
+    if drain_mode:
+        gates = [7, 7, 6, 3, 7, 5, 2]
+        graphs = [3, 3, 4, 7, 4, 5, 5] if drain_mode == "seven" else [2, 3, 3, 6, 2, 4, 4]
+        expected_waits = [(k, n, 1) for k, n in zip(gates, graphs, strict=True)]
+        if drain_mode != "short":
+            # Three 4096-token sources need two drain graphs after two early
+            # plans. Keep the second wait at eight if shortening removed one.
+            extra = (0, 0, 7 if drain_mode == "seven" else 0, 7, 0, 7, 7)
+            expected_waits = [(*row, k) for row, k in zip(expected_waits, extra, strict=True)]
+        if submitted_waits[-len(drain_cases) :] != expected_waits:
+            raise AssertionError(f"Unexpected drain submissions {submitted_waits}")
+        report.update(drain_mode=drain_mode, waits=submitted_waits)
     if feedback:
         if feedback_updates != 3 or feedback._history.accepted != feedback_updates:
             raise AssertionError("Expected three complete feedback samples")

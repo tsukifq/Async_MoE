@@ -1,0 +1,22 @@
+--- a/sglang/srt/layers/moe/deepep_row_service.py
++++ b/sglang/srt/layers/moe/deepep_row_service.py
+@@ -8,5 +8,5 @@
+ 
+ from async_moe.ep8 import first_live_gate, slot_budget
+-from .ep8_second_gate import NOTICE_DELTA, with_second_gate
++from .ep8_drain import DRAIN_MODE, choose_budget
+ from .deepep_row_epoch_pool import RowEpochPool
+ from .deepep_row_task_reference import RowTaskConfig
+@@ -171,9 +171,7 @@
+                             lease.row.first_gate = max(
+                                 self.first_default, first_live_gate(counts, self.first_target))
+-                            if (self.num_experts == 34 and self.first_target == 3072
+-                                    and dispatch.buffer.num_max_tokens_per_rank == 4096
+-                                    and lease.row.config.batch_capacity == 28288):
+-                                lease.row.slot_budget = with_second_gate(
+-                                    tuple(counts), lease.row.first_gate, lease.row.slot_budget, NOTICE_DELTA)
++                            lease.row.slot_budget = choose_budget(
++                                tuple(counts), lease.row.first_gate, lease.row.slot_budget,
++                                self.num_experts, lease.row.config.batch_capacity, DRAIN_MODE)
+         # Pool.submit uses the same exact clamp value as the graph signature.
+         source_stream = torch.cuda.current_stream(dispatch.x.device)
