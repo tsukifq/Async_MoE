@@ -13,6 +13,8 @@ warmup tasks and +8.68% on OpenSWE over DeepEP 2.6 direct. The existing
 time-aware adaptive path reached +12.57% and +10.51% with these warmups.
 Lagged feedback did not improve both workloads. The comparison includes
 cache and token changes, warmup reuse and [per-start aggregates](h20.csv).
+The [timing controls](timing.md) isolate the contribution of the
+attention correction with one fixed replica table.
 
 ## Start on a CPU
 

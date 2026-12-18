@@ -280,6 +280,19 @@ def recording(path):
     return inputs
 
 
+def volume_pressure(counts, layers):
+    """Build EP8's volume-only pressure for every layer and sending rank."""
+    if type(layers) is not int or not 1 <= layers <= 43:
+        raise ValueError("Expected 1 to 43 EP8 layers")
+    q = _array(counts, (len(counts), 8), 0, 4096, "DP counts")
+    if not len(q) or not q.any(axis=1).all():
+        raise ValueError("Expected nonempty forwards")
+    # The packed codes have five bits per rank. The uncorrected score
+    # uses 0..15 and the integrated block policy scales its delta by two.
+    base = 2 * np.minimum(15, (q + 255) // 256)
+    return np.broadcast_to(base[:, None, None, :], (len(q), layers, 8, 8)).copy()
+
+
 def main():
     import argparse
     import json
@@ -289,6 +302,9 @@ def main():
     parser.add_argument("--gain", type=int, default=0)
     parser.add_argument("--lag", type=int, default=1)
     parser.add_argument("--compact", action="store_true")
+    parser.add_argument(
+        "--volume-only", action="store_true", help="Replace attention corrections with DP volume"
+    )
     price = parser.add_mutually_exclusive_group()
     price.add_argument("--remote-price", action="store_true", help="Equivalent to --local-price 0")
     price.add_argument("--local-price", type=int, help="Local visit price, 0 to 48 (default 48)")
@@ -298,6 +314,8 @@ def main():
     )
     options = vars(parser.parse_args())
     inputs = recording(options.pop("observations"))
+    if options.pop("volume_only"):
+        inputs["pressure"] = volume_pressure(inputs["counts"], len(inputs["layout"]))
     live = (inputs["counts"] > 0).sum(axis=1)
     result = run(**inputs, **options)
     print(

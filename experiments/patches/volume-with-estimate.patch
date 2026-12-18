@@ -1,0 +1,11 @@
+--- a/sglang/srt/layers/moe/ep8_replica_route.py
++++ b/sglang/srt/layers/moe/ep8_replica_route.py
+@@ -155,5 +155,7 @@
+             self.codes, self.pred = _words(counts, meta, self.rank)
+             self.previous = key
+-        code = self.codes[_R4_LAYERS[layer]]
++        # Diagnostic control. Collect context, predict and pack both
++        # pressure vectors as usual. Route every layer by volume alone.
++        code = self.codes[0]
+         output = torch.empty_like(ids)
+         _place[(triton.cdiv(n, 128),)](
