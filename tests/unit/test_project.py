@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from benchmarks.agent_sessions import Sample, prompts, summarize
-from integrations.sglang.launch import environment
+from integrations.sglang.launch import MODES, environment
 from tools import prepare
 
 
@@ -31,17 +31,23 @@ def test_throughput_and_latency_use_distinct_denominators():
     assert out["p50_s"] == 0.35 and out["p95_s"] == 0.5
 
 
-def test_mode_switch_does_not_inherit_a_service_profile(tmp_path):
-    parent = {"PATH": "/bin", "PYTHONPATH": "third-party"}
-    replica = environment("rawopt", tmp_path, parent)
+def test_both_profiles_always_use_async_prefill(tmp_path):
+    assert MODES == ("async", "rawopt")
+    parent = {"SGLANG_DEEPEP_V2_ASYNC_FFN": "0", "EP_STREAMING_BORROW_INGRESS": "0"}
+    replica = environment("rawopt", tmp_path, parent, primary_only=True)
     assert replica["SGLANG_DEEPEP_V2_REPLICA_MODE"] == "rawopt"
-    assert replica["EP_STREAMING_FIRST_TOKENS"] == "3072"
-    control = environment("public", tmp_path, replica)
-    assert control["SGLANG_DEEPEP_V2_ASYNC_FFN"] == "0"
-    assert control["SGLANG_DEEPEP_V2_REPLICA_MODE"] == "off"
-    assert "EP_EXPERIMENTAL_STREAMING_LANES" not in control
-    assert "EP_STREAMING_BORROW_INGRESS" not in control
-    assert parent == {"PATH": "/bin", "PYTHONPATH": "third-party"}
+    assert replica["EP_STREAMING_R2_POLICY"] == "primary"
+    plain = environment("async", tmp_path, replica)
+    assert plain["SGLANG_DEEPEP_V2_REPLICA_MODE"] == "off"
+    assert plain["EP_STREAMING_R2_POLICY"] == "volume"
+    for profile in (plain, replica):
+        assert profile["SGLANG_DEEPEP_V2_ASYNC_FFN"] == "1"
+        assert profile["EP_EXPERIMENTAL_STREAMING_LANES"] == "1"
+        assert profile["EP_STREAMING_BORROW_INGRESS"] == "1"
+        assert profile["EP_STREAMING_FIRST_TOKENS"] == "3072"
+    assert parent == {"SGLANG_DEEPEP_V2_ASYNC_FFN": "0", "EP_STREAMING_BORROW_INGRESS": "0"}
+    with pytest.raises(ValueError, match="Unknown Async MoE mode"):
+        environment("unknown", tmp_path, parent)
 
 
 def _archive(path, name, content):
@@ -56,14 +62,29 @@ def test_offline_source_preparation(tmp_path, monkeypatch):
     a = _archive(tmp_path / "a.tar.gz", "A-a/setup.py", b"pass\n")
     b = _archive(tmp_path / "b.tar.gz", "B-b/LICENSE", b"license\n")
     monkeypatch.setattr(prepare, "ARCHIVES", (("A", "a", "a.tar.gz", a), ("B", "b", "b.tar.gz", b)))
-    args = argparse.Namespace(component="stock", archives=tmp_path, dest=tmp_path / "upstream")
+
+    def add_extension(directory, dest):
+        assert directory == prepare.ROOT / "native"
+        assert (dest / "setup.py").read_text() == "pass\n"
+        (dest / "extension.py").write_text("enabled = True\n")
+
+    monkeypatch.setattr(prepare, "apply_hooks", add_extension)
+    args = argparse.Namespace(component="native", archives=tmp_path, dest=tmp_path / "native")
     prepare.prepare(args)
+    assert (args.dest / "extension.py").is_file()
     assert (args.dest / "third-party/deep_jit/LICENSE").read_text() == "license\n"
     with pytest.raises(FileExistsError):
         prepare.prepare(args)
     (tmp_path / "b.tar.gz").write_bytes(b"corrupt")
     args.dest = tmp_path / "corrupt"
     with pytest.raises(ValueError, match="SHA256"):
+        prepare.prepare(args)
+    assert not args.dest.exists()
+
+
+def test_unknown_preparation_target_cannot_export_upstream(tmp_path):
+    args = argparse.Namespace(component="unknown", dest=tmp_path / "out")
+    with pytest.raises(ValueError, match="Unknown preparation target"):
         prepare.prepare(args)
     assert not args.dest.exists()
 
@@ -209,5 +230,5 @@ def test_equal_cache_totals_cannot_hide_changed_per_request_counts(tmp_path):
 def test_replica_updates_require_an_explicit_selection(tmp_path):
     options = ("ASYNC_MOE_AUDIT", "ASYNC_MOE_REBALANCE", "ASYNC_MOE_PLAN_LOG", "ASYNC_MOE_BOTH")
     inherited = {k: "1" for k in options}
-    for profile in ("public", "async", "rawopt"):
+    for profile in MODES:
         assert not set(options).intersection(environment(profile, tmp_path, inherited))

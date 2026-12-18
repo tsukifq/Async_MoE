@@ -25,8 +25,7 @@ def experts(batch: Batch):
     mid = F.silu(gate) * up
     return batch.weight(F.grouped_mm(mid, w2.mT, offs=ends))
 
-with Buffer(dist.group.WORLD, cfg, backend="auto", validate=True) as buf:
-    print(buf.backend, buf.reason)
+with Buffer(dist.group.WORLD, cfg, validate=True) as buf:
     handle = buf.dispatch(x, physical_ids, gates)
     completion = buf.combine(handle, experts)
     y = completion.wait()
@@ -37,7 +36,7 @@ initializes the process group, computes an independent reference and handles
 teardown. After the [GPU build](build.md) run
 
 ```bash
-torchrun --master-addr=127.0.0.1 --nproc-per-node=4 examples/prefill_swiglu.py --backend async --experts-ready --delay-cycles 6000000
+torchrun --master-addr=127.0.0.1 --nproc-per-node=4 examples/prefill_swiglu.py --experts-ready --delay-cycles 6000000
 ```
 
 The artificial delay is useful for observing whether sources can overtake
@@ -93,17 +92,17 @@ If a callback raises, discard the whole group's step and close the buffer.
 Without validation, peer error handling belongs to the caller. A native
 failure after partial submission can require terminating the worker group.
 
-## Backend selection
+## Transport requirements
 
-* `public` calls DeepEP 2.6 direct with expanded dispatch. The callback gets
-  a single merged batch with `source_rank=None`.
-* `async` requires the extended wheel, EP2/4/8 in one Hopper NVLink domain,
-  a hidden width divisible by 256 and up to 256 local experts.
-* `auto` chooses a compatible path at buffer creation. Inspect `buf.reason`.
-  It has no workload predictor. On a buffer created with lanes, all ranks
-  can call `buf.set_backend("public")` or `buf.set_backend("async")` at a
-  batch boundary. Switching synchronizes for agreement and reuses the
-  symmetric communication allocation.
+`Buffer` submits asynchronous prefill on EP2, EP4 or EP8 in one Hopper
+NVLink domain. It requires the [extended DeepEP 2.6 wheel](build.md#prepare-deepep),
+a hidden width divisible by 256 and at most 256 local experts. Each callback
+has an integer `source_rank`. All ranks must use the same configuration.
+
+Existing callers can still pass `backend="async"` or `backend="auto"`.
+Both require the source-lane transport and raise on unsupported configurations
+before allocating the communication window. The transport is fixed for the
+buffer's lifetime.
 
 Each lane reserves expanded capacity. Length hints reduce the callback range
 while that reservation remains. With EP8, capacity 4,096, hidden 4,096,

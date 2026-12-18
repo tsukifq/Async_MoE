@@ -32,9 +32,9 @@ wheel and pip. DeepEP JIT needs the headers and toolkit when running as well
 as when building. Allow shared memory, memory locking and a writable JIT
 cache. The reference deployment used a single host and loopback networking.
 
-Use a disposable environment. The original and extended wheels both provide
-`deep_ep`. Keep the two builds isolated. Ensure torch loads the same NCCL
-library as DeepEP. For example, in a fresh environment set up the matching
+Use a fresh environment for Async MoE. The extended wheel installs as
+`deep_ep` and shares its import name with the upstream package.
+Ensure torch and DeepEP load the same NCCL library. Install the matching
 NCCL package and point the helper at the toolkit.
 
 ```bash
@@ -58,7 +58,7 @@ container without a routable hostname, set `NCCL_SOCKET_IFNAME=lo` and
 The [preparation script](../tools/prepare.py) downloads the pinned DeepEP and
 DeepJIT source archives, verifies SHA-256 and unpacks regular files. Full
 revisions are listed in the [notices](../THIRD_PARTY_NOTICES.md). For an
-offline build, add `--archives /path/to/archives` to either preparation command.
+offline build, add `--archives /path/to/archives` to the `native` command.
 The directory needs the exact codeload responses for
 [upstream.tar.gz](https://codeload.github.com/deepseek-ai/DeepEP/tar.gz/091d508)
 and [deepjit.tar.gz](https://codeload.github.com/deepseek-ai/DeepJIT/tar.gz/18fe520).
@@ -73,21 +73,10 @@ python -m pip install --no-deps --force-reinstall build/wheels/deep_ep-2.6.0+asy
 python tools/doctor.py async --ranks 2
 ```
 
-For the control, start a separate environment with the same dependencies and
-frontend. Build the original package in place and put it first for that shell.
-
-```bash
-python tools/prepare.py stock build/stock
-(cd build/stock && python setup.py build_ext --inplace)
-export PYTHONPATH="$PWD/build/stock${PYTHONPATH:+:$PYTHONPATH}"
-python tools/doctor.py public --ranks 2
-```
-
 Check the reported extension path and the loaded NCCL version. The torch
 build in the reference image reports 2.30.7 while the runtime loads 2.32.3.
-The upstream Python version string is 2.6.0 for both builds. The compiled
-lane protocol should be
-`1` for the extension and absent (reported as `0`) for the stock build.
+The extended wheel reports `deep_ep.__version__` as 2.6.0. Confirm that
+`tools/doctor.py` reports `prefill_lanes_version` equal to `1`.
 For standalone callbacks continue to [the API guide](api.md).
 
 ## Prepare the SGLang integration
@@ -120,21 +109,17 @@ compiling kernels. Run only on idle devices.
 
 ## Serve and measure
 
-Use a compatible local DeepSeek V4 Flash FP8 checkpoint. Start one server at
-a time. Use the stock environment for the first command and the extended
-environment for the other two. In each shell, reapply the matching environment
-settings. Use the same prepared SGLang integration and model in every arm.
+Start one service at a time with a local DeepSeek V4 Flash FP8 checkpoint.
+Both modes use the same prepared runtime and extended DeepEP wheel.
+For the 32-primary layout, run
 
 ```bash
 export MODEL=/path/to/DeepSeek-V4-Flash-FP8
-python tools/doctor.py public --runtime build/runtime
-python -m integrations.sglang.launch public --runtime build/runtime --model "$MODEL"
-```
-
-```bash
 python tools/doctor.py async --runtime build/runtime
 python -m integrations.sglang.launch async --runtime build/runtime --model "$MODEL"
 ```
+
+For the 32+2 layout, stop the first service and run
 
 ```bash
 python tools/doctor.py rawopt --runtime build/runtime

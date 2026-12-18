@@ -91,7 +91,6 @@ def reference(x, ids, weights):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=["async", "auto", "public"], default="auto")
     parser.add_argument("--capacity", type=int, default=128)
     parser.add_argument("--hidden", type=int, default=2048)
     parser.add_argument("--experts", type=int, default=128)
@@ -100,11 +99,6 @@ def main():
     parser.add_argument("--fp8", action="store_true")
     parser.add_argument("--alignment", type=int, default=1)
     parser.add_argument("--source-tokens", action="store_true")
-    parser.add_argument(
-        "--alternate",
-        action="store_true",
-        help="Switch the shared buffer between async and public every batch",
-    )
     parser.add_argument("--validate", action="store_true")
     parser.add_argument("--repeats", type=int, default=1)
     args = parser.parse_args()
@@ -133,9 +127,7 @@ def main():
         sizes.append((batch.source_rank, batch.x.size(0)))
         return experts(batch, logical_map)
 
-    with Buffer(dist.group.WORLD, config, backend=args.backend, validate=args.validate) as buffer:
-        if args.alternate and buffer.backend != "async":
-            raise ValueError("Alternating modes requires an async-capable buffer")
+    with Buffer(dist.group.WORLD, config, validate=args.validate) as buffer:
         if rank == 0:
             print(
                 json.dumps(
@@ -146,15 +138,12 @@ def main():
                         "backend": buffer.backend,
                         "reason": buffer.reason,
                         "source_tokens": args.source_tokens,
-                        "alternate": args.alternate,
                         "replicas_per_rank": copies,
                     }
                 ),
                 flush=True,
             )
         for i, (name, counts) in enumerate(batches):
-            if args.alternate and i:
-                buffer.set_backend("public" if i % 2 else "async")
             data = inputs(config, rank, world, counts[rank], name, i, local)
             physical = physical_ids(data[1], world, local, copies, i)
             replica_counts.append(((physical >= 0) & (physical % (local + copies) >= local)).sum())
@@ -162,13 +151,12 @@ def main():
             handle = buffer.dispatch(data[0], physical, data[2], source_tokens=hints)
             offset = len(sizes)
             result = buffer.combine(handle, compute)
-            if buffer.backend == "async":
-                bounds = counts if args.source_tokens else [args.capacity] * world
-                expected_sizes = [
-                    (src, config.lane_rows(world, n)) for src, n in enumerate(bounds) if n
-                ]
-                if sizes[offset:] != expected_sizes:
-                    raise AssertionError((sizes[offset:], expected_sizes))
+            bounds = counts if args.source_tokens else [args.capacity] * world
+            expected_sizes = [
+                (src, config.lane_rows(world, n)) for src, n in enumerate(bounds) if n
+            ]
+            if sizes[offset:] != expected_sizes:
+                raise AssertionError((sizes[offset:], expected_sizes))
             expected = reference(*data)
             actual = result.wait()
             if actual.dtype != torch.bfloat16 or actual.shape != expected.shape:

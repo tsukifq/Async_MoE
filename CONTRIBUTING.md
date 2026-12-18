@@ -33,8 +33,9 @@ new upstream-relative modules. Existing upstream files are modified through
 the matching `hooks.patch` and their original SHA-256 values are recorded
 in `upstream.json`. Generate patches against the pinned clean source, use
 relative paths and retain upstream notices. The preparation script rejects
-unexpected revisions and existing destinations. Keep the stock control
-available when adding a new backend.
+unexpected revisions and existing destinations. Exercise both `async` and `rawopt`
+when changing prefill. Run upstream comparisons in a separate environment
+and identify their revisions in the results.
 
 Each EP rank must follow the same collective protocol, including ranks
 with zero local tokens. Keep independent checks for logical expert identity,

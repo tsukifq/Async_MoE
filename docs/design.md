@@ -23,14 +23,14 @@ This is one legal dependency order. Different experts and receivers can
 finish at different times. A source needs all of its required contributions
 before consuming a reduced token. A destination may still own other work.
 
-| Stage | DeepEP 2.6 direct control | Integrated async prefill |
+| Stage | Upstream DeepEP 2.6 direct | Async MoE prefill |
 |---|---|---|
 | Dispatch | One expanded destination batch | Per-source publication in a shared communication window |
 | FFN | Consume the merged batch after its dispatch dependency | Form bounded batches of expert rows from visible sources |
 | Combine | Combine after the bulk FFN | Use completion signals to submit eligible returns while other work continues |
-| Replicas | 32 physical experts per rank in the control | 32 by default, or 32+2 with online selection and optional layout updates |
+| Replicas | 32 physical experts per rank in the reference measurement | 32 by default, or 32+2 with online selection and optional layout updates |
 
-Both paths deduplicate destination ranks, expand routes locally, combine
+Both systems deduplicate destination ranks, expand routes locally, combine
 local expert contributions and reduce returns at the source. The main
 execution change is **when** useful work and individual returns can begin.
 The smaller [Python API](api.md) exposes the per-source transport separately.

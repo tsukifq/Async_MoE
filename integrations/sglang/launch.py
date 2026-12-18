@@ -12,11 +12,14 @@ from pathlib import Path
 from async_moe.ep8 import validate_layout
 
 HERE = Path(__file__).resolve().parent
+MODES = ("async", "rawopt")
 
 
 def environment(mode, runtime, parent, *, primary_only=False):
-    # SGLang and CUDA read several settings at import. Always exec a fresh
-    # process, including for the control. Avoid inheriting research switches.
+    if mode not in MODES:
+        raise ValueError(f"Unknown Async MoE mode {mode!r}")
+    # SGLang and CUDA read settings at import. Use a fresh process and
+    # avoid inheriting research switches from an earlier run.
     env = {
         k: v
         for k, v in parent.items()
@@ -35,8 +38,7 @@ def environment(mode, runtime, parent, *, primary_only=False):
             )
         )
     }
-    if mode != "public":
-        env.update(json.loads((HERE / "ep8.json").read_text()))
+    env.update(json.loads((HERE / "ep8.json").read_text()))
     if primary_only:
         if mode != "rawopt":
             raise ValueError("Only rawopt has physical replica slots")
@@ -58,7 +60,7 @@ def environment(mode, runtime, parent, *, primary_only=False):
         SGLANG_DSV4_FP4_EXPERTS="0",
         SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK="4096",
         SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2="0",
-        SGLANG_DEEPEP_V2_ASYNC_FFN="0" if mode == "public" else "1",
+        SGLANG_DEEPEP_V2_ASYNC_FFN="1",
         SGLANG_DEEPEP_V2_REPLICA_MODE="rawopt" if mode == "rawopt" else "off",
     )
     env.setdefault("OMP_NUM_THREADS", "4")
@@ -146,7 +148,7 @@ def command(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("public", "async", "rawopt"))
+    parser.add_argument("mode", choices=MODES)
     parser.add_argument(
         "--runtime", type=Path, required=True, help="output of tools/prepare.py sglang"
     )
@@ -193,10 +195,6 @@ def main():
         parser.error("--primary-only is for rawopt --model")
     if (args.mode == "rawopt") != bool(args.layout):
         parser.error("Only rawopt takes a layout and it requires one")
-    if args.check and args.mode == "public":
-        parser.error(
-            "Use --check with async or rawopt. The standalone control is benchmarks/agent_prefill.py"
-        )
     if (
         not 1 <= args.port <= 65535
         or not 0 < args.context <= args.kv_tokens
@@ -217,7 +215,7 @@ def main():
         parser.error("Prepare the SGLang tree with --adaptive-slots first")
     if not (moe / "token_dispatcher/deepep_v2_async.py").is_file():
         parser.error("Generate the SGLang tree with tools/prepare.py sglang")
-    if not args.dry_run and args.mode != "public" and not (moe / "librow_budget_ep8.so").is_file():
+    if not args.dry_run and not (moe / "librow_budget_ep8.so").is_file():
         parser.error("Missing compiled EP8 submitter. Rebuild without --sources-only")
     if args.model and not (args.model / "config.json").is_file():
         parser.error("The local model directory must contain config.json")

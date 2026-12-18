@@ -105,8 +105,9 @@ adaptive configuration with the same initial layout and migration budget.
    launches, GEMM efficiency, staging traffic, peak memory and source return
    times. Keep bounded buffer reuse and the single-source fast path.
 
-Use matched warmup and repeated starts across workloads. Compare stock
-`public`, `async`, frozen `rawopt`, adaptive `rawopt` and stock EPLB at the same
-replica budget. Check logical top-k, weights, exactly-once returns and
-same-route numerics. Report first-token differences against EPLB alongside
-fresh-token throughput and P95 latency.
+Use matched warmup and repeated starts across workloads. Compare `async`,
+frozen `rawopt` and adaptive `rawopt`. Measure upstream DeepEP 2.6 and
+SGLang EPLB in separate environments, matching the replica budget for EPLB.
+Check logical top-k, weights, exactly-once returns and same-route numerics.
+Report first-token differences against EPLB alongside fresh-token throughput
+and P95 latency.

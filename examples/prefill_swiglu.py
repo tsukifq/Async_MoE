@@ -1,6 +1,6 @@
 """Run a BF16 MoE layer on synthetic tokens with two real grouped GEMMs.
 
-Use torchrun --nproc-per-node=4 examples/prefill_swiglu.py --backend async.
+Use torchrun --nproc-per-node=4 examples/prefill_swiglu.py.
 Optionally delay source 0 to check whether source 1 can overtake it.
 """
 
@@ -55,7 +55,6 @@ def reference(x, ids, gates, mid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=["auto", "async", "public"], default="auto")
     parser.add_argument("--delay-cycles", type=int, default=0)
     parser.add_argument("--experts-ready", action="store_true")
     parser.add_argument("--tokens", type=int, help="Equal source lengths. Default is ragged.")
@@ -100,7 +99,7 @@ def main():
             ticks["early_done"].record()
         return y
 
-    with Buffer(dist.group.WORLD, cfg, backend=args.backend) as buf:
+    with Buffer(dist.group.WORLD, cfg) as buf:
         weights_ready = torch.cuda.current_stream().record_event() if args.experts_ready else None
         for step in range(-3, args.steps):
             ticks = {
@@ -121,10 +120,10 @@ def main():
             if step >= 0:
                 torch.cuda.synchronize()
                 durations.append(ticks["start"].elapsed_time(ticks["end"]))
-                if not args.timing_only and buf.backend == "async" and rank == 1:
+                if not args.timing_only and rank == 1:
                     # Positive when source 1 finished before source 0 began.
                     deltas.append(ticks["early_done"].elapsed_time(ticks["late_ready"]))
-                if not args.timing_only and buf.backend == "async" and rank == 0:
+                if not args.timing_only and rank == 0:
                     # Positive when remote source 1 finished on the delayed
                     # GPU before its local input became ready.
                     local_lead.append(ticks["early_done"].elapsed_time(ticks["input_ready"]))
