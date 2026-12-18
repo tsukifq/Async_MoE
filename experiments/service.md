@@ -185,6 +185,11 @@ transport and cache effects.
 * OpenSWE uses eight concurrent streams, serial within each session.
   Warmup uses the first two requests per stream. Scoring replays the
   complete 1,312 requests. The first 16 request IDs occur in both phases.
+* SWE-rebench uses 64 OpenHands sessions. Warm up on the first eight
+  sessions whose complete prompts have unique hashes in the input set.
+  Assign the other 56 sessions round-robin to eight serial streams and
+  preserve turn order within each session. All 377 warmup requests
+  and 2,615 scored requests have disjoint IDs across these two phases.
 * Flush the prefix cache before each pass and freeze garbage collection
   outside measurement after warmup. Keep the controller and any learned
   placement alive for the whole process. Reject failed requests,
@@ -198,3 +203,25 @@ service starts and averages the two per-start P95s. Here we pool the
 individual latencies before taking P95. An arm can change the number of
 fresh tokens in a closed-loop replay. Check both elapsed time and fresh
 throughput before attributing a change to the scheduler.
+
+### SWE-rebench cache accounting
+
+We compared each prompt with the previous prompt in its session using
+the original token arrays. Their exact longest common prefix matched the
+input manifest. The deployed server used 256-token pages. For a prefix
+of length `p`, count `256 * floor(p / 256)` cacheable tokens as a
+page-aligned reference. The reported throughput uses the actual count
+returned on each request.
+
+| Phase | Requests | Prompt tokens | Fresh at exact prefix | Fresh at page boundary | Actual fresh |
+|---|---:|---:|---:|---:|---:|
+| Warmup | 377 | 9,716,958 | 330,105 | 377,054 | 377,054 |
+| Scored | 2,615 | 68,334,158 | 2,412,895 | 2,743,374 | 2,793,294 |
+
+During scoring, 48 requests accounted for the remaining 49,920 tokens
+beyond page rounding. They were the second turn of sessions two through
+seven on each of the eight streams. Each reported 5,888 cached tokens,
+equal to the page-aligned prefix shared by the starting prompts of
+different sessions on that stream. This identifies where the discrepancy
+occurred. The counters do not establish why the server reused that prefix.
+Every one of the 12 starts returned the same cache length for each request.

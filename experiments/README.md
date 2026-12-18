@@ -11,7 +11,8 @@ variant. Offline replay alone cannot establish an end-to-end speedup.
 without replicas at +8.59% fresh throughput on AgentX with disjoint
 warmup tasks and +8.68% on OpenSWE over DeepEP 2.6 direct. The existing
 time-aware adaptive path reached +12.57% and +10.51% with these warmups.
-Lagged feedback did not improve both workloads. The comparison includes
+SWE-rebench favored the 32-expert path (+5.81%) over adaptive placement
+(+4.42%). Lagged feedback had mixed results. The comparison includes
 cache and token changes, warmup reuse and [per-start aggregates](h20.csv).
 The [timing controls](timing.md) isolate the contribution of the
 attention correction with one fixed replica table.

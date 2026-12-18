@@ -13,6 +13,12 @@ longer-term variability.
 
 ## Online scheduling
 
+There are 48 service starts and 65,556 scored requests in this block,
+including repeated IDs across policies and starts. With 32 experts,
+`async` improved pooled throughput and P95 on each workload. Adding
+online replicas improved both metrics further on AgentX and OpenSWE.
+SWE-rebench ran faster with 32 experts in both starts.
+
 All policies used the same settings across workloads. The external
 reference is DeepEP 2.6 direct on the common SGLang model and prefill
 setup. EPLB uses 16 extra experts per layer, static dispatch and a
@@ -26,7 +32,8 @@ The last two policies are [experiments](feedback.md).
 The first AgentX block uses the same task roots for warmup and scoring,
 with a different assignment across ranks. Inputs reproduce the lengths
 and branching with synthetic tokens. OpenSWE warmup covers the first
-two requests in each of eight streams. Each service explicitly froze
+two requests in each of eight streams. SWE-rebench used eight warmup
+sessions disjoint from its 56 scored sessions. Each service explicitly froze
 GC after client warmup and flushed the prefix cache before scoring.
 The automatic GC freeze during server startup failed before the listener
 was ready. We checked the later manual call for success in each run.
@@ -53,6 +60,12 @@ were observed during the accepted scored runs.
 | | time | 16,904 | +10.51% | 2.683 | −10.31% | 52.98 |
 | | observe | 16,652 | +8.86% | 2.710 | −9.41% | 52.93 |
 | | feedback | 16,739 | +9.43% | 2.699 | −9.77% | 52.93 |
+| SWE-rebench | direct | 10,494 | — | 1.367 | — | 46.86 |
+| | EPLB | 10,266 | −2.16% | 1.406 | +2.84% | 49.56 |
+| | async | 11,103 | +5.81% | 1.231 | −9.93% | 49.52 |
+| | time | 10,958 | +4.42% | 1.273 | −6.87% | 52.39 |
+| | observe | 10,812 | +3.04% | 1.257 | −8.07% | 52.41 |
+| | feedback | 10,955 | +4.40% | 1.274 | −6.80% | 52.45 |
 
 Peak memory is the mean across starts of the highest sampled per-GPU
 memory during scoring. Sampling every five seconds can miss brief peaks.
@@ -123,24 +136,48 @@ Compare each variant with the reference from its own block.
 * An earlier direct start lost host monitoring before exit. We excluded
   it and ran the entire first order again.
 
+### SWE-rebench with held-out sessions
+
+The 32-expert path gained 4.68% and 6.97% over direct. Adding online
+replicas reduced its rate by 1.89% and 0.72% (pooled −1.31%) and
+increased pooled P95 by 3.39%. The adaptive services published 283
+copies during each warmup and 215 and 217 during scoring. The starting
+tables agreed, and 111 positions differed by the end. Both EPLB
+services reported seven scored rebalances. Against EPLB the adaptive
+path was 6.73% faster with 9.44% lower P95.
+
+Including client warmup reduced the throughput advantage over direct
+to 4.01% for `async` and 1.17% for `time`. Feedback changed scored
+throughput by +0.95% and −1.00% over `time` (pooled −0.02%). The
+comparison against `observe` also changed sign.
+
+The [cache check](service.md#swe-rebench-cache-accounting) found
+identical per-request hit counts in all twelve starts. Each service
+processed 2,793,294 fresh tokens from 68,334,158 scored prompt tokens.
+This workload had about 1,068 fresh tokens per request. OpenSWE
+averaged 4,131 and AgentX about 9,650. Smaller requests can leave
+less work to offset the routing and placement overhead. The timing
+comparison alone cannot attribute the difference to a single cause.
+
 ## Greedy first tokens
 
 These counts compare the same request IDs in paired starts. The
-denominators include both starts. The restart columns compare start B
+direct comparisons include both starts. The restart counts compare start B
 with start A of the same policy. Sampling used temperature zero. Server
 seeds varied between processes, and closed-loop completions can alter
 the batching and cache state. These numbers describe observed token
 changes. They do not measure task success or establish numerical
 equivalence across layouts.
 
-| Policy | AgentX repeated vs direct / 1,536 | Restart / 768 | AgentX disjoint vs direct / 1,536 | Restart / 768 | OpenSWE vs direct / 2,624 | Restart / 1,312 |
-|---|---:|---:|---:|---:|---:|---:|
-| direct | — | 118 | — | 121 | — | 0 |
-| EPLB | 354 | 172 | 328 | 169 | 203 | 72 |
-| async | 262 | 122 | 218 | 121 | 0 | 0 |
-| time | 326 | 187 | 334 | 178 | 211 | 104 |
-| observe | 344 | 182 | 343 | 183 | 200 | 108 |
-| feedback | 319 | 163 | 343 | 186 | 206 | 98 |
+Each entry gives **differences from direct / differences on restart**.
+For direct itself only the restart count applies.
+
+| Workload | Denominators | direct | EPLB | async | time | observe | feedback |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| AgentX repeated | 1,536 / 768 | — / 118 | 354 / 172 | 262 / 122 | 326 / 187 | 344 / 182 | 319 / 163 |
+| AgentX disjoint | 1,536 / 768 | — / 121 | 328 / 169 | 218 / 121 | 334 / 178 | 343 / 183 | 343 / 186 |
+| OpenSWE | 2,624 / 1,312 | — / 0 | 203 / 72 | 0 / 0 | 211 / 104 | 200 / 108 | 206 / 98 |
+| SWE-rebench | 5,230 / 2,615 | — / 0 | 292 / 104 | 0 / 0 | 293 / 159 | 288 / 155 | 262 / 156 |
 
 For an equal-cache comparison, keep only requests with identical cached
 lengths under direct, EPLB and `time`. The two policies can change
@@ -151,10 +188,13 @@ different requests, even when their totals are close.
 | AgentX repeated | 1,497 | 1,011 | 165 | 136 | 134 | 51 |
 | AgentX disjoint | 1,498 | 1,021 | 146 | 153 | 138 | 40 |
 | OpenSWE | 2,624 | 2,317 | 96 | 104 | 96 | 11 |
+| SWE-rebench | 5,230 | 4,792 | 145 | 146 | 132 | 15 |
 
-On OpenSWE the asynchronous path without replicas matched every direct
-token. With online replacement, changes from direct were close in count
-to EPLB but slightly higher (211 vs 203). The [same-route audit](verify.md)
+On OpenSWE and SWE-rebench the asynchronous path without replicas matched
+every direct token. With online replacement, changes from direct were close
+in count to EPLB but slightly higher (211 vs 203 and 293 vs 292). The
+SWE-rebench counts differ by one, yet 145 requests changed only under EPLB
+and 146 only under `time`. The [same-route audit](verify.md)
 checks a distinct property. Holding the dispatched IDs fixed, the
 asynchronous and bulk FFN results agreed bit for bit in those checks.
 
