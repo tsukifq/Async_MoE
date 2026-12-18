@@ -115,3 +115,45 @@ def test_failed_request_never_writes_output(tmp_path, service, monkeypatch):
     with pytest.raises(RuntimeError, match="request failed"):
         record(args)
     assert not args.output.exists()
+
+
+def test_switch_workloads_without_resetting_the_server(tmp_path, service):
+    _, events = service
+    a = config(tmp_path, "base")
+    a.then = ["uniform", "single", "mixed"]
+    r = record(a)
+    header = json.loads(a.output.read_text().splitlines()[0])
+    assert len(r.requests) == 2 * (32 + 32 + 4 + 32)
+    assert len(header["warmup_fresh"]) == 2
+    assert header["settings"]["then"][-1]["input_digest"] == header["settings"]["input_digest"]
+    assert events.count("/freeze_gc") == 1
+    assert events.count("/flush_cache?timeout=30") == 2 + 2 * 4
+    assert list(r.split()) == [
+        "1-mixed",
+        "2-uniform",
+        "3-single",
+        "4-mixed",
+        "5-mixed",
+        "6-uniform",
+        "7-single",
+        "8-mixed",
+    ]
+    b = config(tmp_path, "changed")
+    b.then = ["single", "uniform", "mixed"]
+    with pytest.raises(ValueError, match="protocol"):
+        summarize({"baseline": [r], "candidate": [record(b)]}, by_pass=True)
+    c = config(tmp_path, "same")
+    c.then = a.then
+    result = summarize({"baseline": [r], "candidate": [record(c)]}, by_pass=True)
+    assert result["passes"]["3-single"]["arms"]["candidate"]["pooled"]["requests"] == 4
+
+
+def test_check_all_contexts_before_warmup(tmp_path, service):
+    settings, events = service
+    a = config(tmp_path, "short")
+    settings["context_length"] = 8000
+    a.case = "single"
+    a.then = ["mixed"]
+    with pytest.raises(ValueError, match="context"):
+        record(a)
+    assert events == ["/server_info"]

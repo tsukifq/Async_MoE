@@ -42,8 +42,12 @@ def record(args):
     ranks, limit = common["attn_dp_size"], common["context_length"]
     if type(ranks) is not int or ranks <= 0 or type(limit) is not int:
         raise ValueError("Expected attention DP and a configured context length")
-    scored = client.inputs(case, index, args.seed)
-    if any(len(sequence[-1]) >= limit for sequence in scored):
+    order = [args.case, *getattr(args, "then", ())]
+    scored = {
+        name: client.inputs(CASES[name][1], CASES[name][0], args.seed)
+        for name in dict.fromkeys(order)
+    }
+    if any(len(session[-1]) >= limit for group in scored.values() for session in group):
         raise ValueError("Sessions would exceed the server context length")
     settings = {
         "protocol": args.protocol,
@@ -55,8 +59,15 @@ def record(args):
         "passes": args.passes,
         "flush_cache": args.flush_cache,
         "freeze_gc": args.freeze_gc,
-        "input_digest": digest(scored),
+        "input_digest": digest(scored[args.case]),
     }
+    # Preserve the pairing key for existing one-case recordings. A transition
+    # changes the protocol even if both orders contain the same prompts.
+    if len(order) > 1:
+        settings["then"] = [
+            {"case": asdict(CASES[name][1]), "input_digest": digest(scored[name])}
+            for name in order[1:]
+        ]
     header = {
         "run": args.run,
         "variant": args.variant,
@@ -85,13 +96,13 @@ def record(args):
 
     samples = []
     warmup = []
-    with ThreadPoolExecutor(max_workers=case.sessions) as executor:
-        for step in range(-args.warmup, args.passes):
-            data = (
-                client.inputs(case, index, args.seed, args.warmup + step + 1)
-                if step < 0
-                else scored
-            )
+    with ThreadPoolExecutor(max_workers=max(map(len, scored.values()))) as executor:
+        for step in range(-args.warmup, args.passes * len(order)):
+            if step < 0:
+                data = client.inputs(case, index, args.seed, args.warmup + step + 1)
+            else:
+                name = order[step % len(order)]
+                data = scored[name]
             if args.flush_cache:
                 client.request(args.port, "/flush_cache?timeout=30")
             if step == 0 and args.freeze_gc:
@@ -103,10 +114,11 @@ def record(args):
                 continue
             if fresh <= 0:
                 raise ValueError("No fresh tokens in a scored pass. Check prefix-cache resets")
+            label = str(step + 1) if len(order) == 1 else f"{step + 1}-{name}"
             for group in groups:
-                samples.extend({"pass": str(step + 1), **row} for row in group)
+                samples.extend({"pass": label, **row} for row in group)
     header["warmup_fresh"] = warmup
-    if len(samples) != args.passes * case.sessions * case.turns:
+    if len(samples) != args.passes * sum(len(s) for name in order for s in scored[name]):
         raise ValueError("Incomplete service run")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as stream:
@@ -124,9 +136,16 @@ def main():
     parser.add_argument("--variant", required=True, help="Execution policy being measured")
     parser.add_argument("--run", required=True, help="Unique ID for this fresh service process")
     parser.add_argument("--case", choices=CASES, default="mixed")
+    parser.add_argument(
+        "--then",
+        nargs="+",
+        choices=CASES,
+        default=(),
+        help="After the first scored case run these cases in order. Warm up only the first.",
+    )
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--warmup", type=int, default=2)
-    parser.add_argument("--passes", type=int, default=1)
+    parser.add_argument("--passes", type=int, default=1, help="Repetitions of the entire sequence")
     parser.add_argument(
         "--flush-cache",
         action="store_true",

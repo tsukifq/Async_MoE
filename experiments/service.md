@@ -64,6 +64,39 @@ across servers (117,760, 114,688 and 14,336 respectively). These 408
 requests check the client and comparison format. They are excluded from
 the [trace results](results.md).
 
+### Switch workloads within one process
+
+Keep the placement and routing history alive as the input distribution
+changes. On one dedicated server, run
+
+```bash
+python -m experiments.record_service --port 30000 \
+  --protocol flash-fp8-ep8-h20 --variant adaptive --run adaptive-1 \
+  --case mixed --then uniform single mixed --warmup 2 --passes 2 \
+  --flush-cache --freeze-gc --output build/adaptive-1.jsonl
+```
+
+Only the first workload gets warmup passes. The example freezes GC once
+and runs the four scored phases twice. The same mixed sessions return
+after the two intervening phases. The client flushes the prefix cache
+before each phase and waits for the last completion before switching.
+All prompts and context limits are checked before warmup. The pairing
+key includes the ordered cases and their prompt digests.
+
+Repeat on new reference servers with the corresponding `--variant`,
+`--run` and `--output` arguments. Compare the eight phases separately
+as well as the whole sequence.
+
+```bash
+python -m experiments.compare_service --by-pass \
+  --baseline build/direct-1.jsonl --eplb build/eplb-1.jsonl \
+  --candidate build/adaptive-1.jsonl
+```
+
+Each pass has a distinct ID such as `1-mixed` or `4-mixed`. Comparing
+those two intervals can reveal a change in service behavior. Check that
+placement actually changed before attributing a difference to migration.
+
 ## Use a trace from your own client
 
 The [comparison tool](compare_service.py) expects one JSON Lines file per
