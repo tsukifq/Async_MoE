@@ -1,0 +1,19 @@
+--- a/sglang/srt/layers/moe/ep8_wave_capture.py
++++ b/sglang/srt/layers/moe/ep8_wave_capture.py
+@@ -56,5 +56,5 @@
+         import torch
+ 
+-        from . import ep8_second_gate
++        from .ep8_drain import DRAIN_MODE
+ 
+         log = self.device_log
+@@ -70,6 +70,7 @@
+                 meta=meta,
+                 waves=waves,
+-                delta=ep8_second_gate.NOTICE_DELTA,
+-                fresh=getattr(ep8_second_gate, "FRESH_NOTICE", False),
++                delta=0,
++                fresh=False,
++                drain=DRAIN_MODE,
+             )
+         self.host.clear()

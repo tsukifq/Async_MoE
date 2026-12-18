@@ -1,5 +1,7 @@
 # When does a second early FFN help?
 
+[Observe source masks in a live service](waves.md) · [Bound the remaining work](drain.md)
+
 The first early graph can start a return for a fast attention rank while
 other sources are still running attention. The second wait tries to bring
 forward another group of rows. The [capacity proof](README.md#submit-the-second-early-ffn-on-h20)

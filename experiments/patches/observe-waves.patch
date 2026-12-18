@@ -1,0 +1,40 @@
+--- a/sglang/srt/layers/moe/deepep_row_multistream.py
++++ b/sglang/srt/layers/moe/deepep_row_multistream.py
+@@ -68,4 +68,8 @@
+         self._launch_bundles = {}
+         self.slot_budget = None
++        from .ep8_wave_capture import recorder
++        if self.num_sources != 8 or self.num_experts != 34 or not self.concurrent_ffn:
++            raise ValueError("Planner diagnostics require the EP8 replica path")
++        self.wave_log = recorder.buffer(self.device)
+         self._recorded_variants = set()
+         self._fast_graphs = {}
+--- a/sglang/srt/layers/moe/deepep_row_multistream_plan.py
++++ b/sglang/srt/layers/moe/deepep_row_multistream_plan.py
+@@ -92,4 +92,7 @@
+     used_matrix = tl.load(consumed + matrix, allowed[:, None] & live[None, :], other=0)
+     pending = tl.sum(total_matrix - used_matrix, 0)
++    if LOG_DEPTH:
++        initial_mask = tl.sum(known << sources, 0)
++        initial_usable = tl.sum(pending // 64 * 64, 0)
+     if SLOT == 0 and FIRST_ROWS > 0 and FIXED_PAIR < 0:
+         usable = tl.sum(pending // 64 * 64, 0)
+@@ -178,6 +181,6 @@
+         tl.store(rec + 4, begin)
+         tl.store(rec + 5, _global_ns())
+-        tl.store(rec + 6, tl.sum(pending, 0))
+-        tl.store(rec + 7, tl.sum((selected > 0).to(tl.int32), 0))
++        tl.store(rec + 6, initial_usable)
++        tl.store(rec + 7, initial_mask)
+ 
+     if tl.load(error) != 0:
+--- a/sglang/srt/managers/scheduler.py
++++ b/sglang/srt/managers/scheduler.py
+@@ -5519,4 +5519,7 @@
+         """Flush memory pools (e.g., KV cache, Mamba cache) and optionally empty device allocator cache."""
+         if self.is_fully_idle(ignore_waiting=self._engine_paused):
++            from sglang.srt.layers.moe.ep8_wave_capture import recorder
++
++            recorder.flush()
+             self.cur_batch_for_debug = None
+             self.last_batch = None

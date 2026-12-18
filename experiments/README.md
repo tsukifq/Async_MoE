@@ -108,6 +108,12 @@ lengths. A separate mode lets graph 1 start at seven notices when the
 remaining graphs can still drain the worst-case load. The two modes
 can be combined. All three use the same settings with 32 or 34 experts.
 
+To see what the planners actually issued, run the separate
+[receiver diagnostics](waves.md) on 34-expert services. They distinguish
+new notices from nonempty inputs, count early rows on receivers that
+have yet to see a nonempty source, and verify the remaining work on each
+queue. Use uninstrumented builds for throughput comparisons.
+
 ## Replay the previous forward's backlog
 
 Run `python -m experiments.backlog observations.npz` with these NumPy arrays.

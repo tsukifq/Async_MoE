@@ -1,6 +1,6 @@
 # How long should the first FFN planner wait?
 
-[Scheduling experiments](README.md) · [Second early FFN](gate.md) · [Service protocol](service.md)
+[Scheduling experiments](README.md) · [Second early FFN](gate.md) · [Service protocol](service.md) · [Planner observations](waves.md)
 
 The first graph has two waits. The hardware gate uses the input counts
 to choose a number of source notices (`first_live_gate(counts, 3072)`).
