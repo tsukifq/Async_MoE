@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .contract import Batch, Config, invalid_routes, validate_input
+from .contract import Batch, Config, _lane_signature, invalid_routes, validate_input
 
 if TYPE_CHECKING:
     import torch
@@ -56,14 +56,12 @@ class Buffer:
     sources. A single host thread owns each buffer. Call close collectively.
     """
 
-    def __init__(self, group, config: Config, *, backend="auto", validate=False):
+    def __init__(self, group, config: Config, *, backend="async", validate=False):
         import deep_ep
         import torch
 
         if not deep_ep.__version__.startswith("2.6."):
             raise RuntimeError("This adapter requires DeepEP 2.6")
-        if backend not in ("auto", "public", "async"):
-            raise ValueError("Expected backend auto, public or async")
         self.group = group
         self.config = config
         self._validate = validate
@@ -84,7 +82,7 @@ class Buffer:
                 config.num_topk,
                 config.use_fp8_dispatch,
                 config.expert_alignment,
-                ("auto", "public", "async").index(backend),
+                _lane_signature(backend),
                 validate,
                 self._index_dtype.itemsize,
                 protocol,
@@ -94,65 +92,35 @@ class Buffer:
             dtype=torch.int64,
             device=self._device,
         )
-        self._require_agreement(signature, "config, ABI or device architecture")
-        self._first = self._rank * config.local_experts(self._world)
-
+        self._require_agreement(signature, "config, backend, ABI or device architecture")
         self._backend, self.reason = config.backend_for(
             backend, world=self._world, nvlink=nvlink, protocol=protocol, arch=arch
         )
-        self._has_lanes = self._backend == "async"
-        options = {
-            "num_max_tokens_per_rank": config.num_max_tokens_per_rank,
-            "hidden": config.hidden,
-            "num_topk": config.num_topk,
-            "use_fp8_dispatch": config.use_fp8_dispatch,
-            "explicitly_destroy": True,
-            "allow_hybrid_mode": False,
-        }
-        if self.backend == "async":
-            from deep_ep.buffers.async_ffn import AsyncEPBuffer
+        self._first = self._rank * config.local_experts(self._world)
 
-            self._ep = AsyncEPBuffer(group, prefill_lanes=True, **options)
-            self._reduce = torch.cuda.Stream()
-            self._drain = torch.cuda.Stream()
-            self._workers = [torch.cuda.Stream() for _ in range(self._world)]
-            # The zero-route return path publishes a doorbell and never reads this row.
-            self._empty = torch.empty((1, config.hidden), device=self._device, dtype=torch.bfloat16)
-        else:
-            self._ep = deep_ep.EPBuffer(group, **options)
-            self._workers = [torch.cuda.Stream()]
+        from deep_ep.buffers.async_ffn import AsyncEPBuffer
+
+        self._ep = AsyncEPBuffer(
+            group,
+            prefill_lanes=True,
+            num_max_tokens_per_rank=config.num_max_tokens_per_rank,
+            hidden=config.hidden,
+            num_topk=config.num_topk,
+            use_fp8_dispatch=config.use_fp8_dispatch,
+            explicitly_destroy=True,
+            allow_hybrid_mode=False,
+        )
+        self._reduce = torch.cuda.Stream()
+        self._drain = torch.cuda.Stream()
+        self._workers = [torch.cuda.Stream() for _ in range(self._world)]
+        # The zero-route return path publishes a doorbell and never reads this row.
+        self._empty = torch.empty((1, config.hidden), device=self._device, dtype=torch.bfloat16)
         self._pending = None
-        self._last_release = None
         self._poisoned = False
 
     @property
     def backend(self) -> str:
         return self._backend
-
-    def set_backend(self, backend: str) -> None:
-        """Collectively switch between merged and per-source batches.
-
-        Call once at a workload boundary on every rank. Both paths use the
-        same symmetric window. The agreement collective also fences all peer
-        accesses to that window before its layout changes.
-        """
-        import torch
-
-        self._check_open()
-        if self._pending is not None:
-            raise RuntimeError("Cannot switch backends with an outstanding dispatch")
-        if backend not in ("public", "async"):
-            raise ValueError("Choose 'public' or 'async' at a batch boundary")
-        if self._last_release is not None:
-            torch.cuda.current_stream().wait_event(self._last_release)
-        self._require_agreement(
-            torch.tensor([int(backend == "async")], device=self._device),
-            "backend choice",
-        )
-        if backend == "async" and not self._has_lanes:
-            raise RuntimeError("This buffer was created without prefill lanes")
-        self._backend = backend
-        self.reason = "explicit selection at batch boundary"
 
     def _require_agreement(self, signature, label):
         import torch
@@ -185,7 +153,7 @@ class Buffer:
         """Submit activations, physical expert IDs and FP32 gate weights.
 
         Optional source_tokens is the same list of host counts on all ranks.
-        Supplying it lets the asynchronous path omit empty callbacks and
+        Supplying it lets dispatch omit empty callbacks and
         tighten per-lane row bounds without a per-layer count exchange.
         """
         import torch
@@ -209,32 +177,18 @@ class Buffer:
         if self._validate:
             counts = [-1] * self._world if source_tokens is None else source_tokens
             self._require_agreement(torch.tensor(counts, device=self._device), "source_tokens")
-        if self.backend == "async":
-            lanes = self._ep.lanes
-            transport, event = lanes.dispatch_prefill(
-                x,
-                topk_idx,
-                topk_weights,
-                cfg.num_experts,
-                cfg.expert_alignment,
-                0,
-                False,
-                None,
-            )
-            state = (transport, event, lanes.get_streaming_lane_view())
-        else:
-            state = self._ep.dispatch(
-                x,
-                topk_idx=topk_idx,
-                topk_weights=topk_weights,
-                num_experts=cfg.num_experts,
-                expert_alignment=cfg.expert_alignment,
-                do_expand=True,
-                do_cpu_sync=False,
-                previous_event=self._ep.capture(),
-                async_with_compute_stream=True,
-                allocate_on_comm_stream=True,
-            )
+        lanes = self._ep.lanes
+        transport, event = lanes.dispatch_prefill(
+            x,
+            topk_idx,
+            topk_weights,
+            cfg.num_experts,
+            cfg.expert_alignment,
+            0,
+            False,
+            None,
+        )
+        state = (transport, event, lanes.get_streaming_lane_view())
         self._pending = Dispatch(topk_idx, state, source_rows)
         return self._pending
 
@@ -291,53 +245,14 @@ class Buffer:
             return torch.zeros_like(batch.x, dtype=torch.bfloat16)
 
         handle._submitted = True
-        if self.backend == "async":
-            result = self._combine_lanes(handle, run, experts_ready)
-        else:
-            result = self._combine_public(handle, run, experts_ready)
+        result = self._combine_lanes(handle, run, experts_ready)
         self._pending = None
-        self._last_release = result._released
         handle._state = handle._ids = None
         peer_error = self._validate and self._any_error(failure is not None)
         if failure is not None or peer_error:
             self._poisoned = True
             raise failure or RuntimeError("The expert callback failed on another rank")
         return result
-
-    def _combine_public(self, handle, run, experts_ready):
-        import torch
-
-        recv, _, weights, context, event = handle._state
-        x, scales = recv if isinstance(recv, tuple) else (recv, None)
-        ends = context.psum_num_recv_tokens_per_expert
-        worker = self._workers[0]
-        worker.wait_event(experts_ready)
-        with torch.cuda.stream(worker):
-            event.current_stream_wait()
-            for tensor in (x, scales, weights, ends):
-                if tensor is not None:
-                    tensor.record_stream(worker)
-            rows = run(
-                Batch(
-                    x,
-                    scales,
-                    weights,
-                    ends,
-                    self._first,
-                    None,
-                    self.config.expert_alignment,
-                )
-            )
-            out, _, done = self._ep.combine(
-                rows,
-                context,
-                previous_event=self._ep.capture(),
-                async_with_compute_stream=True,
-                allocate_on_comm_stream=True,
-            )
-            done.current_stream_wait()
-            complete = worker.record_event()
-            return Completion(out, complete, complete)
 
     def _combine_lanes(self, handle, run, experts_ready):
         import torch

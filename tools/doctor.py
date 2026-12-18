@@ -31,7 +31,7 @@ def nccl_runtime():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("public", "async", "rawopt"))
+    parser.add_argument("mode", choices=("async", "rawopt"))
     parser.add_argument("--runtime", type=Path, help="also check the prepared SGLang tree for EP8")
     parser.add_argument("--ranks", type=int, choices=(2, 4, 8), help="minimum visible GPU count")
     args = parser.parse_args()
@@ -44,6 +44,7 @@ def main():
     count = torch.cuda.device_count()
     nccl, version = nccl_runtime()
     versions = {
+        "mode": args.mode,
         "torch": torch.__version__,
         "torch_cuda": torch.version.cuda,
         "torch_nccl": torch.cuda.nccl.version(),
@@ -57,9 +58,7 @@ def main():
     problems = []
     if not deep_ep.__version__.startswith("2.6."):
         problems.append("Expected DeepEP 2.6")
-    if args.mode == "public" and protocol:
-        problems.append("Use the unmodified DeepEP build for a stock comparison")
-    if args.mode != "public" and protocol != 1:
+    if protocol != 1:
         problems.append("Missing Async MoE native extension")
     needed = args.ranks or 0
     if args.runtime:
@@ -75,13 +74,13 @@ def main():
         moe = args.runtime / "sglang/srt/layers/moe"
         if not (moe / "token_dispatcher/deepep_v2_async.py").is_file():
             problems.append("Missing SGLang integration")
-        if args.mode != "public" and not (moe / "librow_budget_ep8.so").is_file():
+        if not (moe / "librow_budget_ep8.so").is_file():
             problems.append("Missing compiled submitter")
     if count < needed:
         problems.append(f"Expected {needed} visible devices")
     if count and needed:
         versions["devices"] = [torch.cuda.get_device_name(i) for i in range(min(needed, count))]
-        if args.mode != "public" and any(
+        if any(
             torch.cuda.get_device_capability(i) != (9, 0) for i in range(min(needed, count))
         ):
             problems.append("This release targets SM90 GPUs")

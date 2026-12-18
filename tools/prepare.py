@@ -137,6 +137,8 @@ def build_submit(package: Path) -> None:
 
 
 def prepare(args: argparse.Namespace) -> None:
+    if args.component not in ("native", "sglang"):
+        raise ValueError(f"Unknown preparation target {args.component!r}")
     dest = args.dest.absolute()
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(f"Choose a new output directory, {dest} exists")
@@ -163,8 +165,7 @@ def prepare(args: argparse.Namespace) -> None:
                 build_submit(pkg)
         else:
             upstream(tree, args.archives)
-            if args.component == "native":
-                apply_hooks(ROOT / "native", tree)
+            apply_hooks(ROOT / "native", tree)
         tree.rename(dest)
     print(f"Prepared {args.component} in {dest}")
 
@@ -172,17 +173,13 @@ def prepare(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="component", required=True)
-    for name, help_text in (
-        ("native", "DeepEP 2.6 plus the Async MoE runtime"),
-        ("stock", "unmodified DeepEP 2.6 for a control environment"),
-    ):
-        cmd = sub.add_parser(name, help=help_text)
-        cmd.add_argument("dest", type=Path)
-        cmd.add_argument(
-            "--archives",
-            type=Path,
-            help="offline folder with upstream.tar.gz and deepjit.tar.gz",
-        )
+    native = sub.add_parser("native", help="DeepEP 2.6 with the Async MoE runtime")
+    native.add_argument("dest", type=Path)
+    native.add_argument(
+        "--archives",
+        type=Path,
+        help="offline folder with upstream.tar.gz and deepjit.tar.gz",
+    )
     sgl = sub.add_parser("sglang", help="SGLang 0.5.23 with EP8 hooks and the graph submitter")
     sgl.add_argument("dest", type=Path)
     sgl.add_argument(

@@ -8,20 +8,23 @@ from async_moe import Batch, Config
 from async_moe.contract import invalid_routes, validate_input
 
 
-def test_backend_capability_and_fallback():
+@pytest.mark.parametrize("requested", ["async", "auto"])
+def test_requires_async_transport(requested):
     cfg = Config(97, 2048, 64, 4)
     caps = {"world": 4, "nvlink": 4, "arch": 9, "protocol": 1}
-    assert cfg.backend_for("auto", **caps)[0] == "async"
-    assert cfg.backend_for("public", **caps)[0] == "public"
-    for key, value in (("nvlink", 2), ("arch", 10), ("protocol", 0)):
-        unsupported = {**caps, key: value}
-        assert cfg.backend_for("auto", **unsupported)[0] == "public"
+    assert cfg.backend_for(requested, **caps)[0] == "async"
+    for key, value in (("nvlink", 2), ("arch", 10), ("protocol", 0), ("protocol", 2)):
         with pytest.raises(RuntimeError):
-            cfg.backend_for("async", **unsupported)
-    assert Config(64, 1664, 64, 1).backend_for("auto", **caps)[0] == "public"
-    assert Config(64, 2048, 2048, 2).backend_for("auto", **caps)[0] == "public"
-    with pytest.raises(ValueError):
-        cfg.backend_for("other", **caps)
+            cfg.backend_for(requested, **{**caps, key: value})
+    with pytest.raises(RuntimeError, match="256-element"):
+        Config(64, 1664, 64, 1).backend_for(requested, **caps)
+    with pytest.raises(RuntimeError, match="256 local experts"):
+        Config(64, 2048, 2048, 2).backend_for(requested, **caps)
+
+
+def test_unknown_transport_is_rejected():
+    with pytest.raises(ValueError, match="async backend"):
+        Config(97, 2048, 64, 4).backend_for("other", world=4, nvlink=4, arch=9, protocol=1)
 
 
 @pytest.mark.parametrize(

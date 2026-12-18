@@ -176,7 +176,7 @@
 +    if REPLICA_MODE != "off":
 +        validate_layout(data_dict.get("physical_to_logical_map", []), get_parallel().ep_size)
 +        if get_exec().moe.ep_dispatch_algorithm != "static" or get_exec().moe.enable_eplb:
-+            raise ValueError("Fixed replica weights require the static public expert map")
++            raise ValueError("Fixed replica weights require the static expert map")
      if "physical_to_logical_map" in data_dict:
          logger.info(
              "init_expert_location from init_by_mapping using ServerArgs.init_expert_location"
@@ -271,62 +271,66 @@
  from sglang.srt.layers.dp_attention import get_is_extend_in_batch
  from sglang.srt.layers.moe.token_dispatcher.base import (
      BaseDispatcher,
-@@ -39,7 +40,9 @@
+@@ -39,7 +40,7 @@
  
  
  try:
 -    from deep_ep import ElasticBuffer
-+    from deep_ep import EPBuffer
-+    if async_ffn.ENABLED:
-+        from deep_ep.buffers.async_ffn import AsyncEPBuffer
++    from deep_ep.buffers.async_ffn import AsyncEPBuffer
  
      use_deepep_v2 = True
  except Exception as exc:  # deep_ep's import-time host checks; see deepep.py
-@@ -95,7 +98,7 @@
+@@ -95,12 +96,13 @@
          else ""
      )
      raise ImportError(
 -        "DeepEP v2 (ElasticBuffer) is not available. Install DeepEP v2 from "
-+        "DeepEP v2 (EPBuffer) is not available. Install DeepEP v2 from "
-         "https://github.com/deepseek-ai/DeepEP." + detail
+-        "https://github.com/deepseek-ai/DeepEP." + detail
++        "Missing Async MoE transport. Install the extended DeepEP 2.6 wheel." + detail
      )
  
-@@ -141,7 +144,7 @@
+ 
+ def _ensure_deepep_v2_available() -> None:
++    if not async_ffn.ENABLED:
++        raise RuntimeError("Use the Async MoE launcher in async or rawopt mode")
+     if not use_deepep_v2:
+         _raise_deepep_v2_import_error()
+ 
+@@ -141,7 +143,7 @@
  
  
  class DeepEPv2Buffer:
 -    """Facade for the process-wide ElasticBuffer stored in runtime resources."""
-+    """Facade for the process-wide EPBuffer stored in runtime resources."""
++    """Facade for the process-wide AsyncEPBuffer stored in runtime resources."""
  
      _STATE_KEY = "deepep_v2_ep_state"
  
-@@ -165,13 +168,13 @@
+@@ -165,13 +167,13 @@
          num_max_dispatch_tokens_per_rank: int,
          use_fp8_dispatch: bool,
          allow_hybrid_mode: Optional[bool] = None,
 -    ) -> ElasticBuffer:
-+    ) -> EPBuffer:
++    ) -> AsyncEPBuffer:
          _ensure_deepep_v2_available()
  
          if allow_hybrid_mode is None:
              allow_hybrid_mode = _get_allow_hybrid_mode()
          state = cls._state()
 -        # A key change rebuilds ElasticBuffer collectively on every rank.
-+        # A key change rebuilds EPBuffer collectively on every rank.
++        # A key change rebuilds AsyncEPBuffer collectively on every rank.
          key = (
              group,
              hidden_size,
-@@ -189,7 +192,8 @@
+@@ -189,7 +191,7 @@
  
          # Communicator reuse requires a device-bound process group.
          os.environ.setdefault("EP_REUSE_NCCL_COMM", "0")
 -        buffer = ElasticBuffer(
-+        buffer_type = AsyncEPBuffer if async_ffn.ENABLED else EPBuffer
-+        buffer = buffer_type(
++        buffer = AsyncEPBuffer(
              group,
              num_max_tokens_per_rank=num_max_dispatch_tokens_per_rank,
              hidden=hidden_size,
-@@ -197,13 +201,14 @@
+@@ -197,13 +199,14 @@
              use_fp8_dispatch=use_fp8_dispatch,
              allow_hybrid_mode=allow_hybrid_mode,
              sl_idx=0,
@@ -338,11 +342,11 @@
          state.key = key
          logger.info(
 -            "Initialized DeepEP v2 ElasticBuffer: world_size=%s hidden_size=%s "
-+            "Initialized DeepEP v2 EPBuffer: world_size=%s hidden_size=%s "
++            "Initialized DeepEP v2 AsyncEPBuffer: world_size=%s hidden_size=%s "
              "num_topk=%s max_dispatch_tokens_per_rank=%s use_fp8_dispatch=%s "
              "allow_hybrid_mode=%s num_bytes=%s",
              dist.get_world_size(group),
-@@ -217,8 +222,18 @@
+@@ -217,8 +220,17 @@
          return buffer
  
      @classmethod
@@ -354,68 +358,65 @@
 +    @classmethod
      def destroy(cls) -> None:
          state = cls._state()
-+        if state.buffer is not None and async_ffn.ENABLED:
-+            async_ffn.close(state.buffer, state.key[0])
 +        if state.buffer is not None:
++            async_ffn.close(state.buffer, state.key[0])
 +            state.buffer.destroy()
          state.buffer = None
          state.key = None
  
-@@ -257,7 +272,7 @@
+@@ -257,7 +269,7 @@
      def _destroy_handle(self) -> None:
          self._handle = None
  
 -    def _get_buffer(self) -> ElasticBuffer:
-+    def _get_buffer(self) -> EPBuffer:
++    def _get_buffer(self) -> AsyncEPBuffer:
          return DeepEPv2Buffer.get_buffer(
              self.group,
              self.hidden_size,
-@@ -267,7 +282,7 @@
+@@ -267,7 +279,7 @@
          )
  
      def prebuild_buffer(self) -> None:
 -        """Build the ElasticBuffer now instead of lazily on the first dispatch.
-+        """Build the EPBuffer now instead of lazily on the first dispatch.
++        """Build the AsyncEPBuffer now instead of lazily on the first dispatch.
  
          Avoids the ~2GB alloc + cross-rank NCCL barrier stalling the first request
          when decode CUDA-graph capture did not already build it. Needs only
-@@ -382,6 +397,8 @@
+@@ -382,6 +394,7 @@
              do_cpu_sync_val = False
  
          buffer = self._get_buffer()
-+        if async_ffn.ENABLED:
-+            async_ffn.epochs(buffer).enter("bulk", self.group)
++        async_ffn.epochs(buffer).enter("bulk", self.group)
          recv_x, recv_topk_idx, recv_topk_weights, handle, event = buffer.dispatch(
              dispatch_x,
              topk_idx=topk_ids,
-@@ -422,7 +439,7 @@
+@@ -422,7 +435,7 @@
              if recv_hidden_states_scale is not None:
                  recv_hidden_states_scale = recv_hidden_states_scale[:num_recv_tokens]
  
 -            # ElasticBuffer already converts global router IDs to receiver-local
-+            # EPBuffer already converts global router IDs to receiver-local
++            # AsyncEPBuffer already converts global router IDs to receiver-local
              # expert IDs; applying this rank's offset again would discard routes.
              local_topk_ids = recv_topk_idx
  
-@@ -438,7 +455,7 @@
+@@ -438,7 +451,7 @@
                  (local_tokens * ep_group_size * self.router_topk + self.num_experts)
                  // self.num_experts,
              )
 -            # Only the GEMM slab shrinks; ElasticBuffer and collective dispatch
-+            # Only the GEMM slab shrinks; EPBuffer and collective dispatch
++            # Only the GEMM slab shrinks; AsyncEPBuffer and collective dispatch
              # keep their configured capacity and existing handle geometry.
              masked_max_m = self._masked_token_capacity(local_tokens, ep_group_size)
              total_expanded = recv_capacity
-@@ -500,6 +517,8 @@
+@@ -500,6 +513,7 @@
          activation_scale_block_size: int = _SCALE_BLOCK_SIZE,
      ):
          super().__init__()
-+        if async_ffn.ENABLED:
-+            _ensure_deepep_v2_available()
++        _ensure_deepep_v2_available()
          if params_dtype != torch.bfloat16:
              raise NotImplementedError(
                  "DeepEP v2 dispatch adapter currently expects BF16 model activations, "
-@@ -510,6 +529,7 @@
+@@ -510,6 +524,7 @@
              envs.SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK.get()
          )
          self.use_fp8_dispatch = use_fp8_dispatch
@@ -423,7 +424,7 @@
          self._impl = _DeepEPv2Impl(
              group=group,
              router_topk=router_topk,
-@@ -534,6 +554,21 @@
+@@ -534,6 +549,19 @@
              )
          return self._impl.combine(combine_input)
  
@@ -433,18 +434,16 @@
 +            return None
 +        if self._async_compatible is None:
 +            self._async_compatible = async_ffn.compatible(self._impl, layer)
-+            if not self._async_compatible:
-+                raise RuntimeError("EP8 benchmark encountered an incompatible prefill FFN")
-+            if layer.layer_id == 0:
++            if self._async_compatible and layer.layer_id == 0:
 +                import logging
 +                logging.getLogger(__name__).info("EP8 async FFN selected rank=%s local_experts=%s", self._impl.group.rank(), self._impl.num_local_experts)
-+        if self._async_compatible:
-+            return async_ffn.forward(self._impl, layer, hidden_states, topk_output)
-+        return None
++        if not self._async_compatible:
++            raise RuntimeError("Async MoE requires a compatible EP8 prefill FFN")
++        return async_ffn.forward(self._impl, layer, hidden_states, topk_output)
 +
      def prebuild(self) -> None:
 -        """Build the ElasticBuffer eagerly at deployment time (no forward needed)."""
-+        """Build the EPBuffer eagerly at deployment time (no forward needed)."""
++        """Build the AsyncEPBuffer eagerly at deployment time (no forward needed)."""
          self._impl.prebuild_buffer()
 --- a/srt/model_executor/forward_context.py
 +++ b/srt/model_executor/forward_context.py

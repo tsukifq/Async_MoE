@@ -181,7 +181,6 @@ def run(ep, rank, layout):
         )
     )
     report.update(local_experts=width, steps=len(cases))
-    deepep_v2_async.close(ep, ep.group)
     return report
 
 
@@ -191,7 +190,6 @@ def main():
     parser.add_argument("--layout", type=Path)
     args = parser.parse_args()
     from deep_ep import destroy_all_managed_nccl_comm
-    from deep_ep.buffers.async_ffn import AsyncEPBuffer
 
     rank = int(os.environ["LOCAL_RANK"])
     torch.cuda.set_device(rank)
@@ -199,18 +197,23 @@ def main():
     if dist.get_world_size() != 8:
         raise ValueError("The integrated test needs eight ranks")
     layout = json.loads(args.layout.read_text())["physical_to_logical_map"] if args.layout else None
-    ep = AsyncEPBuffer(
-        dist.group.WORLD,
-        num_max_tokens_per_rank=CAPACITY,
-        hidden=HIDDEN,
-        num_topk=6,
-        use_fp8_dispatch=True,
-        allow_hybrid_mode=False,
-        prefer_overlap_with_compute=False,
-        explicitly_destroy=True,
-    )
-    report = run(ep, rank, layout)
-    ep.destroy()
+    from sglang.srt.layers.moe.token_dispatcher import deepep_v2
+
+    # Exercise the prepared dispatcher's real buffer selection and lifetime.
+    # A model-free worker needs only the process-local resource dictionary.
+    resources = SimpleNamespace(buffers={})
+    with patch.object(deepep_v2, "get_resources", return_value=resources):
+        buffers = deepep_v2.DeepEPv2Buffer
+        ep = buffers.get_buffer(
+            dist.group.WORLD,
+            hidden_size=HIDDEN,
+            router_topk=6,
+            num_max_dispatch_tokens_per_rank=CAPACITY,
+            use_fp8_dispatch=True,
+            allow_hybrid_mode=False,
+        )
+        report = run(ep, rank, layout)
+        buffers.destroy()
     destroy_all_managed_nccl_comm()
     dist.destroy_process_group()
     if rank == 0:

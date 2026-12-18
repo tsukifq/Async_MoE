@@ -15,7 +15,6 @@ your own FFN.
 
 | Mode | Execution | Expert placement per GPU and layer |
 |---|---|---|
-| `public` | Synchronous control using stock DeepEP direct | 32 primaries |
 | `async` | Pool arrivals by expert and return each source when ready | 32 primaries |
 | `rawopt` | Async execution with block-level replica selection | 32 primaries + 2 replicas, fixed by default |
 
@@ -66,8 +65,8 @@ python -m integrations.sglang.launch rawopt --runtime build/runtime --check --la
 ```
 
 To serve a local checkpoint, replace `--check` with `--model /path/to/checkpoint`.
-Use `public` for the synchronous DeepEP direct path, `async` for the default
-no-replica experiment and `rawopt` for the optional 32+2 layout. The server
+Choose `async` for the 32 primary experts per GPU or `rawopt` for the
+32+2 layout. Both modes run asynchronous prefill. The server
 binds to loopback. In a second terminal, run
 
 ```bash
@@ -90,9 +89,10 @@ to keep the weights in place while continuing to route between replicas.
 
 ## Reference measurements
 
-On eight H20s, the following changes in **fresh prefill tokens/s** are
-relative to `public`. Each column pools two independent service starts
-per workload. Warmup requests are excluded.
+These **fresh prefill tokens/s** changes use a separately measured
+[upstream DeepEP 2.6 direct baseline](docs/validation.md#agent-replays).
+Each result pools two independent service starts on eight H20s per workload
+and excludes warmup requests.
 
 | Agent replay | `async` | `rawopt` with adaptive placement |
 |---|---:|---:|
@@ -109,8 +109,9 @@ outweigh the overlap. Measure your own prefix and arrival patterns.
 
 ## Scope and earlier releases
 
-Decode uses the bulk path. Multi-node execution, training and other model
-shapes are outside the tested integration. This source tree uses pinned
+SGLang handles decode through its regular bulk path. Multi-node execution,
+training and other model shapes are outside the tested integration.
+This source tree uses pinned
 upstream inputs and overlays. The [earlier releases through v1.5](https://github.com/tsukifq/Async_MoE/tree/v1.5/releases)
 retain their original layouts and build instructions.
 

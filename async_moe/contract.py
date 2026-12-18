@@ -1,4 +1,4 @@
-"""Framework-independent tensor contract shared by both transports."""
+"""Tensor contract for asynchronous prefill."""
 
 from __future__ import annotations
 
@@ -7,6 +7,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import torch
+
+
+def _lane_signature(backend: str) -> int:
+    # Keep the established wire ID for source lanes. Mixed versions must
+    # never mistake a legacy merged batch for an async submission.
+    return 2 if backend in ("async", "auto") else -1
 
 
 @dataclass(frozen=True)
@@ -82,25 +88,23 @@ class Config:
     def backend_for(
         self, requested: str, *, world: int, nvlink: int, protocol: int, arch: int
     ) -> tuple[str, str]:
-        """Resolve once, before issuing a collective. No local runtime fallback."""
+        """Validate source lanes before allocating symmetric memory.
+
+        Older callers can still pass "auto". Both spellings require the
+        same extension, topology and geometry.
+        """
+        if _lane_signature(requested) < 0:
+            raise ValueError("Buffer requires the async backend")
         local = self.local_experts(world)
-        if requested == "public":
-            return "public", "explicit DeepEP 2.6 direct"
-        if requested not in ("auto", "async"):
-            raise ValueError("backend must be 'auto', 'async' or 'public'")
         if protocol != 1:
-            reason = "missing Async MoE prefill-lane extension v1"
-        elif world not in (2, 4, 8) or nvlink != world or arch != 9:
-            reason = "prefill lanes require EP2, EP4 or EP8 in one Hopper NVLink domain"
-        elif self.hidden % 256:
-            reason = "prefill lanes use 256-element BF16 reduction tiles"
-        elif local > 256:
-            reason = "prefill lanes support up to 256 local experts"
-        else:
-            return "async", "one CUDA stream per source rank"
-        if requested == "async":
-            raise RuntimeError(reason)
-        return "public", reason
+            raise RuntimeError("Missing Async MoE prefill-lane extension v1")
+        if world not in (2, 4, 8) or nvlink != world or arch != 9:
+            raise RuntimeError("Prefill lanes require EP2, EP4 or EP8 in one Hopper NVLink domain")
+        if self.hidden % 256:
+            raise RuntimeError("Prefill lanes use 256-element BF16 reduction tiles")
+        if local > 256:
+            raise RuntimeError("Prefill lanes support up to 256 local experts")
+        return "async", "one CUDA stream per source rank"
 
 
 @dataclass(frozen=True)
@@ -109,7 +113,7 @@ class Batch:
 
     Expert i owns [expert_starts()[i], expert_ends[i]). Alignment gaps
     and the unused suffix have unspecified contents.
-    source_rank is None for a single merged DeepEP direct batch.
+    source_rank identifies the sending EP rank for these rows.
     """
 
     x: torch.Tensor
@@ -117,7 +121,7 @@ class Batch:
     weights: torch.Tensor
     expert_ends: torch.Tensor
     first_expert: int
-    source_rank: int | None
+    source_rank: int
     expert_alignment: int = 1
 
     def expert_starts(self) -> torch.Tensor:

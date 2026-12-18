@@ -20,27 +20,23 @@ def expect(error, fn, *args, **kwargs):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=["public", "async"], default="async")
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
     dist.init_process_group("nccl", device_id=torch.device("cuda", torch.cuda.current_device()))
     group = dist.group.WORLD
     rank = group.rank()
     assert group.size() == 2
     cfg = Config(64, 2048, 64, 4)
-    settings = {"backend": args.backend, "validate": True}
     # Mismatched geometry is caught before symmetric allocation.
-    expect(ValueError, Buffer, group, Config(64 + rank, 2048, 64, 4), **settings)
+    expect(ValueError, Buffer, group, Config(64 + rank, 2048, 64, 4), validate=True)
+    # A rank with an invalid transport must fail with its peers before allocation.
+    expect(ValueError, Buffer, group, cfg, backend="async" if rank == 0 else "invalid")
     x = torch.ones((5, 2048), device="cuda", dtype=torch.bfloat16) * (rank + 1)
     ids = torch.tensor([[0, 32, 1, 33]], dtype=deep_ep.topk_idx_t, device="cuda").repeat(5, 1)
     weights = torch.full((5, 4), 0.25, device="cuda")
     counts = [5, 5]
     other = torch.cuda.Stream()
-    with Buffer(group, cfg, **settings) as buf:
-        expect(ValueError, buf.set_backend, "async" if rank == 0 else "public")
-        if args.backend == "public":
-            expect(RuntimeError, buf.set_backend, "async")
+    with Buffer(group, cfg, validate=True) as buf:
         # Only one rank has a bad input in each case.
         expect(ValueError, buf.dispatch, x[:4] if rank == 0 else x, ids, weights)
         for bad in (-2, 64, 32):
@@ -59,7 +55,6 @@ def main():
         handle = buf.dispatch(x, ids, weights, source_tokens=counts)
         expect(RuntimeError, buf.dispatch, x, ids, weights)
         expect(RuntimeError, buf.close)
-        expect(RuntimeError, buf.set_backend, "public")
         expect(
             ValueError,
             buf.combine,
@@ -68,10 +63,14 @@ def main():
             experts_ready=torch.cuda.Event(),
         )
 
+        sources = []
+
         def identity(batch):
+            sources.append(batch.source_rank)
             return batch.weight(batch.x)
 
         result = buf.combine(handle, identity)
+        assert sources == [0, 1]
         expect(ValueError, buf.combine, handle, identity)
         with torch.cuda.stream(other):
             y = result.wait().clone()
@@ -94,7 +93,7 @@ def main():
     expect(RuntimeError, buf.dispatch, x, ids, weights)
 
     def abandoned():
-        with Buffer(group, cfg, **settings) as temp:
+        with Buffer(group, cfg, validate=True) as temp:
             dispatched = temp.dispatch(x, ids, weights, source_tokens=counts)
             if rank == 0:
                 raise LookupError("Application cancelled the pending FFN")
@@ -103,7 +102,7 @@ def main():
     expect(LookupError if rank == 0 else RuntimeError, abandoned)
     if rank == 0:
         print(
-            json.dumps({"backend": args.backend, "protocol_checks": "passed"}),
+            json.dumps({"backend": buf.backend, "protocol_checks": "passed"}),
             flush=True,
         )
     deep_ep.destroy_all_managed_nccl_comm()

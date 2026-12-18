@@ -8,7 +8,6 @@ Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有�
 
 | 模式 | 执行方式 | 每卡每层的专家布局 |
 |---|---|---|
-| `public` | 使用公版 DeepEP direct 的同步对照 | 32 个主专家 |
 | `async` | 按专家聚合先到的行，按来源提前回传 | 32 个主专家 |
 | `rawopt` | 异步执行，分块选择物理副本 | 32 个主专家和 2 个副本，默认固定布局 |
 
@@ -55,7 +54,7 @@ python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
-将 `--check` 换为 `--model /path/to/checkpoint` 可以启动本机服务。三个模式分别为 `public` 公版同步对照、`async` 无副本异步执行和 `rawopt` 每卡 32 个主专家加 2 个副本。默认示例无需任何特定 trace。另开终端运行会话基准。
+将 `--check` 换为 `--model /path/to/checkpoint` 可以启动本机服务。两种模式都使用异步预填充。`async` 每卡使用 32 个主专家，`rawopt` 额外启用 2 个副本。默认示例无需任何特定 trace。另开终端运行会话基准。
 
 ```bash
 python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
@@ -69,7 +68,7 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 
 ## 参考结果
 
-以下为八卡 H20 整模预填充的**新增 token 吞吐**相对 `public` 的变化。各组分别合并两次独立启动，扣除实际缓存命中，不计预热请求。
+以下为八卡 H20 整模预填充的**新增 token 吞吐**相对[单独测量的上游 DeepEP 2.6 direct 基线](docs/validation.md#agent-replays)的变化。各组分别合并两次独立启动，扣除实际缓存命中，不计预热请求。
 
 | Agent 负载回放 | `async` | `rawopt` 开启动态放置 |
 |---|---:|---:|
@@ -81,6 +80,6 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 
 ## 适用范围和历史版本
 
-当前版本是单机预填充研究原型，decode 走同步路径。跨机、训练及其他模型形状尚未验证。当前构建按固定版本获取上游源码并应用补丁。[v1.5 及更早的版本](https://github.com/tsukifq/Async_MoE/tree/v1.5/releases)保留了各自的目录结构和构建说明。
+当前版本是单机预填充研究原型，decode 由 SGLang 的常规路径处理。跨机、训练及其他模型形状尚未验证。当前构建按固定版本获取上游源码并应用补丁。[v1.5 及更早的版本](https://github.com/tsukifq/Async_MoE/tree/v1.5/releases)保留了各自的目录结构和构建说明。
 
 本项目的原创代码使用 [MIT 许可证](LICENSE)。上游代码保留[对应的许可与声明](THIRD_PARTY_NOTICES.md)。
