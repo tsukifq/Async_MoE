@@ -172,6 +172,11 @@ Check logical top-k, weights, exactly-once returns and same-route numerics.
 Report first-token differences against EPLB alongside fresh-token throughput
 and P95 latency.
 
+Run the [same-route verifier](verify.md) separately from timed runs. It
+replays dispatch, FFN and combine with the actual physical choices and
+checks gate weights, IDs and output bits. The three verified H20 builds
+include two that exercised online weight replacement.
+
 Use the [paired service comparison](service.md) to sum fresh tokens and scored
 spans, pool request latencies and compare greedy tokens on requests with
 equal cache lengths across all three arms. The tool takes one JSON Lines

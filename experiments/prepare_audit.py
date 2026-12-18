@@ -1,0 +1,44 @@
+"""Build an isolated H20 EP8 service that checks FFN outputs on the dispatched routes."""
+
+import argparse
+import shutil
+from pathlib import Path
+
+from experiments.build import apply_patch, build
+from experiments.prepare_feedback import install_feedback
+from experiments.prepare_gate import install_gate
+
+
+def install_audit(tree, args):
+    """Always audit in this runtime. Keep the performance trees untouched."""
+    if args.fresh and args.delta is None:
+        raise ValueError("--fresh needs --delta")
+    if args.lag is not None and args.gain is None:
+        raise ValueError("--lag needs --gain")
+    if args.delta is not None:
+        install_gate(tree, args.delta, fresh=args.fresh)
+    elif args.gain is not None:
+        if args.lag is None:
+            args.lag = 2
+        install_feedback(tree, args)
+    apply_patch(tree, "verify-ffn.patch")
+    moe = tree / "sglang/srt/layers/moe"
+    if args.adaptive_slots:
+        # Also check transferred weights and routing tables before publication.
+        apply_patch(tree, "verify-transfers.patch")
+    shutil.copyfile(Path(__file__).with_name("verify_ffn.py"), moe / "ep8_verify_ffn.py")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--delta", type=int, choices=[0, 1, 2])
+    group.add_argument("--gain", type=int, choices=[0, 4, 8, 16, 32])
+    parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--lag", type=int, choices=[1, 2, 3, 4])
+    dest = build(parser, install_audit)
+    print(f"Prepared verification service in {dest}. Keep this build out of performance runs.")
+
+
+if __name__ == "__main__":
+    main()

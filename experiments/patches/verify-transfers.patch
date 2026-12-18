@@ -1,0 +1,9 @@
+--- a/sglang/srt/layers/moe/adaptive_runtime.py
++++ b/sglang/srt/layers/moe/adaptive_runtime.py
+@@ -41,5 +41,5 @@
+         self.budget = 32
+         self.cap = 4
+-        self.audit = os.getenv("ASYNC_MOE_AUDIT") == "1"
++        self.audit = True
+         self.args = {
+             "budget": self.budget,

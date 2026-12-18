@@ -9,7 +9,7 @@ Use three measurements to distinguish these effects.
 
 1. **Same physical routes.** Check the logical map, masks, weights and
    exactly-once returns. Recompute with the same physical choices in a
-   separate audit service. Compare BF16 outputs as bit patterns.
+   separate [audit service](verify.md). Compare BF16 outputs as bit patterns.
 2. **Separate service starts.** Keep the model, attention kernels, server
    capacities, topology, cache policy, client schedule and warmup protocol
    fixed. Include independent restarts of the reference and an EPLB control

@@ -1,0 +1,112 @@
+# Verify one real EP8 prefill service
+
+[Service comparisons](service.md) · [GPU setup](../docs/build.md) · [Adaptive slots](../docs/adaptive.md)
+
+Use a **separate verification runtime**. Each successful asynchronous
+MoE layer runs the ordinary synchronous dispatch, FFN and combine again.
+This adds memory, synchronization and logging. Keep these runs out of
+performance results.
+
+## Procedure
+
+Prepare the same H20 environment, model and DeepEP extension as for a
+timed run. Build into a new directory. The example checks the two-forward
+feedback configuration with online weight replacement.
+
+```bash
+mkdir -p build
+python -m async_moe.ep8 build/verify-layout.json
+python -m experiments.prepare_audit build/verify-feedback \
+  --adaptive-slots --gain 32 --lag 2
+python -m integrations.sglang.launch rawopt --runtime build/verify-feedback \
+  --model "$MODEL" --layout build/verify-layout.json \
+  --adaptive-slots 2 --adaptive-budget --placement-log-dir build/verify-placement \
+  > build/verify-feedback.log 2>&1
+```
+
+Use one service start per log. In a second terminal send a small prefill
+workload, with one greedy output token per request. Include multiple active
+ranks, and enough forwards for replacements to reach the model. A client
+can also use the [synthetic workload](../docs/validation.md#measure-closed-loop-sessions).
+Stop the test service after the requests drain. Check the server and
+client exit status and account for every request. Run the following with
+the total number of real input tokens processed, including warmup and
+excluding prefix-cache hits, as `FRESH`.
+
+```bash
+python -m experiments.analyze_ffn build/verify-feedback.log --tokens "$FRESH"
+```
+
+To check the second gate, prepare a new audit tree with `--delta 1` or
+`--delta 1 --fresh` in place of `--gain 32 --lag 2`. The gate and feedback
+builds are separate. For baseline asynchronous dispatch without replicas
+use the following commands.
+
+```bash
+python -m experiments.prepare_audit build/verify-async
+python -m integrations.sglang.launch async --runtime build/verify-async \
+  --model "$MODEL" > build/verify-async.log 2>&1
+```
+
+## What is checked
+
+The [audit build](prepare_audit.py) keeps an independent input, a copy of
+the primary IDs and the exact gate weights. After asynchronous dispatch
+the [layer hook](patches/verify-ffn.patch) copies the physical IDs from the
+retained DeepEP generation. The synchronous path waits for row transport
+before reusing its storage. Both executions see the same physical choices
+and weights. The layer returns the asynchronous output.
+
+The [checks](verify_ffn.py) run even with Python assertions disabled.
+
+* Check each active route against the current physical-to-logical map.
+  Keep all six positions in order and every masked ID unchanged. Verify
+  primary ownership and distinct foreign replicas.
+* Require finite, bitwise identical weights and BF16 outputs. Compare the
+  physical IDs before and after replay. With adaptive slots the runtime
+  also enables the existing transfer and routing-table audits.
+* Log counts per generation and rank. `moved` counts positions that used
+  a different physical slot. `replacement_hits` counts active positions
+  whose slot now holds a different expert than on the first observed
+  invocation of that layer. A replacement followed by a restoration to
+  the original expert contributes zero.
+* `regrouped_token_layers` counts tokens on which the partition into
+  destination ranks changed in that layer. This includes both splits and
+  merges. Moving an entire group intact may leave the partition unchanged.
+
+The [reader](analyze_ffn.py) checks contiguous generations from one, all
+43 layers on all eight ranks, constant local batch size within each forward
+and consistent counts. It rejects missing ranks, duplicates and partial
+forwards. Supplying `--tokens` catches omitted complete forwards as well.
+For an adaptive run check that `replacement_hits` is positive before
+claiming coverage of changed weights. No per-request content is needed by
+the reader.
+
+This comparison holds physical routing fixed. Changes in the grouping or
+order of partial sums across *different* physical layouts can change
+greedy choices. Compare those in independent [service starts](service.md)
+against both DeepEP direct and EPLB.
+
+## Eight H20s with DeepSeek V4 Flash FP8
+
+Three separate verification services replayed the first two OpenSWE
+requests on each of eight streams. All used the same 4,096-token prefill
+chunk and 615,600 fresh tokens. Each completed 25 forwards × 43 layers
+× 8 ranks, including ranks with no local tokens. In each service, all
+158,824,800 active routes mapped to the expected logical expert, all
+gate weights matched, and all 108,424,396,800 BF16 output elements
+matched bit for bit at the same physical routing.
+
+| Verification build | Weight replacements | Moved routes | Replacement hits | Regrouped token-layers |
+|---|---:|---:|---:|---:|
+| Async, 32 local experts | 0 | 0 | 0 | 0 |
+| Adaptive, gain 32, lag 2 | 253 | 7,808,513 | 3,993,289 | 5,273,513 |
+| Adaptive, fresh, delta 1 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
+
+The two adaptive services each published eight updates. These counts
+show that the comparison covered computation after the weights changed.
+This workload had no masked routes. The [CPU tests](test_verify_ffn.py)
+exercise changed masks, incorrect expert IDs, changed weight bits and
+incomplete logs. Replaying a layer affects when the next layer starts.
+Use separate services to measure overlap, throughput or token differences
+between physical layouts.

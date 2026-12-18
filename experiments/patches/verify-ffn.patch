@@ -1,0 +1,32 @@
+--- a/sglang/srt/layers/moe/fused_moe_triton/layer.py
++++ b/sglang/srt/layers/moe/fused_moe_triton/layer.py
+@@ -1722,5 +1722,9 @@
+         assert self.quant_method is not None
+ 
++        check = None
+         if V2_ASYNC_FFN and pre_quant_input is None and isinstance(self.dispatcher, DeepEPv2Dispatcher):
++            from sglang.srt.layers.moe.ep8_verify_ffn import Check
++
++            probe = Check(topk_output, hidden_states)
+             output = self.dispatcher.try_async_ffn(self, hidden_states, topk_output)
+             if output is not None:
+@@ -1728,5 +1732,9 @@
+                 if self.reduce_results and (self.moe_tp_size > 1 or self.moe_ep_size > 1):
+                     output = tensor_model_parallel_all_reduce(output)
+-                return output
++                # The bulk path waits on the last row epoch before reusing
++                # transport storage. Replay the identical physical choices.
++                check = probe
++                topk_output = check.replay(self, topk_output, output)
++                hidden_states = check.inputs
+ 
+         if self._dwdp_bound:
+@@ -1757,6 +1765,8 @@
+         if self.reduce_results and (self.moe_tp_size > 1 or self.moe_ep_size > 1):
+             final_hidden_states = tensor_model_parallel_all_reduce(final_hidden_states)
+ 
++        if check is not None:
++            return check.finish(self, topk_output, final_hidden_states)
+         return final_hidden_states
+ 
+     def _dispatch_with_pre_quant(
