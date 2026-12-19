@@ -3,8 +3,7 @@
 [Scheduling comparison](gate.md) · [Residual capacity proof](drain.md) · [Validation](verify.md)
 
 This experiment targets the mapped EP8 prefill graph on eight H20s.
-Both the 32-expert asynchronous path and the 34-expert path with replicas
-use the same rule. The source vector and graph geometry are already on
+All three EP8 widths (32, 33 and 34 local experts) use the same rule. The source vector and graph geometry are already on
 the host. The decision never reads a workload identifier or waits for
 a GPU count.
 
@@ -31,6 +30,7 @@ the upper bound in padded rows after the two early plans.
 | Experts | Eight token counts | At six notices | At seven | Last graph capacity |
 |---:|---|---:|---:|---:|
 | 32 | 768 × 7, 3072 | 27,072 | 22,464 | 26,624 |
+| 33 | 640, 768, 832 × 4, 896, 3072 | 27,904 | 22,528 | 27,456 |
 | 34 | 512, 768, 896 × 4, 1024, 3072 | 28,800 | 22,656 | 28,288 |
 
 Both examples require the later threshold under this proof. The

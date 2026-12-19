@@ -5,7 +5,7 @@
 The [short drain](drain.py) uses the first hardware wait to tighten the
 bound on **work left after graph 0**. It keeps that first wait, its polling
 budget, the all-arrived wait for the suffix and the terminal check in
-graph 7. It applies to both 32 primaries and 32+2 layouts. The default
+graph 7. It applies to 32, 32+1 and 32+2 layouts. The default
 [host budget](../async_moe/ep8.py) remains available as the control.
 
 ## Why the shorter queue fits
@@ -171,7 +171,7 @@ bits with an independent synthetic reference.
 | 4 × 4,096 | 5 | 5 | 4 | 7 | 7 |
 | 8 × 2,048 | 2 | 5 | 4 | 7 | 7 |
 
-The boundary input is 2,847 tokens for 32 experts and 3,025 for 34.
+The boundary input is 2,847 tokens for 32 experts, 2,936 for 33 and 3,025 for 34.
 Eight means wait for all sources. When only two graphs are submitted,
 the second is the final graph. The shorter schedule used 24 launches
 across these cases compared with 31 on the original schedule. For three

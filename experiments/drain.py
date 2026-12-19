@@ -37,7 +37,7 @@ def choose_budget(counts, first, budget, experts, capacity, mode="short"):
         or counts.count(0) > 6
         or type(first) is not int
         or not 1 <= first <= 7
-        or experts not in (32, 34)
+        or experts not in (32, 33, 34)
         or capacity != 832 * experts
         or budget is None
     ):

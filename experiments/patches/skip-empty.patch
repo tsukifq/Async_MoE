@@ -4,7 +4,7 @@
          self.stable_row_map = None
          self.route_to_token = None
 +        # The mapped EP8 graph has a separate, always-on retire kernel.
-+        # Its six compute nodes have the same roles with 32 or 34 experts.
++        # Its six compute nodes have the same roles with 32 to 34 experts.
 +        if self.num_experts == 34:
 +            if (not self.concurrent_ffn or self.num_sources != 8
 +                    or self.slot_scatter_mode != "mapped" or self.stable_slot_output is None
@@ -16,7 +16,7 @@
                  raise ValueError("mapped return requires a waterfill graph with its retire node")
 -            if self.empty_node_update and self.num_experts != 32:
 -                raise ValueError("mapped empty-slot updates require EP8 without redundant experts")
-+            if self.empty_node_update and self.num_experts not in (32, 34):
++            if self.empty_node_update and self.num_experts not in (32, 33, 34):
 +                raise ValueError("Unexpected mapped graph width")
              self.stable_slot_stride = config.batch_capacity
              self.stable_row_map = torch.empty((self.num_sources, self.lane_capacity),

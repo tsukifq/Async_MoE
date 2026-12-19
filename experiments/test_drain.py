@@ -29,7 +29,7 @@ def plan(q, experts, gate=None):
     return budget, choose_budget(q, first, budget, experts, size)
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 def test_shortened_and_original_queues(width):
     for live, tokens, old, new in (
         (2, 3072, 3, 2),
@@ -51,7 +51,7 @@ def test_shortened_and_original_queues(width):
     assert choose_budget(q, 6, (4, 1), width, 896 * width) == (4, 1)
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 def test_two_rounding_allowances_are_necessary(width):
     q = (0,) * 6 + (4096,) * 2
     cap = 832 * width
@@ -72,7 +72,7 @@ def test_two_rounding_allowances_are_necessary(width):
     assert plan(q, width)[1] == (3, 1)
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 def test_every_source_subset(width):
     # Enumerate the visibility masks, including extra arrivals during polling.
     q = (4000, 0, 71, 2721, 0, 1888, 4020, 32)
@@ -88,7 +88,7 @@ def test_every_source_subset(width):
                 assert residual // 64 <= (budget[0] - 1) * (cap // 64)
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 @pytest.mark.parametrize("mode", ["short", "seven", "short-seven"])
 def test_waterfill_under_skew(width, mode):
     rng = random.Random(17)
@@ -160,7 +160,7 @@ def test_patch(tmp_path, mode):
         install_drain(tmp_path)
 
 
-@pytest.mark.parametrize("experts", [32, 34])
+@pytest.mark.parametrize("experts", [32, 33, 34])
 def test_compare_with_recorded_work(experts):
     np = pytest.importorskip("numpy")
     from experiments.analyze_drain import analyze
@@ -186,7 +186,7 @@ def test_compare_with_recorded_work(experts):
         analyze(q, masks, rows, rows, experts)
 
 
-@pytest.mark.parametrize("experts, n", [(32, 2847), (34, 3025)])
+@pytest.mark.parametrize("experts, n", [(32, 2847), (33, 2936), (34, 3025)])
 def test_rounding_can_remove_two_graphs(experts, n):
     np = pytest.importorskip("numpy")
     from experiments.analyze_drain import analyze

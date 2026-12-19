@@ -9,7 +9,7 @@ MODES = ("control", "wait", "empty", "both")
 
 @lru_cache(maxsize=128)
 def overlap_budget(counts, first, budget, experts, capacity, mode="both"):
-    """Keep the graph count and the last all-arrived graph on both EP8 widths.
+    """Keep the graph count and the last all-arrived graph on all EP8 widths.
 
     The caller has checked the local token count and provides the actual
     first hardware wait. Try for two more notices than that threshold.

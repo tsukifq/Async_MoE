@@ -14,8 +14,8 @@ BITS = np.array([i.bit_count() for i in range(256)])
 
 
 def _plans(counts, experts):
-    if experts not in (32, 34):
-        raise ValueError("Expected 32 or 34 local experts")
+    if experts not in (32, 33, 34):
+        raise ValueError("Expected 32, 33 or 34 local experts")
     size = 832 * experts
     q = _array(counts, (len(counts), 8), 0, 4096, "DP counts")
     if not len(q) or not q.any(axis=1).all():
@@ -101,7 +101,7 @@ def analyze(counts, masks, rows, padded, experts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recording", type=Path)
-    parser.add_argument("--experts", type=int, choices=(32, 34), required=True)
+    parser.add_argument("--experts", type=int, choices=(32, 33, 34), required=True)
     parser.add_argument(
         "--counts-only", action="store_true", help="Estimate from DP8 lengths without a graph log"
     )

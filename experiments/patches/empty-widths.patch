@@ -2,9 +2,9 @@
 +++ b/sglang/srt/layers/moe/deepep_row_multistream.py
 @@ -48,9 +48,9 @@
          # The mapped EP8 graph has a separate, always-on retire kernel.
-         # Its six compute nodes have the same roles with 32 or 34 experts.
+         # Its six compute nodes have the same roles with 32 to 34 experts.
 -        if self.num_experts == 34:
-+        if self.num_experts in (32, 34):
++        if self.num_experts in (32, 33, 34):
              if (not self.concurrent_ffn or self.num_sources != 8
                      or self.slot_scatter_mode != "mapped" or self.stable_slot_output is None
 -                    or self.slot_config.slots != 8 or config.batch_capacity != 28288):

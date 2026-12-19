@@ -29,7 +29,7 @@ def original(tokens, width):
     )
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 def test_controls_keep_the_graph_count_and_first_gate(width):
     cap = 832 * width
     waits = set()
@@ -61,6 +61,7 @@ def test_controls_keep_the_graph_count_and_first_gate(width):
     "width,counts",
     [
         (32, (768,) * 7 + (3072,)),
+        (33, (640, 768, 832, 832, 832, 832, 896, 3072)),
         (34, (512, 768, 896, 896, 896, 896, 1024, 3072)),
     ],
 )
@@ -78,7 +79,7 @@ def test_exactly_one_drain_left(width, counts):
         overlap_budget(counts, 4, (3, 1), width, cap, "unknown")
 
 
-@pytest.mark.parametrize("width", [32, 34])
+@pytest.mark.parametrize("width", [32, 33, 34])
 def test_nonuniform_arrivals_drain_real_rows(width):
     rng = random.Random(976)
     cap = 832 * width

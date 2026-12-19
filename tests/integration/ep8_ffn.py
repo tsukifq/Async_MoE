@@ -226,7 +226,7 @@ def run(ep, rank, layout):
     if drain_mode or overlap_mode:
         # All six choices can stay at the same receiver in these tail cases.
         # The 4096 pair needs both drain slots even after the tighter proof.
-        boundary = 2847 if width == 32 else 3025
+        boundary = {32: 2847, 33: 2936, 34: 3025}[width]
         shapes = (
             (2, 3072),
             (2, 4096),
@@ -240,9 +240,11 @@ def run(ep, rank, layout):
         if overlap_mode:
             # At k=4, k+2 leaves too many possible rows for one drain.
             # Waiting for seven notices certifies the same three graphs.
-            uneven = (
-                (768,) * 7 + (3072,) if width == 32 else (512, 768, 896, 896, 896, 896, 1024, 3072)
-            )
+            uneven = {
+                32: (768,) * 7 + (3072,),
+                33: (640, 768, 832, 832, 832, 832, 896, 3072),
+                34: (512, 768, 896, 896, 896, 896, 1024, 3072),
+            }[width]
             drain_cases.append(uneven)
         cases.extend(drain_cases)
         primary = [e for e in range(32) if physical.count(e) == 1][:6]
