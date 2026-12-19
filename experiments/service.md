@@ -23,7 +23,9 @@ Use three measurements to distinguish these effects.
 ## Run the upstream controls
 
 Use the [H20 build environment](../docs/build.md#gpu-reference-environment)
-and the same prepared SGLang tree for all services. The controls load
+and the same prepared SGLang tree for all services. Rebuild that tree
+if it predates the reference launcher. The launcher explicitly selects
+the upstream dispatcher and rejects older async-only trees. The controls load
 the original DeepEP 2.6 package with asynchronous FFN and custom replica
 routing disabled. Both extensions import as `deep_ep`. Use separate
 directories and start fresh processes.
@@ -162,6 +164,35 @@ last two ranks finish together that pass contributes zero. Intervals
 never continue across passes or restarts. These are client-side measures.
 A request may be queued, executing or awaiting a reply. No GPU activity
 or kernel timing is inferred from outstanding requests.
+
+### Check the device budget with generated sessions
+
+We checked the public launchers and recorder on four newly started EP8
+services. Each used the 53.5 GiB target above. The frozen service started
+from a single-replica AgentX warmup snapshot, with time-aware routing.
+To run this check, start each server in turn and adjust the variant, run
+name and output path when recording it.
+
+```bash
+python -m experiments.record_service --port 30000 --protocol flash-fp8-ep8-h20-53 \
+  --case mixed --then uniform single --seed 17 --warmup 2 --passes 2 \
+  --flush-cache --freeze-gc --memory-limit-mib 54784 \
+  --variant direct --run direct-1 --output build/direct-1.jsonl
+```
+
+| Service | Full KV tokens/rank | Peak during recording (MiB) |
+|---|---:|---:|
+| Upstream direct | 1,097,728 | 53,542 |
+| Upstream EPLB, eight extra experts | 819,200 | 53,406 |
+| Async, no replicas | 712,704 | 53,472 |
+| Async, one frozen replica | 552,960 | 53,514 |
+
+The reader matched six scored phases, all 136 cache lengths and
+246,784 fresh tokens across all four services. The public arms loaded
+upstream `EPBuffer` on all eight ranks. Both async arms selected the
+custom FFN on all ranks. This short check finished before the first
+128-forward EPLB rebalance. It verifies the comparison procedure.
+The [longer service measurements](memory.md) include real rebalances.
 
 ### Switch workloads within one process
 

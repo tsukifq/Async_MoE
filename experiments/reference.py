@@ -35,6 +35,7 @@ def reference_environment(runtime, native, parent):
     env.update(
         PYTHONPATH=os.pathsep.join((str(native), env["PYTHONPATH"])),
         CUDA_DEVICE_MAX_CONNECTIONS="32",
+        SGLANG_DEEPEP_V2_REFERENCE="1",
         SGLANG_DEEPEP_V2_ASYNC_FFN="0",
         SGLANG_DEEPEP_V2_REPLICA_MODE="off",
     )
@@ -74,8 +75,9 @@ def main():
     native, runtime = args.native.resolve(), args.runtime.resolve()
     if not (args.model / "config.json").is_file():
         parser.error("The local model directory must contain config.json")
-    if not (runtime / "sglang/srt/layers/moe/token_dispatcher/deepep_v2_async.py").is_file():
-        parser.error("Use the same prepared SGLang model hooks as the async services")
+    dispatcher = runtime / "sglang/srt/layers/moe/token_dispatcher/deepep_v2.py"
+    if not dispatcher.is_file() or "SGLANG_DEEPEP_V2_REFERENCE" not in dispatcher.read_text():
+        parser.error("Rebuild the SGLang tree with tools/prepare.py sglang for reference support")
     try:
         check_upstream(native, compiled=not args.dry_run)
     except (OSError, ValueError) as exc:

@@ -22,6 +22,8 @@ def test_reference_strips_streaming_options_and_prefers_its_own_native_root(tmp_
     assert env["PYTHONPATH"].split(os.pathsep)[:2] == [str(native), str(runtime)]
     assert env["PYTHONSAFEPATH"] == "1"
     assert env["SGLANG_DEEPEP_V2_ASYNC_FFN"] == "0"
+    assert env["SGLANG_DEEPEP_V2_REFERENCE"] == "1"
+    assert "SGLANG_DEEPEP_V2_REFERENCE" not in environment("async", runtime, env)
     assert env["SGLANG_DEEPEP_V2_REPLICA_MODE"] == "off"
     for key in (
         "EP_STREAMING_R2_POLICY",
@@ -71,7 +73,7 @@ def test_reference_requires_the_pinned_package_before_launch(tmp_path, monkeypat
     runtime = tmp_path / "runtime"
     package = root / "deep_ep"
     entry = package / "buffers/ep.py"
-    dispatcher = runtime / "sglang/srt/layers/moe/token_dispatcher/deepep_v2_async.py"
+    dispatcher = runtime / "sglang/srt/layers/moe/token_dispatcher/deepep_v2.py"
     manifest = tmp_path / "native/upstream.json"
     for path in (entry, dispatcher, manifest, model / "config.json"):
         path.parent.mkdir(parents=True)
@@ -91,6 +93,10 @@ def test_reference_requires_the_pinned_package_before_launch(tmp_path, monkeypat
         "1",
     ]
     monkeypatch.setattr(sys, "argv", [*command_line, "--dry-run"])
+    with pytest.raises(SystemExit):
+        reference.main()
+    assert "Rebuild" in capsys.readouterr().err
+    dispatcher.write_text('flag = "SGLANG_DEEPEP_V2_REFERENCE"')
     reference.main()
     assert "--ep-num-redundant-experts 8" in capsys.readouterr().out
     monkeypatch.setattr(sys, "argv", command_line)
