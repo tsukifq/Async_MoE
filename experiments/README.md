@@ -25,6 +25,12 @@ neutral placement with the first threshold plus two notices. See the
 [per-start reader](results.md#reading-the-aggregate-file) for the paired
 directions.
 
+The [equal-memory comparison](memory.md) changes the KV allocation to fit
+each policy into the same per-GPU budget. At 67 GiB, the learned layout
+and block router gained 4.97% in requests per second over async on AgentX.
+At 53.5 GiB, the same policy lost 49.90% as long prefixes were evicted.
+The controller published zero replacements at both budgets.
+
 The [workload switch](switch.md) checks whether continued updates pay
 for themselves when one server moves from AgentX to OpenSWE and back.
 The fixed and adaptive services start from one previously learned table.

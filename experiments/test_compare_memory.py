@@ -1,0 +1,100 @@
+import csv
+
+import pytest
+
+from experiments.compare_memory import MEASUREMENTS, compare
+
+
+def sample(variant, **changes):
+    return dict(
+        {
+            "variant": variant,
+            "limit_mib": "54784",
+            "context": "245760",
+            "kv_tokens": "393216",
+            "warm_requests": "10",
+            "requests": "20",
+            "prompt": "1000",
+            "fresh": "200",
+            "seconds": "10",
+            "first_s": "5",
+            "second_s": "5",
+            "first_fresh": "100",
+            "second_fresh": "100",
+            "p95": "2",
+            "warm_s": "2",
+            "peak_mib": "54784",
+            "score_peak_mib": "54600",
+        },
+        **changes,
+    )
+
+
+@pytest.mark.parametrize("budget", [54_784, 68_608])
+def test_published_runs(budget):
+    with MEASUREMENTS.open(newline="") as stream:
+        rows = [row for row in csv.DictReader(stream) if int(row["limit_mib"]) == budget]
+    results = compare(rows, "direct", budget)
+    assert set(results) == {"direct", "eplb", "async", "frozen", "adaptive"}
+    for row in rows:
+        assert (int(row["requests"]), int(row["prompt"])) == (768, 48_601_818)
+        counts = (int(row[field]) for field in ("changed", "same_cache", "same_cache_changed"))
+        changed, same, both = counts
+        assert 0 <= both <= min(changed, same) and same + changed - both <= 768
+        data = results[row["variant"]]
+        request_ratio = 1 + data["req_s_pct"] / 100
+        fresh_ratio = 1 + data["fresh_pct"] / 100
+        assert request_ratio * fresh_ratio == pytest.approx(1 + data["fresh_tokens_s_pct"] / 100)
+
+
+def test_more_fresh_work_can_hide_a_slowdown():
+    rows = [
+        sample("async"),
+        sample(
+            "adaptive",
+            kv_tokens="262144",
+            fresh="300",
+            first_fresh="200",
+            seconds="12",
+            second_s="7",
+        ),
+    ]
+    result = compare(rows)["adaptive"]
+    assert result["hit_pct"] == 70
+    assert result["fresh_pct"] == 50
+    assert result["fresh_tokens_s_pct"] == 25
+    assert result["req_s_pct"] == pytest.approx(100 * (10 / 12 - 1))
+    assert result["warm_inclusive_rate_pct"] == pytest.approx(100 * (12 / 14 - 1))
+    assert compare(rows, "adaptive")["async"]["req_s_pct"] == pytest.approx(20)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"peak_mib": "54785"},
+        {"limit_mib": "68608"},
+        {"context": "131072"},
+        {"kv_tokens": "131072"},
+        {"warm_requests": "9"},
+        {"score_peak_mib": "54785"},
+        {"peak_mib": "54000"},
+        {"requests": "22"},
+        {"prompt": "1100"},
+        {"fresh": "201"},
+        {"second_s": "6"},
+        {"p95": "nan"},
+        {"warm_s": "0"},
+    ],
+)
+def test_reject_inconsistent_services(changes):
+    with pytest.raises(ValueError):
+        compare([sample("async"), sample("adaptive", **changes)])
+
+
+def test_reject_invalid_reference_or_repeated_services():
+    with pytest.raises(ValueError):
+        compare([sample("direct"), sample("adaptive")])
+    with pytest.raises(ValueError):
+        compare([sample("async"), sample("async")])
+    with pytest.raises(ValueError):
+        compare([sample("async")])
