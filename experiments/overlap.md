@@ -33,7 +33,7 @@ the upper bound in padded rows after the two early plans.
 | 33 | 640, 768, 832 × 4, 896, 3072 | 27,904 | 22,528 | 27,456 |
 | 34 | 512, 768, 896 × 4, 1024, 3072 | 28,800 | 22,656 | 28,288 |
 
-Both examples require the later threshold under this proof. The
+All three examples require the later threshold under this proof. The
 [integration check](../tests/integration/ep8_ffn.py) sends all six
 choices to one receiver and checks the arguments of the actual CUDA
 submitter. A numerical result alone could miss an unintended fallback.
@@ -90,6 +90,24 @@ To check BF16 outputs on the same physical routes, build
 `python -m experiments.prepare_audit build/check --overlap both --adaptive-slots`
 and follow the [separate audit procedure](verify.md). Its additional
 dispatch and FFN work excludes it from performance measurements.
+
+## H20 checks at each physical width
+
+Run the `--check` commands above with a one-replica layout as well.
+To generate that layout, pass `--replicas 1` to `async_moe.ep8`.
+With the combined build on eight H20s, each test exercised 16 single-source
+rank calls as well as the multiple-source cases. We checked the native
+wait arguments, the empty-node setting and the logical expert of every route.
+
+| Local experts | Steps | BF16 output elements | Routes moved to replicas |
+|---:|---:|---:|---:|
+| 32 | 14 | 584,450,048 | 0 |
+| 33 | 18 | 897,785,856 | 59,351 |
+| 34 | 18 | 899,928,064 | 118,792 |
+
+Every returned element matched the independent synthetic reference bit
+for bit. There were no logical ID mismatches. See [real model verification](verify.md)
+for separate checks on the same physical routes in a full service.
 
 ## CPU checks
 

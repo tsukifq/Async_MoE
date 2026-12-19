@@ -143,7 +143,7 @@ python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference
 
 前两行在两组负载的正反序启动中吞吐都提高了。第二行 AgentX 的两次 P95 分别变化 +0.69% 和 −8.73%，尾延迟的幅度仍不稳定。另一个等待新通知的实验显著减少了空的第二轮计划，但对比只加一路通知没有稳定的吞吐优势。空来源也发通知，等到新通知仍可能凑不出一块完整的计算。这里的几项收益不能相加。
 
-[统一调度实验](overlap.md)同时覆盖每卡 32 和 34 个物理专家。同一个决策先检查第七路是否安全，再尝试比首轮门槛多等两路。依据是每卡 token 数、实际首轮门槛和剩余图容量。两种宽度都能独立开关空图计算。用 `python -m experiments.prepare_overlap build/ov --mode both --adaptive-slots` 构建组合版。另有 `control`、`wait` 和 `empty` 三个对照。
+[统一调度实验](overlap.md)同时覆盖每卡 32、33 和 34 个物理专家。同一个决策先检查第七路是否安全，再尝试比首轮门槛多等两路。依据是每卡 token 数、实际首轮门槛和剩余图容量。三种宽度都能独立开关空图计算。用 `python -m experiments.prepare_overlap build/ov --mode both --adaptive-slots` 构建组合版。另有 `control`、`wait` 和 `empty` 三个对照。
 
 ## 先在 CPU 上试跑
 
@@ -201,7 +201,7 @@ done
 
 用 `python -m experiments.analyze_drain lengths.npz --experts 34 --counts-only`，只需给出形状为「forward 数 × 8」的整数数组 `counts`。在已有 34 专家记录中，AgentX 可少提交 44,720 张图（6.74%），OpenSWE 可少提交 77,744 张（11.83%）。分母为多来源的全部图。这个比例不能直接换算成吞吐。
 
-`python -m experiments.prepare_drain build/trial --mode short-seven --adaptive-slots` 构建组合版。单独用 `short` 缩短队列，用 `seven` 保持图数、让第二张图在收到七路通知后尝试执行。组合版优先缩短队列，如果剩余图数不足以证明安全，第二张图仍等八路。32 和 34 专家共用同一套规则。
+`python -m experiments.prepare_drain build/trial --mode short-seven --adaptive-slots` 构建组合版。单独用 `short` 缩短队列，用 `seven` 保持图数、让第二张图在收到七路通知后尝试执行。组合版优先缩短队列，如果剩余图数不足以证明安全，第二张图仍等八路。32、33 和 34 专家共用同一套规则。
 
 [接收卡规划记录器](waves.md)单独运行，逐层校验提前启动后剩余的工作量。它记录每个规划器看到了哪些来源，并区分缺少空卡通知和仍有非空输入未到。只有后一种情况计入提前发出的行数。测吞吐时关闭记录器。
 

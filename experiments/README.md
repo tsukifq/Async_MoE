@@ -152,7 +152,7 @@ schedules it could omit 6.74% of multi-source launches on AgentX and
 11.83% on OpenSWE. Use `--counts-only` to estimate this from per-source
 lengths. A separate mode lets graph 1 start at seven notices when the
 remaining graphs can still drain the worst-case load. The two modes
-can be combined. All three use the same settings with 32 or 34 experts.
+can be combined. All three use the same settings with 32, 33 or 34 experts.
 
 To see what the planners actually issued, run the separate
 [receiver diagnostics](waves.md) on 34-expert services. They distinguish
