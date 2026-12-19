@@ -147,3 +147,23 @@ startup and replay fell from 52,542 to 51,844 MiB at 262,144 full KV
 tokens per rank. All eight devices showed the same 698 MiB reduction.
 These verification builds include additional workspace and checks.
 Use the [separate service comparison](memory.md) for performance.
+
+## Second early graph and empty-slot updates together
+
+We also checked the [combined schedule](overlap.md) at all three
+widths with a separate fresh process per layout. The replica runs
+used `--peer-staging`, started with the generic map and allowed all
+replicas to change. The 32-expert control has no staging or replicas.
+
+| Experts per GPU | Published copies | Moved routes | Replacement hits | Regrouped token-layers |
+|---:|---:|---:|---:|---:|
+| 32 | 0 | 0 | 0 | 0 |
+| 33 | 208 | 5,511,090 | 3,648,864 | 3,812,114 |
+| 34 | 255 | 7,574,930 | 3,785,694 | 5,132,180 |
+
+Each run covered 25 forwards, 8,600 layer and rank checks and
+158,824,800 active routes. All 108,424,396,800 BF16 elements per
+run matched their same-route reference. The seven and eight updates
+respectively completed with no pending copies. The 33-expert run
+also matched the route counts above. Independent services can still
+produce different greedy tokens when batching or physical routing changes.

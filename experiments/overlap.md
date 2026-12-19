@@ -109,6 +109,13 @@ Every returned element matched the independent synthetic reference bit
 for bit. There were no logical ID mismatches. See [real model verification](verify.md)
 for separate checks on the same physical routes in a full service.
 
+At 33 experts we also tested `control`, `wait` and `empty` separately.
+All three passed the same 18 steps and element counts. On the last
+concentrated case the native submitter used a second wait of seven
+in `wait` and `both`. In `control` and `empty` it kept the original
+all-arrived wait. The [combined service audit](verify.md#second-early-graph-and-empty-slot-updates-together)
+also covers weight publication through the peer inbox.
+
 ## CPU checks
 
 ```bash

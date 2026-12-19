@@ -155,7 +155,7 @@ The replay assumes zero added delay and does not time a GEMM.
 ## Check the native submission on eight H20s
 
 We ran the [model-free integration test](../tests/integration/ep8_ffn.py)
-for each of the three modes with both expert counts. The test sends
+for each of the three modes with all three expert counts. The test sends
 all six routes to six distinct, unreplicated experts on rank zero in
 the final seven cases. It checks the arguments passed to the native
 submitter, drains every generation, then compares the returned BF16
@@ -180,8 +180,9 @@ queue. The [planner recording](waves.md) checks when those waits still
 leave a nonempty source unseen in a service.
 
 For **each mode**, 13 steps at 32 experts checked 549,847,040 output
-elements. At 34 experts, 17 steps checked 863,227,904 elements and
-118,792 routes moved to replica slots. All six tests matched the BF16
+elements. At 33 experts, 17 steps checked 862,134,272 elements and
+59,351 routes moved to the replicas. At 34 experts, 17 steps checked
+863,227,904 elements and 118,792 routes moved. All nine tests matched the BF16
 reference and all selected experts mapped back to their expected
 logical IDs. Each test included 16 single-source rank calls. See the
 [service audit](verify.md) for a separate test with real model weights.
