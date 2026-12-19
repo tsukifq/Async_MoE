@@ -54,6 +54,34 @@ def test_published_runs(budget):
         assert request_ratio * fresh_ratio == pytest.approx(1 + data["fresh_tokens_s_pct"] / 100)
 
 
+@pytest.mark.parametrize("budget,swaps", [(54_784, 251), (68_608, 246)])
+def test_peer_staging_and_independent_warmup(budget, swaps):
+    with MEASUREMENTS.with_name("h20-memory-repeat.csv").open(newline="") as stream:
+        rows = [r for r in csv.DictReader(stream) if int(r["limit_mib"]) == budget]
+    with MEASUREMENTS.open(newline="") as stream:
+        old = [r for r in csv.DictReader(stream) if int(r["limit_mib"]) == budget]
+    current = {r["variant"]: r for r in rows}
+    previous = {r["variant"]: r for r in old}
+    shared = compare_repeats([old, rows], "direct", budget)
+    assert set(shared) == {"async", "direct", "frozen1"} | (
+        {"frozen"} if budget == 68_608 else set()
+    )
+    assert current["eplb1"]["eplb_events"] == "3"
+    assert current["peer1"]["warm_replacements"] == "0"
+    assert int(current["neutral1"]["warm_replacements"]) == swaps
+    assert int(current["peer1"]["kv_tokens"]) > int(previous["adaptive1"]["kv_tokens"])
+    assert current["neutral1"]["kv_tokens"] == current["peer1"]["kv_tokens"]
+    assert (
+        current["neutral1"]["score_replacements"] == current["peer1"]["score_replacements"] == "0"
+    )
+    for row in rows:
+        assert 0 < float(row["gap_s"]) < 6
+        n, changed, same, overlap = (
+            int(row[k]) for k in ("requests", "changed", "same_cache", "same_cache_changed")
+        )
+        assert 0 <= overlap <= min(changed, same) and same + changed - overlap <= n == 768
+
+
 def test_repeat_pools_elapsed_time_and_preserves_paired_directions():
     slow = {"first_s": "10", "second_s": "10", "seconds": "20"}
     a = [sample("async"), sample("one", **slow), sample("unique")]

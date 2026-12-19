@@ -34,6 +34,11 @@ The controller published zero replacements at both budgets. The
 a 4.00% gain over async at 53.5 GiB with fixed weights. At the same limit,
 reserving the default online staging space and reducing KV capacity again
 cost 42.65% relative to async, with no committed updates.
+A [new single-replica block](memory.md#can-online-updates-keep-the-prefix-cache)
+used a peer-visible inbox and put the saved capacity back into KV.
+At 53.5 GiB it recovered the hit rate and gained 9.11% in requests
+per second over a fresh direct start. Starting from a generic table
+and learning on independent warmup requests gained 8.58%.
 
 The [workload switch](switch.md) checks whether continued updates pay
 for themselves when one server moves from AgentX to OpenSWE and back.

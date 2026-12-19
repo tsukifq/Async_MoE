@@ -203,6 +203,76 @@ seconds in those passes had a positive prefill batch log on just
 one rank. All 223 were on rank 4. Both measurements include effects
 of the client and batching. Neither measures GPU idle time.
 
+## Can online updates keep the prefix cache?
+
+The [new block](h20-memory-repeat.csv) includes fresh starts for direct,
+async and the fixed single replica. `eplb1` uses eight extra experts per
+layer, matching the replica count in our single-slot runs. It completed
+three rebalances during scoring at each budget. `peer1` uses the same
+snapshot as `frozen1` and enables online replacement with
+[peer staging](../docs/adaptive.md#optional-peer-staging). `neutral1`
+starts from the default single-slot layout and learns during warmup,
+using the same transport, controller and KV capacity as `peer1`.
+
+Keep the independent warmup, two scoring passes and memory ceilings above.
+At 53.5 GiB the order was eplb1, direct, peer1, frozen1, async, neutral1.
+At 67 GiB it was async, frozen1, direct, peer1, eplb1, neutral1, frozen.
+The host sampled device memory separately from process ownership. Each row
+covers 768 scored requests and one independent start. Rate changes are
+in requests per second against the direct service in this block.
+The last column includes the 384 warmup requests and their elapsed time.
+Preparing the original snapshot in another service is excluded.
+
+| GiB | Policy | KV tokens/rank | Peak MiB | Seconds | vs direct | P95 (s) | With warmup |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 53.5 | direct | 1,097,728 | 54,410 | 296.95 | — | 36.39 | — |
+| 53.5 | eplb1 | 819,200 | 54,256 | 289.82 | +2.46% | 34.58 | −0.26% |
+| 53.5 | async | 712,704 | 54,524 | 279.38 | +6.29% | 32.39 | +5.47% |
+| 53.5 | frozen1 | 552,960 | 54,562 | 271.68 | +9.30% | 32.29 | +7.13% |
+| 53.5 | peer1 | 532,480 | 54,462 | 272.15 | +9.11% | 32.37 | +6.97% |
+| 53.5 | neutral1 | 532,480 | 54,482 | 273.50 | +8.58% | 32.65 | +6.95% |
+| 67 | direct | 3,125,504 | 68,328 | 292.56 | — | 36.80 | — |
+| 67 | eplb1 | 2,875,392 | 68,216 | 274.55 | +6.56% | 33.87 | +2.32% |
+| 67 | async | 2,723,840 | 68,322 | 266.12 | +9.94% | 34.52 | +7.84% |
+| 67 | frozen1 | 2,560,000 | 68,282 | 257.28 | +13.71% | 31.87 | +11.10% |
+| 67 | peer1 | 2,543,616 | 68,202 | 259.54 | +12.72% | 34.99 | +10.02% |
+| 67 | neutral1 | 2,543,616 | 68,240 | 260.49 | +12.31% | 34.31 | +9.51% |
+| 67 | frozen | 2,404,352 | 68,362 | 257.39 | +13.66% | 33.21 | +11.39% |
+
+At 53.5 GiB, `peer1` had 110,592 more KV tokens per attention rank than
+the earlier `adaptive1` with all-to-all staging. The hit rate went from
+80.51% to 84.52%. The client spent 46.60 seconds with only one rank
+outstanding, down from 217.71 seconds. These runs change the transport
+**and** the KV size. For per-transfer costs use the isolated benchmark.
+
+The preloaded `peer1` published no replacements. The neutral service
+published nine batches during warmup at both limits. At 53.5 and 67 GiB,
+it published 251 and 246 copies respectively. Of the 344 replica slots,
+315 and 312 selected the same layer and expert as the old snapshot. Only
+280 and 269 of those retained the same destination. Use the
+[snapshot comparison](../docs/adaptive.md#reuse-a-learned-placement)
+to check a new run. Even with those differences, the neutral service
+finished within 0.5% of the preloaded online service in request rate.
+Neither online arm changed any more weights during scoring. These results
+measure the cost of keeping the controller enabled and the benefit of
+having usable replicas. See the [workload switch](switch.md) to evaluate
+actual updates during scoring.
+
+At 67 GiB, the 0.87% request-rate loss for `peer1` against `frozen1`
+came with a 9.77% P95 increase. The P95 difference was +2.80% on the first
+pass and +19.10% on the second. At the fixed service's pooled threshold of
+31.87 seconds, 39 requests reached that duration on the left and 50 on
+the right. Ranks 0 and 4 accounted for ten of the eleven additional
+requests. Restricting the comparison to 757 requests with equal reported
+cache lengths gave a 6.69% P95 increase. This subset still shares queues
+with other requests. There were no weight transfers to explain this tail.
+
+At 67 GiB, the second frozen replica added 0.56% to request throughput
+over one replica when pooling the earlier and new blocks. Its paired
+changes were +1.16% and −0.04%. It costs another 1.008 GiB per GPU
+in weights. These timings give little reason to give up KV space for a
+second replica slot on a workload near the cache limit.
+
 ## Deciding how many slots to reserve
 
 For a similar service, measure prefix reuse and the busiest rank's
@@ -233,6 +303,9 @@ They cannot measure solution accuracy.
 ```bash
 python -m experiments.compare_memory --limit-mib 68608 --reference direct
 python -m experiments.compare_memory --limit-mib 54784 --reference async
+python -m experiments.compare_memory --csv experiments/h20-memory-repeat.csv --reference direct
+python -m experiments.compare_memory --limit-mib 68608 --reference frozen1 \
+    --repeat experiments/h20-memory-repeat.csv
 ```
 
 With a second CSV for independent starts, add `--repeat` followed by
