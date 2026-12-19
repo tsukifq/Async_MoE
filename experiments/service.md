@@ -102,6 +102,15 @@ A smaller cache can increase work and reduce the number of completed
 requests per second even when fresh throughput rises. Do not extrapolate
 the [long-prefix results](memory.md) from the small generated sessions.
 
+In each pair, `by_rank` groups the requests by their assigned attention
+DP rank. `left_fresh` and `right_fresh` count input tokens processed by
+each service. `lost_cached` sums decreases in cached prefix length,
+`gained_cached` sums increases, and `shorter` and `longer` count affected
+requests. For each rank, right fresh minus left fresh equals lost minus
+gained. A net change near zero can hide large losses on one rank.
+These totals describe input work. They cannot determine GPU idle time
+or the duration of an attention kernel.
+
 ### Switch workloads within one process
 
 Keep the placement and routing history alive as the input distribution

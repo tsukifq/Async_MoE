@@ -182,6 +182,34 @@ def differences(left, right):
     return {"requests": total, "changed": changed, "same_cache": same, "same_cache_changed": both}
 
 
+def _rank_work(left, right):
+    """Account for shorter and longer cached prefixes on already paired requests."""
+    ranks = {}
+    for a, b in zip(left, right, strict=True):
+        for key, (prompt, rank) in a.requests.items():
+            if rank not in ranks:
+                ranks[rank] = {
+                    "rank": rank,
+                    "requests": 0,
+                    "left_fresh": 0,
+                    "right_fresh": 0,
+                    "lost_cached": 0,
+                    "gained_cached": 0,
+                    "shorter": 0,
+                    "longer": 0,
+                }
+            row = ranks[rank]
+            delta = a.cache[key] - b.cache[key]
+            row["requests"] += 1
+            row["left_fresh"] += prompt - a.cache[key]
+            row["right_fresh"] += prompt - b.cache[key]
+            row["lost_cached"] += max(delta, 0)
+            row["gained_cached"] += max(-delta, 0)
+            row["shorter"] += delta > 0
+            row["longer"] += delta < 0
+    return [ranks[r] for r in sorted(ranks)]
+
+
 def paired(left, right):
     diff = differences(left, right)
     a, b = pool(left), pool(right)
@@ -189,7 +217,12 @@ def paired(left, right):
         k + "_pct": 100 * (b[k] / a[k] - 1)
         for k in ("fresh_tokens_s", "requests_s", "fresh", "seconds", "p95_s")
     }
-    return {**changes, "hit_change_pp": b["hit_pct"] - a["hit_pct"], **diff}
+    return {
+        **changes,
+        "hit_change_pp": b["hit_pct"] - a["hit_pct"],
+        "by_rank": _rank_work(left, right),
+        **diff,
+    }
 
 
 def shared_reference(baseline, eplb, candidate):

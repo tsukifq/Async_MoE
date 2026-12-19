@@ -86,6 +86,44 @@ def test_workload_switch_keeps_intervals_and_token_subsets(tmp_path):
     assert "passes" not in first
 
 
+def test_rank_work_preserves_offsetting_cache_hits(tmp_path):
+    # The two requests for x are different passes. Equal aggregate hit rates
+    # would obscure both the cache loss and the gain on the same DP rank.
+    first = run(tmp_path, "first")
+    other = write(tmp_path, "other", update={"cached": 8})
+    rows = [json.loads(line) for line in other.read_text().splitlines()]
+    rows[1]["cached"] = 32
+    other.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    names = {"a": [first], "b": [read_run(other)]}
+    report = summarize(names, by_pass=True)
+
+    def by_rank(out):
+        return out["pairs"]["a_to_b"]["pooled"]["by_rank"]
+
+    zero, one = by_rank(report)
+    assert zero == {
+        "rank": 0,
+        "requests": 2,
+        "left_fresh": 560,
+        "right_fresh": 560,
+        "shorter": 1,
+        "longer": 1,
+        "lost_cached": 12,
+        "gained_cached": 12,
+    }
+    assert one["rank"] == 1 and one["requests"] == 1
+    assert one["lost_cached"] == one["gained_cached"] == 0
+    assert by_rank(report["passes"]["one"])[0]["right_fresh"] == 292
+    assert by_rank(report["passes"]["two"])[0]["right_fresh"] == 268
+    repeated = summarize(
+        {
+            "a": [first, run(tmp_path, "first2")],
+            "b": [read_run(other), run(tmp_path, "other2", update={"cached": 8})],
+        }
+    )
+    assert by_rank(repeated)[0]["lost_cached"] == 24
+
+
 def test_pass_zero_fresh_is_explicit(tmp_path):
     file = write(tmp_path, "ref")
     rows = [json.loads(line) for line in file.read_text().splitlines()]
