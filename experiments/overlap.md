@@ -1,0 +1,123 @@
+# Combine a second early FFN with empty-slot updates
+
+[Scheduling comparison](gate.md) · [Residual capacity proof](drain.md) · [Validation](verify.md)
+
+This experiment targets the mapped EP8 prefill graph on eight H20s.
+Both the 32-expert asynchronous path and the 34-expert path with replicas
+use the same rule. The source vector and graph geometry are already on
+the host. The decision never reads a workload identifier or waits for
+a GPU count.
+
+## When to release the second graph
+
+The [decision](overlap.py) leaves the original graph count and first wait
+unchanged. On a short queue, let `k` be the first notice threshold.
+The second wait must leave at least one graph that runs after all eight
+notices. Use the [aligned residual bound](drain.py) for both plans.
+
+1. Check the seventh notice. If `k` is already seven, or the remaining
+   graphs cannot absorb the residual even then, retain the all-arrived
+   second wait. Fewer notices cannot lower this worst-case bound.
+2. When `k + 2` is earlier than seven, test that threshold with the same
+   number of remaining graphs. Use it if certified, otherwise use seven.
+3. The device waits for graph 0 to publish its plan as well as for
+   the notice counter. The threshold uses the **first wait** even if
+   graph 0 eventually saw more sources. Graph 7 remains the last submission.
+
+For example, the following counts require three graphs and a first wait
+of four. The last graph has to fit all remaining work. The table shows
+the upper bound in padded rows after the two early plans.
+
+| Experts | Eight token counts | At six notices | At seven | Last graph capacity |
+|---:|---|---:|---:|---:|
+| 32 | 768 × 7, 3072 | 27,072 | 22,464 | 26,624 |
+| 34 | 512, 768, 896 × 4, 1024, 3072 | 28,800 | 22,656 | 28,288 |
+
+Both examples require the later threshold under this proof. The
+[integration check](../tests/integration/ep8_ffn.py) sends all six
+choices to one receiver and checks the arguments of the actual CUDA
+submitter. A numerical result alone could miss an unintended fallback.
+
+## What happens when a graph is empty
+
+An early plan can see no additional full tile. The [optional node
+updates](patches/empty-widths.patch) use the mapped graph's two sets
+of device-side node parameters. A zero-row plan disables the six
+compute kernels for that slot. A subsequent nonempty use enables them
+again. Planning, retirement and stream completion still run. This
+optimization does not change the allocated scratch space, the number
+of graph submissions, replica weights or the logical top-k selection.
+
+## Build the controls
+
+Prepare the [pinned environment](../docs/build.md) and use a new tree
+for each configuration. The build enables the adapter. Online updates
+require a separate flag at launch.
+
+| Mode | Host proof and submitter | Second wait | Empty compute |
+|---|---|---|---|
+| control | shared | all arrived | enabled |
+| wait | shared | early when certified | enabled |
+| empty | shared | all arrived | skipped |
+| both | shared | early when certified | skipped |
+
+```bash
+mkdir -p build
+python -m async_moe.ep8 build/replicas.json
+python tools/prepare.py sglang build/stock --time-aware --adaptive-slots
+for mode in control wait empty both; do
+  python -m experiments.prepare_overlap "build/ov-$mode" --mode "$mode" --adaptive-slots || exit 1
+  python -m integrations.sglang.launch async --runtime "build/ov-$mode" --check || exit 1
+  python -m integrations.sglang.launch rawopt --runtime "build/ov-$mode" \
+    --layout build/replicas.json --check || exit 1
+done
+```
+
+Compare `both` to `stock` for the net change against the existing
+implementation. Compare to `control` to hold the host work and native
+submitter fixed. Compare `both` to `wait` and `empty` individually to
+measure the contribution of the other change. Use the same build on all
+ranks. For example, run the two commands below in **separate** starts.
+
+```bash
+python -m integrations.sglang.launch async --runtime build/ov-both --model "$MODEL"
+python -m integrations.sglang.launch rawopt --runtime build/ov-both \
+  --model "$MODEL" --layout build/replicas.json --adaptive-slots 2 --adaptive-budget \
+  --placement-log-dir build/placement-both
+```
+
+To check BF16 outputs on the same physical routes, build
+`python -m experiments.prepare_audit build/check --overlap both --adaptive-slots`
+and follow the [separate audit procedure](verify.md). Its additional
+dispatch and FFN work excludes it from performance measurements.
+
+## CPU checks
+
+```bash
+python -m pytest -q experiments/test_overlap.py experiments/test_gate_replay.py
+python -m experiments.gate_replay observations.npz --overlap
+```
+
+The [recording format](gate.md#how-many-rows-could-actually-start-early)
+uses 34-expert timelines. The replay changes only visibility at graph 1.
+It cannot estimate the execution cost of empty-node updates.
+
+On the two historical recordings the two policies below admit the same
+forwards. The earlier threshold changes the size and timing of the
+second plan. Empty is the fraction of eligible graph-1 plans with no
+rows. Early rows are the share of all multi-source rows issued by that
+graph before the last active source arrived. Head start is the median
+lead time of nonempty early second plans. The replay adds no scheduling
+delay.
+
+| Workload | Wait | Eligible | Empty | Early rows | Head start |
+|---|---|---:|---:|---:|---:|
+| AgentX | Seven | 131 / 286 | 12.47% | 15.16% | 0.816 ms |
+| AgentX | Bounded two-notice | 131 / 286 | 26.04% | 8.66% | 1.234 ms |
+| OpenSWE | Seven | 120 / 520 | 19.84% | 13.24% | 0.579 ms |
+| OpenSWE | Bounded two-notice | 120 / 520 | 27.98% | 8.52% | 0.938 ms |
+
+An earlier second wait provides more lead time but schedules fewer
+rows. Retained work can still spill into the all-arrived graphs. Only
+a [whole-service comparison](service.md) includes the next attention
+layer and the resulting changes to batching.

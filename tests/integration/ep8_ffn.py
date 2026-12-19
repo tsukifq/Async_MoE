@@ -222,11 +222,12 @@ def run(ep, rank, layout):
     submitted_waits = []
     delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
     drain_mode = getattr(rows, "DRAIN_MODE", None)
-    if drain_mode:
+    overlap_mode = getattr(rows, "OVERLAP_MODE", None)
+    if drain_mode or overlap_mode:
         # All six choices can stay at the same receiver in these tail cases.
         # The 4096 pair needs both drain slots even after the tighter proof.
         boundary = 2847 if width == 32 else 3025
-        drain_cases = (
+        shapes = (
             (2, 3072),
             (2, 4096),
             (3, 4096),
@@ -235,7 +236,15 @@ def run(ep, rank, layout):
             (4, 4096),
             (8, 2048),
         )
-        cases.extend((0,) * (8 - n) + (size,) * n for n, size in drain_cases)
+        drain_cases = [(0,) * (8 - n) + (size,) * n for n, size in shapes]
+        if overlap_mode:
+            # At k=4, k+2 leaves too many possible rows for one drain.
+            # Waiting for seven notices certifies the same three graphs.
+            uneven = (
+                (768,) * 7 + (3072,) if width == 32 else (512, 768, 896, 896, 896, 896, 1024, 3072)
+            )
+            drain_cases.append(uneven)
+        cases.extend(drain_cases)
         primary = [e for e in range(32) if physical.count(e) == 1][:6]
         concentrated = torch.tensor(primary, device="cuda")
     fresh = False
@@ -256,7 +265,7 @@ def run(ep, rank, layout):
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture)
-    elif drain_mode:
+    elif drain_mode or overlap_mode:
         from sglang.srt.layers.moe import deepep_row_submit_ep8 as submitter
 
         original = submitter._submit
@@ -290,7 +299,7 @@ def run(ep, rank, layout):
                 forced = None
                 if feedback and step >= 43:
                     forced = past_ids if bias is None else next_ids
-                if drain_mode and step >= len(cases) - len(drain_cases):
+                if (drain_mode or overlap_mode) and step >= len(cases) - len(drain_cases):
                     forced = concentrated
                 x, logical, gates, expected = inputs(n, rank, step, hot, forced=forced)
                 main = logical // 32 * width + logical % 32
@@ -336,18 +345,38 @@ def run(ep, rank, layout):
         if submitted_waits[-4:] != expected or any(row[-1] for row in submitted_waits[:-4]):
             raise AssertionError(f"Unexpected second-gate submissions {submitted_waits}")
         report.update(notice_delta=delta, fresh=fresh, waits=submitted_waits)
-    if drain_mode:
+    if drain_mode or overlap_mode:
         gates = [7, 7, 6, 3, 7, 5, 2]
-        graphs = [3, 3, 4, 7, 4, 5, 5] if drain_mode == "seven" else [2, 3, 3, 6, 2, 4, 4]
+        early = overlap_mode in ("wait", "both")
+        original = drain_mode == "seven" or bool(overlap_mode)
+        graphs = [3, 3, 4, 7, 4, 5, 5] if original else [2, 3, 3, 6, 2, 4, 4]
         expected_waits = [(k, n, 1) for k, n in zip(gates, graphs, strict=True)]
         if drain_mode != "short":
             # Three 4096-token sources need two drain graphs after two early
             # plans. Keep the second wait at eight if shortening removed one.
-            extra = (0, 0, 7 if drain_mode == "seven" else 0, 7, 0, 7, 7)
+            extra = (0, 0, 7 if original else 0, 7, 0, 7, 7)
+            if overlap_mode:
+                extra = (0, 0, 7, 5, 0, 7, 4) if early else (0,) * 7
             expected_waits = [(*row, k) for row, k in zip(expected_waits, extra, strict=True)]
+        if overlap_mode:
+            expected_waits.append((4, 3, 1, 7 if early else 0))
         if submitted_waits[-len(drain_cases) :] != expected_waits:
             raise AssertionError(f"Unexpected drain submissions {submitted_waits}")
-        report.update(drain_mode=drain_mode, waits=submitted_waits)
+        report["waits"] = submitted_waits
+        if overlap_mode:
+            skip = overlap_mode in ("empty", "both")
+            for lease in lanes._ffn_pool.pool.leases:
+                row = lease.row
+                if bool(row.empty_node_update) != skip:
+                    raise AssertionError("Unexpected empty-node setting")
+                if skip and (
+                    row._node_templates.shape != (8, 2, 6, 40)
+                    or row._node_updates_ready.item() != 1
+                ):
+                    raise AssertionError("Incomplete empty-slot node templates")
+            report.update(overlap_mode=overlap_mode, skip_empty=skip)
+        else:
+            report["drain_mode"] = drain_mode
     if feedback:
         if feedback_updates != 3 or feedback._history.accepted != feedback_updates:
             raise AssertionError("Expected three complete feedback samples")

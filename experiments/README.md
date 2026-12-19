@@ -25,6 +25,10 @@ neutral placement with the first threshold plus two notices. See the
 [per-start reader](results.md#reading-the-aggregate-file) for the paired
 directions.
 
+The [combined schedule](overlap.md) tests the same proof on both the
+32- and 34-expert paths. It keeps graph count fixed and independently
+controls whether an empty graph executes its six compute nodes.
+
 ## Start on a CPU
 
 From this branch, with Python 3.10 or later, run

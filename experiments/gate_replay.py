@@ -6,14 +6,37 @@ from pathlib import Path
 
 import numpy as np
 
+from async_moe.ep8 import first_live_gate, slot_budget
 from experiments.drain import seven_gate
+from experiments.overlap import overlap_budget
 from experiments.replay import _array, recording, run
 from experiments.scheduling import second_gate
 
 POPCOUNT = np.array([i.bit_count() for i in range(256)])
 
 
-def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False, wait_seven=None):
+def _overlap_gates(tokens):
+    # Replay recordings use 34 physical experts. The service also supports 32.
+    budget = slot_budget(
+        tokens,
+        rank=0,
+        local_tokens=tokens[0],
+        capacity=4096,
+        topk=6,
+        batch_capacity=28288,
+        eager=1,
+        num_experts=34,
+    )
+    if budget is None:
+        return None
+    first = first_live_gate(tokens, 3072)
+    selected = overlap_budget(tuple(tokens), first, budget, 34, 28288)
+    return (first, selected[2]) if len(selected) == 3 else None
+
+
+def opportunity(
+    data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False, wait_seven=None, overlap=False
+):
     """Replan graph 1 only. The first graph and all later waits stay fixed.
 
     Use signed nanoseconds relative to the receiver's last active source.
@@ -22,7 +45,12 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
     """
     if type(delta) is not int or delta not in (1, 2) or type(fresh) is not bool:
         raise ValueError("Expected a notice delta of one or two and a boolean fresh flag")
-    if wait_seven not in (None, "seven", "short-seven") or (wait_seven and (fresh or delta != 1)):
+    if (
+        type(overlap) is not bool
+        or wait_seven not in (None, "seven", "short-seven")
+        or (overlap and wait_seven)
+        or ((overlap or wait_seven) and (fresh or delta != 1))
+    ):
         raise ValueError("Choose a single second wait for replay")
     if type(overhead_us) is not int or not 0 <= overhead_us <= 1_000_000:
         raise ValueError("Expected a delay between zero and one second in microseconds")
@@ -33,7 +61,9 @@ def opportunity(data, arrivals, plan_end, *, delta=1, overhead_us=0, fresh=False
     arrivals = _array(arrivals, (*shape, 8), -(2**60), 2**60, "arrival times", np.int64)
     plan_end = _array(plan_end, shape, -(2**60), 2**60, "first plan end", np.int64)
     masks = _array(data["masks"], (*shape, 8), 0, 255, "masks", np.uint8).copy()
-    if wait_seven:
+    if overlap:
+        choices = [_overlap_gates(row) for row in q.tolist()]
+    elif wait_seven:
         choices = [seven_gate(row, compact=wait_seven == "short-seven") for row in q.tolist()]
     else:
         choices = [second_gate(row, delta) for row in q.tolist()]
@@ -94,6 +124,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--delta", type=int, choices=(1, 2), default=1)
     group.add_argument("--wait-seven", choices=("seven", "short-seven"))
+    group.add_argument("--overlap", action="store_true", help="Use the bounded two-notice policy")
     parser.add_argument("--overhead-us", type=int, default=0)
     parser.add_argument("--fresh", action="store_true", help="Also require a new source notice")
     args = vars(parser.parse_args())

@@ -71,3 +71,11 @@ def test_seventh_notice_replay():
     assert shorter == fixed
     with pytest.raises(ValueError, match="single second"):
         opportunity(data, arrival, end, fresh=True, wait_seven="seven")
+
+
+def test_bounded_two_notice_replay():
+    data, arrival, end = timeline()
+    assert opportunity(data, arrival, end, overlap=True) == opportunity(data, arrival, end, delta=2)
+    for other in ({"delta": 2}, {"fresh": True}, {"wait_seven": "seven"}):
+        with pytest.raises(ValueError, match="single second"):
+            opportunity(data, arrival, end, overlap=True, **other)

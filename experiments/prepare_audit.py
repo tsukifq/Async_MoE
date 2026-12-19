@@ -6,9 +6,11 @@ from pathlib import Path
 
 from experiments.build import apply_patch, build
 from experiments.drain import MODES
+from experiments.overlap import MODES as OVERLAP_MODES
 from experiments.prepare_drain import install_drain
 from experiments.prepare_feedback import install_feedback
 from experiments.prepare_gate import install_gate
+from experiments.prepare_overlap import install_overlap
 
 
 def install_audit(tree, args):
@@ -35,6 +37,8 @@ def install_audit(tree, args):
         install_feedback(tree, args)
     elif args.drain:
         install_drain(tree, args.drain)
+    elif args.overlap:
+        install_overlap(tree, args.overlap)
     apply_patch(tree, "verify-ffn.patch")
     moe = tree / "sglang/srt/layers/moe"
     if args.adaptive_slots:
@@ -49,6 +53,7 @@ def main():
     group.add_argument("--delta", type=int, choices=[0, 1, 2])
     group.add_argument("--gain", type=int, choices=[0, 4, 8, 16, 32])
     group.add_argument("--drain", choices=MODES)
+    group.add_argument("--overlap", choices=OVERLAP_MODES)
     parser.add_argument("--fresh", action="store_true")
     parser.add_argument("--skip-empty", action="store_true")
     parser.add_argument("--first-rows", type=int, choices=[0, 64, 3072])
