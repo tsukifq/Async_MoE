@@ -228,6 +228,44 @@ The replay fixes the offered tokens even when a wider service would
 evict a prefix. It cannot capture the [cost of losing KV capacity](memory.md),
 time a transfer or predict a change in request throughput.
 
+### Does the attention correction help choose which weights to move?
+
+The live block router can see an estimate of attention skew. The slower
+placement controller uses smoothed expert counts. We tried adding the
+block scores to its predicted rank loads in a separate CPU experiment.
+
+On each multi-source step, for each sending rank multiply its score for
+each receiver by its number of blocks (tokens divided by 128, rounded
+up). Sum by layer and receiver over the same completed observation window.
+Use that vector as an offset to the projected load before computing the
+owner-to-receiver gap. Apply the same smoothing as for route counts.
+For two-window confirmation, normalize each offset by that window's mean
+expert load. Keep traffic coverage, admission gates, transfer limits,
+eviction costs and the router itself unchanged.
+
+The table shows the change in the sum of remaining peaks relative to
+the same initial layout and controller without the offset. Lower is
+better. The three trials use the attention correction alone, the volume
+score alone, or their sum. The learned tables came from AgentX warmups.
+The correction-only trial shows the number of changes for comparison.
+
+| Trace | Initial layout | Copies, original → correction | Correction | Volume | Both |
+|---|---|---:|---:|---:|---:|
+| AgentX | 33 learned | 0 → 0 | 0% | 0% | 0% |
+| AgentX | 34 learned | 0 → 0 | 0% | 0% | 0% |
+| AgentX | 33 neutral | 527 → 513 | +0.095% | −0.347% | −0.342% |
+| AgentX | 34 neutral | 910 → 913 | +0.184% | −0.080% | +0.087% |
+| OpenSWE | 33 learned | 207 → 207 | +0.055% | +0.069% | +0.094% |
+| OpenSWE | 34 learned | 347 → 347 | −0.049% | −0.012% | −0.034% |
+| OpenSWE | 33 neutral | 295 → 316 | +0.053% | +0.053% | +0.150% |
+| OpenSWE | 34 neutral | 543 → 522 | +0.0003% | +0.019% | +0.074% |
+
+The attention correction did not consistently improve placement. It
+describes the current forward, and a slot serves many later forwards.
+We kept this trial out of the service. This experiment concerns the
+slow choice of weights. The [fixed-table comparison](timing.md) separately
+tests attention-aware choices among replicas already in memory.
+
 ### Which rows compete for the same receiver?
 
 An expert with a replica can still have a lower score on the primary.
