@@ -182,6 +182,8 @@ python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference
 
 [统一调度实验](overlap.md)同时覆盖每卡 32、33 和 34 个物理专家。同一个决策先检查第七路是否安全，再尝试比首轮门槛多等两路。依据是每卡 token 数、实际首轮门槛和剩余图容量。三种宽度都能独立开关空图计算。用 `python -m experiments.prepare_overlap build/ov --mode both --adaptive-slots` 构建组合版。另有 `control`、`wait` 和 `empty` 三个对照。
 
+[整模组合对照](overlap.md#service-results-against-the-default-schedule)用原始异步调度作为基线，两边加载相同的固定单槽表。组合版对 AgentX 的请求吞吐变化为 +0.13%（−0.18%、+0.44%），对 OpenSWE 为 −0.22%（−0.55%、+0.10%）。两组都没有一致方向。前面 34 槽通用表的单项增益不能直接相加。
+
 ## 先在 CPU 上试跑
 
 在本分支的仓库根目录，用 Python 3.10 或更新版本运行

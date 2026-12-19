@@ -123,6 +123,27 @@ def test_matched_placement_cohort(workload, learned, online):
         compare(block + read_block("online", workload))
 
 
+@pytest.mark.parametrize(
+    "workload,experiment,rate,requests,warmup",
+    [
+        ("agentx-heldout", "overlap33", 0.14, 0.13, 0.37),
+        ("openswe", "overlap33", -0.22, -0.22, -0.06),
+    ],
+)
+def test_combined_schedule_against_stock(workload, experiment, rate, requests, warmup):
+    data = read_block(experiment, workload)
+    assert {r["variant"] for r in data} == {"stock", "both"}
+    assert all(r["reference"] == "stock" for r in data)
+    assert all(not r["score_replacements"] for r in data)
+    for count, include, expected in (
+        (False, False, rate),
+        (True, False, requests),
+        (True, True, warmup),
+    ):
+        values = compare(data, requests=count, include_warmup=include)
+        assert round(next(r[3] for r in values if r[0] == "both"), 2) == expected
+
+
 def test_swe_breakdown_compares_the_same_fresh_work():
     block = read_block("breakdown", "swe-rebench")
     assert len(block) == 10

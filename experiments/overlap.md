@@ -116,6 +116,43 @@ in `wait` and `both`. In `control` and `empty` it kept the original
 all-arrived wait. The [combined service audit](verify.md#second-early-graph-and-empty-slot-updates-together)
 also covers weight publication through the peer inbox.
 
+## Service results against the default schedule
+
+Compare each width with its own unmodified asynchronous schedule
+(`stock`). The combined schedule (`both`) includes the additional host
+proof, second wait, and device updates for empty slots. Both arms
+share the 4,096-token chunk, native communication library and model.
+Replica experiments freeze a previously learned AgentX table and
+use the same time-aware router on both sides.
+
+For each workload and width we ran two pairs of independent services
+in opposite order. AgentX uses 384 disjoint warmup requests, followed
+by two passes of 384 requests. The first stock start is also part of
+the [67 GiB block](h20-memory-repeat.csv). OpenSWE uses 16 warmup
+requests and 1,312 scored requests with 262,144 KV tokens per rank.
+The two stock starts also serve as controls for the standalone
+OpenSWE placement study. Some other experiments ran between paired
+starts. Treat reused services as one measurement.
+
+| Workload | Local experts | KV tokens/rank | Stock fresh/s | Both fresh/s | Requests/s change [A, B] | P95 change |
+|---|---:|---:|---:|---:|---:|---:|
+| AgentX | 33 | 2,560,000 | 28,811 | 28,852 | +0.13% [−0.18, +0.44] | −0.78% |
+| OpenSWE | 33 | 262,144 | 16,613 | 16,576 | −0.22% [−0.55, +0.10] | +0.30% |
+
+The single-replica pairs went in opposite directions for each workload.
+Including client warmup changes the request-rate deltas to +0.37%
+and −0.06%. The OpenSWE services processed exactly the same number
+of fresh tokens. Across both AgentX starts the combined version
+processed 1,792 more fresh tokens (+0.012%). Its fresh throughput
+increased 0.14%. The [earlier changes on a neutral table](gate.md#h20-service-comparison-on-the-neutral-table)
+had a different control that already ran the new submitter. Their
+separate gains should not be added to each other.
+
+```bash
+python -S -m experiments.compare_starts overlap33 agentx-heldout --requests
+python -S -m experiments.compare_starts overlap33 openswe --requests --include-warmup
+```
+
 ## CPU checks
 
 ```bash
