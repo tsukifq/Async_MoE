@@ -1,8 +1,9 @@
 import csv
+import sys
 
 import pytest
 
-from experiments.compare_memory import MEASUREMENTS, compare
+from experiments.compare_memory import MEASUREMENTS, compare, compare_repeats, main
 
 
 def sample(variant, **changes):
@@ -35,16 +36,59 @@ def test_published_runs(budget):
     with MEASUREMENTS.open(newline="") as stream:
         rows = [row for row in csv.DictReader(stream) if int(row["limit_mib"]) == budget]
     results = compare(rows, "direct", budget)
-    assert set(results) == {"direct", "eplb", "async", "frozen", "adaptive"}
+    assert set(results) == {"direct", "eplb", "async", "frozen", "adaptive", "frozen1", "adaptive1"}
+    policies = {row["variant"]: row for row in rows}
+    for name in ("adaptive", "adaptive1"):
+        assert policies[name]["warm_replacements"] == policies[name]["score_replacements"] == "0"
+    for name in ("adaptive", "frozen"):
+        assert int(policies[name + "1"]["kv_tokens"]) > int(policies[name]["kv_tokens"])
     for row in rows:
         assert (int(row["requests"]), int(row["prompt"])) == (768, 48_601_818)
         counts = (int(row[field]) for field in ("changed", "same_cache", "same_cache_changed"))
         changed, same, both = counts
         assert 0 <= both <= min(changed, same) and same + changed - both <= 768
+        assert 0 < float(row["gap_s"]) < 6
         data = results[row["variant"]]
         request_ratio = 1 + data["req_s_pct"] / 100
         fresh_ratio = 1 + data["fresh_pct"] / 100
         assert request_ratio * fresh_ratio == pytest.approx(1 + data["fresh_tokens_s_pct"] / 100)
+
+
+def test_repeat_pools_elapsed_time_and_preserves_paired_directions():
+    slow = {"first_s": "10", "second_s": "10", "seconds": "20"}
+    a = [sample("async"), sample("one", **slow), sample("unique")]
+    b = [sample("one"), sample("async", **slow)]
+    out = compare_repeats([a, b])
+    assert list(out) == ["async", "one"]
+    assert out["one"]["per_start_pct"] == [-50, 100]
+    assert out["one"]["req_s_pct"] == 0
+    assert out["one"]["req_s"] == pytest.approx(40 / 30)
+    with pytest.raises(ValueError, match="shared"):
+        compare_repeats([a, [sample("async"), sample("other")]])
+    with pytest.raises(ValueError, match="KV capacity"):
+        compare_repeats([a, [sample("async"), sample("one", kv_tokens=300000)]])
+    with pytest.raises(ValueError, match="across starts"):
+        compare_repeats([a, [sample("async", context=200000), sample("one", context=200000)]])
+    with pytest.raises(ValueError, match="at least two"):
+        compare_repeats([a])
+
+
+def test_repeat_cli_requires_separate_blocks(monkeypatch, tmp_path, capsys):
+    first, second = (tmp_path / name for name in ("first.csv", "second.csv"))
+    for path, seconds in [(first, 6), (second, 4)]:
+        with path.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=sample("async"))
+            writer.writeheader()
+            writer.writerow(sample("async"))
+            writer.writerow(sample("one", seconds=5 + seconds, second_s=seconds))
+    args = ["compare", "--csv", str(first), "--repeat"]
+    monkeypatch.setattr(sys, "argv", [*args, str(second)])
+    main()
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("one "))
+    assert line.split()[1:] == ["2.000", "+0.00%", "-9.09%", "+11.11%"]
+    monkeypatch.setattr(sys, "argv", [*args, str(first)])
+    with pytest.raises(SystemExit):
+        main()
 
 
 def test_more_fresh_work_can_hide_a_slowdown():

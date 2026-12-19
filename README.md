@@ -94,6 +94,9 @@ With the [adaptive adapter](docs/adaptive.md), launch `rawopt` with
 For a one-replica layout, use `--adaptive-slots 1`. After warmup, drain requests and [export the learned map](docs/adaptive.md#reuse-a-learned-placement).
 Pass that map as `--layout` on the next launch. Omit `--adaptive-slots`
 to keep the weights in place while continuing to route between replicas.
+For online replacement, [peer staging](docs/adaptive.md#optional-peer-staging)
+reduces transfer workspace on the tested H20 node. Check the time per
+update and the KV capacity on your own workload.
 
 ## Release measurements
 

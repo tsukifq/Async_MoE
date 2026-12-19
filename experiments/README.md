@@ -29,7 +29,11 @@ The [equal-memory comparison](memory.md) changes the KV allocation to fit
 each policy into the same per-GPU budget. At 67 GiB, the learned layout
 and block router gained 4.97% in requests per second over async on AgentX.
 At 53.5 GiB, the same policy lost 49.90% as long prefixes were evicted.
-The controller published zero replacements at both budgets.
+The controller published zero replacements at both budgets. The
+[single-replica follow-up](memory.md#one-physical-replica-per-gpu) retained
+a 4.00% gain over async at 53.5 GiB with fixed weights. At the same limit,
+reserving the default online staging space and reducing KV capacity again
+cost 42.65% relative to async, with no committed updates.
 
 The [workload switch](switch.md) checks whether continued updates pay
 for themselves when one server moves from AgentX to OpenSWE and back.

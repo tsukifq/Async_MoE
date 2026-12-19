@@ -65,15 +65,71 @@ def compare(rows, reference="async", limit_mib=54_784):
     return services
 
 
+def compare_repeats(blocks, reference="async", limit_mib=54_784):
+    """Pool matching policies over independent, complete service starts.
+
+    Each block has its own reference. Only policies present in every
+    block are paired. A pooled rate uses total requests over total time.
+    """
+    blocks = [list(rows) for rows in blocks]
+    if len(blocks) < 2:
+        raise ValueError("Supply at least two independent blocks")
+    checked = [compare(rows, reference, limit_mib) for rows in blocks]
+    indexed = [{row["variant"]: row for row in rows} for rows in blocks]
+    shared = set.intersection(*(set(group) for group in indexed))
+    if len(shared) < 2:
+        raise ValueError("Need at least one shared policy alongside the reference")
+    signature = ("context", "warm_requests", "requests", "prompt")
+    if len({tuple(int(rows[reference][k]) for k in signature) for rows in indexed}) != 1:
+        raise ValueError("Workload or context changed across starts")
+    ref_s = sum(float(rows[reference]["seconds"]) for rows in indexed)
+    results = {}
+    for name in indexed[0]:
+        if name not in shared:
+            continue
+        group = [rows[name] for rows in indexed]
+        if len({int(row["kv_tokens"]) for row in group}) != 1:
+            raise ValueError(f"KV capacity changed between starts of {name}")
+        seconds = sum(float(row["seconds"]) for row in group)
+        results[name] = {
+            "req_s": sum(int(row["requests"]) for row in group) / seconds,
+            "req_s_pct": 100 * (ref_s / seconds - 1),
+            "per_start_pct": [data[name]["req_s_pct"] for data in checked],
+        }
+    return results
+
+
+def _rows(path, limit):
+    with path.open(newline="") as stream:
+        return [row for row in csv.DictReader(stream) if int(row["limit_mib"]) == limit]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", default="async")
     parser.add_argument("--limit-mib", type=int, default=54_784)
     parser.add_argument("--csv", type=Path, default=MEASUREMENTS)
+    parser.add_argument(
+        "--repeat",
+        action="append",
+        type=Path,
+        default=[],
+        help="Pool only policies shared with this additional block, repeatable",
+    )
     args = parser.parse_args()
-    with args.csv.open(newline="") as stream:
-        rows = (row for row in csv.DictReader(stream) if int(row["limit_mib"]) == args.limit_mib)
-        results = compare(rows, args.reference, args.limit_mib)
+    paths = [args.csv, *args.repeat]
+    if len({p.resolve() for p in paths}) != len(paths):
+        parser.error("Use a separate file for each independent block")
+    blocks = [_rows(p, args.limit_mib) for p in paths]
+    if args.repeat:
+        results = compare_repeats(blocks, args.reference, args.limit_mib)
+        print(f"Reference {args.reference}   Sampled peak limit {args.limit_mib} MiB/GPU")
+        print("Common policy   Req/s   Req/s Δ    Each start vs its own reference")
+        for key, data in results.items():
+            pairs = "  ".join(f"{delta:+.2f}%" for delta in data["per_start_pct"])
+            print(f"{key:13} {data['req_s']:7.3f}  {data['req_s_pct']:+7.2f}%   {pairs}")
+        return
+    results = compare(blocks[0], args.reference, args.limit_mib)
     print(f"Reference {args.reference}   Sampled peak limit {args.limit_mib} MiB/GPU")
     print("Policy       Hit     Req/s    Req/s Δ   Fresh Δ   Fresh/s Δ   P95 Δ    Incl. warmup Δ")
     for name, data in results.items():

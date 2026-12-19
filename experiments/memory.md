@@ -11,13 +11,13 @@ rank than the asynchronous service without replicas.
 
 An additional replica slot on every layer stores 43 × (24 MiB + 6 KiB)
 of weights and scales, or 1.008 GiB per GPU. Two slots require 2.016 GiB.
-Online replacement also uses two staging buffers totaling 192.05 MiB per
-GPU. The measured service difference includes other runtime allocations.
+Online replacement uses two staging buffers totaling 192.05 MiB per GPU
+by default or a [single peer-visible buffer](../docs/adaptive.md#optional-peer-staging)
+of 96.02 MiB. The measured service difference includes other runtime allocations.
 On a 32+2 layout, changing `--adaptive-slots` from two to one changes how many
 replicas may move. Both settings still allocate two physical slots per layer.
 The development adapter also accepts a true 32+1 layout generated with
-`python -m async_moe.ep8 build/one.json --replicas 1`. The original
-measurements below used 32 or 34 local experts.
+`python -m async_moe.ep8 build/one.json --replicas 1`. The original five-policy block below used 32 or 34 local experts.
 
 For this model and the explicit SWA ratio of 0.1, the runtime estimated
 7,086.75 bytes per additional full token including proportional pools.
@@ -139,14 +139,51 @@ the asynchronous executor's memory footprint. Both services store two
 redundant experts per GPU per layer. Compare `frozen` with `async` to
 evaluate the combined cost and benefit of the replicas and their router.
 
+## One physical replica per GPU
+
+We learned an independent one-replica layout on the 384 warmup requests
+starting from the public ring. This preparation published 246 replacements
+in nine waves and ended with no pending work. A snapshot contains 344
+replica slots across 43 layers. We started separate services from the
+same snapshot, one with the weights fixed (`frozen1`) and one with the
+controller and default transfer enabled (`adaptive1`). Both kept time-aware
+block routing. Each repeated the warmup and two scored passes above.
+The warmup that produced the snapshot is excluded from serving times.
+
+These later starts reuse the earlier public and 32-expert reference
+measurements. They were collected after that block. We reran `adaptive1`
+at 67 GiB because the initial warmup had a device sampling gap of
+6.025 seconds, above the six-second limit used for this comparison.
+The replacement run used a separate device sampler.
+
+| Budget | Policy | KV tokens/rank | Peak MiB | Hit rate | Seconds | Req/s | vs direct | vs async | P95 (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 67 GiB | frozen1 | 2,560,000 | 68,262 | 84.75% | 260.93 | 2.943 | +12.68% | +3.77% | 32.26 |
+| 67 GiB | adaptive1 | 2,442,240 | 68,338 | 84.76% | 257.54 | 2.982 | +14.16% | +5.14% | 35.26 |
+| 53.5 GiB | frozen1 | 552,960 | 54,542 | 84.51% | 271.96 | 2.824 | +7.07% | +4.00% | 32.43 |
+| 53.5 GiB | adaptive1 | 421,888 | 54,376 | 80.51% | 493.21 | 1.557 | −40.96% | −42.65% | 36.58 |
+
+The controller published **zero** replacements at both budgets. It kept
+monitoring logical load and reserved workspace. The 67 GiB timing
+difference between the two starts cannot be attributed to moving weights.
+With one frozen slot the service retained most of the two-slot throughput
+at 67 GiB and recovered 159,744 KV tokens per rank at 53.5 GiB.
+
+At 53.5 GiB `frozen1` processed just 3,072 more fresh tokens than
+`async`. The smaller pool of `adaptive1` added 1,946,112 fresh tokens
+relative to `frozen1`, including 1,695,488 on a single attention rank.
+That concentration explains why a four-point change in the aggregate hit
+rate warrants a closer look at the slowest rank. When including warmup,
+`frozen1` gained 4.34% over direct in this tight group.
+
 ## Deciding how many slots to reserve
 
 For a similar service, measure prefix reuse and the busiest rank's
 fresh work under a representative mix of concurrent requests. Compare
-the two physical layouts under the intended per-device budget. For
+the physical layouts under the intended per-device budget. For
 these AgentX sessions, choose the learned layout when the smaller KV
-pool sustains the hit rate. The 32-expert executor was the fastest
-measured option under the tight limit.
+pool sustains the hit rate. The single frozen replica outperformed the 32-expert path in this
+follow-up under the tight limit.
 
 To see how little headroom there is, assume the 67 GiB frozen service
 retains its 4.92% fresh-token rate advantage over async. At the measured
@@ -170,6 +207,13 @@ They cannot measure solution accuracy.
 python -m experiments.compare_memory --limit-mib 68608 --reference direct
 python -m experiments.compare_memory --limit-mib 54784 --reference async
 ```
+
+With a second CSV for independent starts, add `--repeat` followed by
+its path. The reader pools the policies common to both files. It uses
+total requests divided by total scored time, shows the separate paired
+deltas, and checks that a policy kept its KV capacity. Keep each file's
+reference in its own block. Per-start percentiles cannot recover the
+latency distribution of the pooled requests.
 
 The reader checks the memory ceiling, context, workload totals and
 per-pass arithmetic. The service audit separately matched request IDs,

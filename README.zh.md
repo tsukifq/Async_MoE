@@ -70,6 +70,8 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 
 按[动态放置说明](docs/adaptive.md)构建适配器。启动 `rawopt` 时加 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`，允许控制器根据历史访问量分批调整两个冗余槽。预热完成且请求排空后，[导出布局](docs/adaptive.md#reuse-a-learned-placement)。下次启动将 `--layout` 指向导出的文件，省略 `--adaptive-slots` 即可固定权重位置并保留在线分流。
 
+单槽布局允许在线调整时用 `--adaptive-slots 1`。在八卡 H20 上还可加 [`--peer-staging`](docs/adaptive.md#optional-peer-staging) 减少换权缓冲区和通信工作区。小批次换权耗时可能增加，建议在相同显存预算下比较缓存命中率和请求吞吐。
+
 ## 发布版测量
 
 下表保留发布版的测量结果。开发分支另行配对重启，加入了公版 EPLB 对照，见[开发版结果与限制](experiments/README.zh.md#八卡端到端结果)。
