@@ -210,6 +210,16 @@ Both paired changes reversed sign on restart. The online gains above
 include placement and routing together. We found no consistent net
 throughput gain from the attention estimator alone.
 
+## Reusing the warmup placement
+
+A [separate check of 24 earlier starts](replicas.md#holding-the-starting-placement-fixed)
+matched every physical slot at the start of scoring. Continuing to update
+the layout changed throughput by −0.56% on AgentX with disjoint warmup
+tasks, +0.16% on OpenSWE and +0.18% on SWE-rebench, all relative to using
+the same learned layout with updates disabled. The earlier starts are in
+a [separate file](h20-replica-history.csv). Use the `matched` experiment
+to read them.
+
 ## Changing the second FFN wait
 
 The [32-start scheduling block](gate.md#h20-service-comparison-on-the-neutral-table)

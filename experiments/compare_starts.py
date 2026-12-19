@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 MEASUREMENTS = Path(__file__).with_name("h20.csv")
+HISTORY = MEASUREMENTS.with_name("h20-replica-history.csv")
 STARTS = ("a", "b")
 
 
@@ -74,6 +75,17 @@ def compare(rows, reference=None, *, include_warmup=False):
     return summary
 
 
+def read_block(experiment, workload):
+    """Keep earlier matched starts separate from the later online measurements."""
+    path = HISTORY if experiment == "matched" else MEASUREMENTS
+    with path.open(newline="") as stream:
+        return [
+            r
+            for r in csv.DictReader(stream)
+            if r["experiment"] == experiment and r["workload"] == workload
+        ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", help="Experiment column, e.g. online")
@@ -83,13 +95,8 @@ def main():
         "--include-warmup", action="store_true", help="Count client warmup work and time"
     )
     args = parser.parse_args()
-    with MEASUREMENTS.open(newline="") as stream:
-        rows = [
-            r
-            for r in csv.DictReader(stream)
-            if r["experiment"] == args.experiment and r["workload"] == args.workload
-        ]
     try:
+        rows = read_block(args.experiment, args.workload)
         results = compare(rows, args.reference, include_warmup=args.include_warmup)
     except ValueError as error:
         parser.error(str(error))

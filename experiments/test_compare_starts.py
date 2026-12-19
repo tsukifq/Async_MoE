@@ -5,7 +5,7 @@ from collections import defaultdict
 
 import pytest
 
-from experiments.compare_starts import MEASUREMENTS, compare
+from experiments.compare_starts import MEASUREMENTS, compare, read_block
 
 
 def rows():
@@ -86,3 +86,23 @@ def test_all_published_blocks():
     held = compare(blocks["online", "agentx-heldout"], reference="async")
     gain = next(r[3] for r in held if r[0] == "time")
     assert round(gain, 2) == 3.66
+
+
+@pytest.mark.parametrize(
+    ("workload", "learned", "online"),
+    [
+        ("agentx-heldout", 4.09, -0.56),
+        ("openswe", 1.07, 0.16),
+        ("swe-rebench", -0.65, 0.18),
+    ],
+)
+def test_matched_placement_cohort(workload, learned, online):
+    block = read_block("matched", workload)
+    assert len(block) == 8
+    vs_generic = {r[0]: r[3] for r in compare(block, reference="generic")}
+    vs_frozen = {r[0]: r[3] for r in compare(block, reference="frozen")}
+    assert round(vs_generic["frozen"], 2) == learned
+    assert round(vs_frozen["adaptive"], 2) == online
+    assert len(compare(block, include_warmup=True)) == 4
+    with pytest.raises(ValueError):
+        compare(block + read_block("online", workload))

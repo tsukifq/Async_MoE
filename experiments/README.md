@@ -40,6 +40,11 @@ controls whether an empty graph executes its six compute nodes.
 The `async` rate includes the first two designs together. Moving to
 online replicas also changes memory, physical routing and placement.
 The [frozen-table controls](timing.md) isolate some of those effects.
+In a [separate cohort of 24 starts](replicas.md#holding-the-starting-placement-fixed),
+keeping the same router and replacing the generic table with one learned
+in warmup changed throughput by +4.09% on AgentX with disjoint roots,
++1.07% on OpenSWE and −0.65% on SWE-rebench. Continuing to update the
+learned layout gave small, mixed results.
 
 ## Start on a CPU
 

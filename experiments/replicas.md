@@ -1,0 +1,119 @@
+# What do the two extra expert slots buy?
+
+[Protocol](service.md) · [Online runs](results.md) · [Router controls](timing.md) · [Placement protocol](../docs/adaptive.md)
+
+A learned layout can pay for its memory on AgentX. We also measured a
+smaller benefit on OpenSWE and a throughput loss on SWE-rebench. A fixed
+layout still makes a new physical routing decision for each 128-token
+block. Freezing the weights leaves that decision active.
+
+All comparisons here use one H20 node, DeepSeek V4 Flash FP8, TP8, EP8,
+attention DP8, 4,096 tokens per rank and one greedy output token. Throughput
+is total fresh tokens divided by total client time. P95 pools individual
+requests before calculating the quantile. The two starts per policy are
+a check on direction. They give limited evidence about variability across
+deployments. The two AgentX warmups share the same scored prompts.
+
+## Increment over asynchronous execution
+
+In the [online block](h20.csv), `async` already runs asynchronous dispatch,
+FFN scheduling and return. The `time` path adds two replica slots per
+rank in each layer, a block router with an attention cost estimate and an
+adaptive placement controller. Both starts learn from the same generic
+initial layout. Order B reverses order A.
+
+| Workload | Scored rate | A, B | Scored P95 | Rate including warmup | Scored copies A, B |
+|---|---:|---:|---:|---:|---:|
+| AgentX, repeated roots | +4.41% | +4.95%, +3.87% | −8.53% | +2.76% | 0, 0 |
+| AgentX, disjoint roots | +3.66% | +3.74%, +3.58% | −5.19% | +2.51% | 0, 0 |
+| OpenSWE | +1.68% | +1.29%, +2.07% | −3.34% | +0.86% | 322, 327 |
+| SWE-rebench | −1.31% | −1.89%, −0.72% | +3.39% | −2.73% | 215, 217 |
+
+The warmup column adds both the fresh work and the measured client time
+of the warmup. Model loading, cache flushes and explicit GC are excluded.
+Scored copies count published weight replacements summed across 43 layers.
+AgentX with disjoint roots learned 453 and 457 copies on 27 warmup roots.
+Neither process moved another weight while serving the 32 scored roots.
+The total gain over public DeepEP 2.6 direct, +12.57% in that case,
+includes the +8.59% already measured with `async`.
+
+## Holding the starting placement fixed
+
+We rechecked [24 earlier service starts](h20-replica-history.csv) covering
+37,560 scored requests including repetitions. This is a separate cohort.
+We matched request ID, pass, prompt length and rank, validated cache counts,
+checked service exits and GPU samples, and reconstructed every committed
+layout from the placement logs. The four arms used identical capacities
+and warmup inputs within a workload.
+
+* `async` uses 32 experts per rank.
+* `generic` has 32 primaries and two fixed generic replicas with the
+  time-aware router.
+* `frozen` has the same router and loads the layout from its paired
+  adaptive warmup. It keeps that table across warmup and scoring.
+* `adaptive` learns from the generic table during warmup and continues
+  measuring and updating during scoring.
+
+In all six frozen/adaptive pairs, all 11,696 physical entries matched
+at the start of scoring, including 688 replica slots. There were no
+pending transfers. AgentX needed a different snapshot for each pair.
+Both adaptive AgentX starts ran before their frozen counterparts.
+OpenSWE and SWE-rebench reversed that order in the second pair. The
+comparison includes the cost of collecting counts, planning, copying
+and publishing. Service restarts can also change batching and timings.
+
+| Workload | async | generic | frozen | adaptive | frozen vs async | frozen vs generic [A, B] |
+|---|---:|---:|---:|---:|---:|---:|
+| AgentX, disjoint roots | 27,838 | 27,925 | 29,067 | 28,904 | +4.41% | +4.09% [+3.47, +4.72] |
+| OpenSWE | 16,583 | 16,621 | 16,799 | 16,826 | +1.30% | +1.07% [+1.79, +0.36] |
+| SWE-rebench | 11,091 | 11,095 | 11,023 | 11,043 | −0.61% | −0.65% [−0.74, −0.56] |
+
+The fixed generic and learned services share the same 34-slot runtime.
+Their difference measures the benefit of choosing the replica contents
+and locations for the workload. The frozen path used about 2.1–2.2 GiB
+more per GPU than `async`, and the adaptive path used about 2.9 GiB more.
+These are differences in the mean of the two sampled peak allocations
+for each service, with the KV budget held constant within a workload.
+Counting the client warmup, frozen vs async changed throughput by
++2.96%, +0.65% and −1.48% respectively. A reused snapshot assumes a
+prior warmup has already paid for learning it.
+
+| Continuing online vs frozen | Rate [A, B] | Pooled P95 | Scored copies A, B | Mean seconds saved per start |
+|---|---:|---:|---:|---:|
+| AgentX, disjoint roots | −0.56% [−0.75, −0.37] | −3.41% | 0, 0 | −1.42 |
+| OpenSWE | +0.16% [−0.96, +1.30] | +1.35% | 310, 302 | +0.52 |
+| SWE-rebench | +0.18% [+1.49, −1.14] | −0.48% | 220, 211 | +0.45 |
+
+The two workloads that did move weights during scoring changed direction
+on restart. On SWE-rebench the per-start P95 rose 0.26% and 0.15% while
+the pooled P95 fell 0.48%. A quantile of combined samples can behave
+differently from either per-start change. The evidence for a sustained
+advantage from continuing to move weights is weak.
+
+```bash
+python -S -m experiments.compare_starts online agentx-heldout --reference async --include-warmup
+python -S -m experiments.compare_starts matched agentx-heldout --reference generic
+python -S -m experiments.compare_starts matched openswe --reference frozen
+python -S -m experiments.compare_starts matched swe-rebench --reference async
+```
+
+## What the time signals add
+
+The [same-table routing controls](timing.md#h20-service-results-with-a-frozen-table)
+used an AgentX snapshot on both workloads. Moving from primary-only to
+volume-based assignment helped on AgentX (+4.71%) and lost on OpenSWE
+(−0.56%). A layout learned on one workload can be a poor fit for another.
+
+Adding the attention estimate to volume routing changed throughput by
+−0.11% and −0.02% respectively. Both results reversed sign on restart.
+A [replay](timing.md) changed 0.212% and 0.072% of multi-source routing
+positions. It reduced the peak unfinished rows by 0.350% and 0.084%
+under recorded arrival and completion times.
+
+Adding [lagged FFN feedback](feedback.md) to the online path changed
+the four scored rates by −0.38%, +0.24%, −0.97% and −0.02% in the first
+table's order. The +0.24% came with a 4.65% increase in P95. The router
+estimates relative attention cost. Actual remaining attention time is
+unobserved. Placement updates use historical logical demand, coverage
+and projected load gaps. These measurements do not establish a service
+speedup from a time signal alone.
