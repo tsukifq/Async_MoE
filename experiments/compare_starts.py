@@ -46,27 +46,31 @@ def paired_rows(rows):
     return runs
 
 
-def rates(pair, include_warmup):
-    tokens, spans = [], []
+def rates(pair, include_warmup, *, requests=False):
+    """Pool identical offered requests when different KV pools change fresh work."""
+    unit = "requests" if requests else "fresh"
+    work, spans = [], []
     for start in STARTS:
         row = pair[start]
-        n, seconds = int(row["fresh"]), float(row["seconds"])
+        n, seconds = int(row[unit]), float(row["seconds"])
+        if n <= 0:
+            raise ValueError(f"Invalid {unit} for {row['variant']} {start}")
         if include_warmup:
-            warm, duration = int(row["warm_fresh"]), float(row["warm_s"])
+            warm, duration = int(row[f"warm_{unit}"]), float(row["warm_s"])
             if warm <= 0 or not 0 < duration < math.inf:
                 raise ValueError(f"Invalid warmup for {row['variant']} {start}")
             n, seconds = n + warm, seconds + duration
-        tokens.append(n)
+        work.append(n)
         spans.append(seconds)
-    return (sum(tokens) / sum(spans), *(n / s for n, s in zip(tokens, spans)))
+    return (sum(work) / sum(spans), *(n / s for n, s in zip(work, spans)))
 
 
-def compare(rows, reference=None, *, include_warmup=False):
+def compare(rows, reference=None, *, include_warmup=False, requests=False):
     """Return pooled rates and the pooled, first and second start changes in percent."""
     runs = paired_rows(rows)
     if reference is not None and reference not in runs:
         raise ValueError(f"Unknown reference {reference!r} for this selection")
-    values = {name: rates(pair, include_warmup) for name, pair in runs.items()}
+    values = {name: rates(pair, include_warmup, requests=requests) for name, pair in runs.items()}
     summary = []
     for name, current in values.items():
         ref = reference or runs[name]["a"]["reference"]
@@ -94,13 +98,19 @@ def main():
     parser.add_argument(
         "--include-warmup", action="store_true", help="Count client warmup work and time"
     )
+    parser.add_argument(
+        "--requests", action="store_true", help="Measure completed requests per second"
+    )
     args = parser.parse_args()
     try:
         rows = read_block(args.experiment, args.workload)
-        results = compare(rows, args.reference, include_warmup=args.include_warmup)
+        results = compare(
+            rows, args.reference, include_warmup=args.include_warmup, requests=args.requests
+        )
     except ValueError as error:
         parser.error(str(error))
-    print(f"{'variant':20} {'control':16} {'fresh tok/s':>12} {'pooled':>9} {'a':>9} {'b':>9}")
+    unit = "requests/s" if args.requests else "fresh tok/s"
+    print(f"{'variant':20} {'control':16} {unit:>12} {'pooled':>9} {'a':>9} {'b':>9}")
     for name, control, rate, pooled, first, second in results:
         print(
             f"{name:20} {control:16} {rate:12,.2f} {pooled:+8.2f}% {first:+8.2f}% {second:+8.2f}%"

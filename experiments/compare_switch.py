@@ -14,7 +14,8 @@ def matched_phases(rows, policies=POLICIES):
     """Check per-phase pairs before pooling any spans across service starts."""
     if len(policies) != 2 or not all(policies) or len(set(policies)) != 2:
         raise ValueError("Select a distinct reference and candidate")
-    trials = {}
+    trials, capacities, sampling = {}, {}, {}
+    budgets = set()
     for row in rows:
         variant = row["variant"]
         if variant not in policies:
@@ -30,8 +31,23 @@ def matched_phases(rows, policies=POLICIES):
             raise ValueError(f"Bad counts or time for {variant} {start} {phase}")
         if not math.isclose(fresh / seconds, float(row["fresh_tokens_s"]), abs_tol=0.001):
             raise ValueError(f"Inconsistent rate for {variant} {start} {phase}")
+        if "limit_mib" in row:
+            limit, context, kv = (int(row[k]) for k in ("limit_mib", "context", "kv_tokens"))
+            peak = float(row["peak_service_gib"]) * 1024
+            gap = float(row["gap_s"])
+            if not (0 < context <= kv and 0 < peak <= limit and 0 < gap < math.inf):
+                raise ValueError(f"Invalid KV capacity or memory samples for {variant} {start}")
+            if capacities.setdefault(variant, kv) != kv:
+                raise ValueError(f"KV capacity changed for {variant}")
+            if sampling.setdefault((variant, start), (peak, gap)) != (peak, gap):
+                raise ValueError(f"Inconsistent service samples for {variant} {start}")
+            budgets.add((limit, context))
+        else:
+            budgets.add(None)
         trial[key] = (n, prompt, fresh, seconds)
 
+    if len(budgets) > 1:
+        raise ValueError("Memory budget or context changed between phases or starts")
     signatures = set()
     for start, trial in trials.items():
         if len(trial) != len(PHASES) * len(policies):

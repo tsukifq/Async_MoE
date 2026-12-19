@@ -261,12 +261,16 @@ EPLB, then compare the short SWE-rebench requests with the asynchronous
 python -S -m experiments.compare_starts online agentx-heldout --reference eplb
 python -S -m experiments.compare_starts online swe-rebench --reference async
 python -S -m experiments.compare_starts online openswe --include-warmup
+python -S -m experiments.compare_starts switch agentx-openswe-agentx --requests --include-warmup
 ```
 
 The [reader](compare_starts.py) checks that starts are paired, uses each
 row's control unless overridden, and prints pooled and individual changes.
 It refuses to mix experiments. The optional warmup calculation adds client
-work and time to the score. Changing the reference here affects only
+work and time to the score. Use `--requests` for completed requests
+per second, especially if different KV capacities change how many
+tokens need prefill. This flag also counts the warmup requests when
+used with `--include-warmup`. Changing the reference here affects only
 the throughput comparison. Token differences in the underlying CSV
 still refer to the recorded control.
 

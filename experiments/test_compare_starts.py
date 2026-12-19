@@ -45,6 +45,21 @@ def test_score_by_matching_starts_and_summed_intervals():
     assert both[3] == pytest.approx(50)
 
 
+def test_request_mode_counts_warmup_and_exposes_extra_prefill_work():
+    data = rows()
+    for row in data:
+        if row["variant"] == "test":
+            row["fresh"] = "150"
+            row["fresh_tokens_s"] = str(150 / float(row["seconds"]))
+    assert compare(data)[1][3] == pytest.approx(200)
+    assert compare(data, requests=True)[1][2:] == pytest.approx((4, 100, -50, 200))
+    both = compare(data, requests=True, include_warmup=True)[1]
+    assert both[2:4] == pytest.approx((24 / 10, 50))
+    for key in ("requests", "warm_requests"):
+        with pytest.raises(ValueError):
+            compare([dict(r, **{key: 0}) for r in data], requests=True, include_warmup=True)
+
+
 @pytest.mark.parametrize(
     "update",
     [

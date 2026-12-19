@@ -108,6 +108,35 @@ def test_more_fresh_tokens_can_mask_longer_service_time(monkeypatch, tmp_path, c
     assert "-16.67%" in output
 
 
+def test_budget_is_shared_but_capacity_depends_on_the_policy():
+    data = [
+        dict(
+            r,
+            limit_mib=81920,
+            context=245760,
+            kv_tokens=500000 if r["variant"] == "frozen" else 400000,
+            gap_s=2.01,
+        )
+        for r in rows()
+        if r["variant"] in ("frozen", "adaptive")
+    ]
+    assert matched_phases(data) == matched_phases(rows())
+    for key, value in (
+        ("limit_mib", 81921),
+        ("context", 245759),
+        ("kv_tokens", 100),
+        ("kv_tokens", 501000),
+        ("peak_service_gib", 80.1),
+        ("peak_service_gib", 67),
+        ("gap_s", "nan"),
+    ):
+        with pytest.raises(ValueError):
+            matched_phases([{**data[0], key: value}, *data[1:]])
+    del data[0]["limit_mib"]
+    with pytest.raises(ValueError, match="Memory budget"):
+        matched_phases(data)
+
+
 def test_reject_invalid_or_mixed_start_data():
     data = [row for row in rows() if row["variant"] == "frozen" or row["variant"] == "adaptive"]
     for invalid in ([], data[1:], data + data[:1]):

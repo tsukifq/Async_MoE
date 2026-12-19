@@ -115,6 +115,14 @@ For a different set of phase measurements, specify `--csv` and select
 two variant names with `--reference` and `--candidate`. Match the
 start identifiers and all three phases within that file.
 
+For a per-GPU budget comparison, add `limit_mib`, `context`,
+`kv_tokens` and `gap_s` to the phase CSV. Repeat each service's
+highest observed `peak_service_gib` and largest measurement gap in
+seconds on every phase. The reader checks that the selected policies
+use the same limit and context, that each service fits, and that each
+policy keeps its KV capacity across restarts. Policies can have
+different KV capacities. Sampling can miss peaks between observations.
+
 ```bash
 python -S -m experiments.compare_switch
 python -S -m experiments.compare_switch --requests
