@@ -266,6 +266,40 @@ def _rank_work(left, right):
     return [ranks[r] for r in sorted(ranks)]
 
 
+def _latency_tail(left, right, threshold):
+    """Compare both arms at one client latency threshold on matched requests."""
+    ranks = {}
+    equal_cache = []
+    for a, b in zip(left, right, strict=True):
+        # Completions can be recorded in a different order on each service.
+        right_times = dict(zip(b.requests, b.latency, strict=True))
+        for key, seconds in zip(a.requests, a.latency, strict=True):
+            rank = a.requests[key][1]
+            if rank not in ranks:
+                ranks[rank] = {"rank": rank, "left": 0, "right": 0, "both": 0}
+            counts = ranks[rank]
+            old = seconds >= threshold
+            new = right_times[key] >= threshold
+            counts["left"] += old
+            counts["right"] += new
+            counts["both"] += old and new
+            if a.cache[key] == b.cache[key]:
+                equal_cache.append((seconds, right_times[key]))
+    matched_p95 = None
+    if equal_cache:
+        before, after = np.quantile(equal_cache, 0.95, axis=0)
+        matched_p95 = {
+            "left_s": float(before),
+            "right_s": float(after),
+            "change_pct": float(100 * (after / before - 1)),
+        }
+    return {
+        "left_p95_s": threshold,
+        "at_or_above_by_rank": [ranks[k] for k in sorted(ranks)],
+        "same_cache_p95": matched_p95,
+    }
+
+
 def paired(left, right):
     diff = differences(left, right)
     a, b = pool(left), pool(right)
@@ -277,6 +311,7 @@ def paired(left, right):
         **changes,
         "hit_change_pp": b["hit_pct"] - a["hit_pct"],
         "by_rank": _rank_work(left, right),
+        "latency_tail": _latency_tail(left, right, a["p95_s"]),
         **diff,
     }
 

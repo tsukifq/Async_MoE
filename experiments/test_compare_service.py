@@ -156,6 +156,41 @@ def test_rank_work_preserves_offsetting_cache_hits(tmp_path):
     assert by_rank(repeated)[0]["lost_cached"] == 24
 
 
+def test_tail_matches_request_keys_and_uses_the_left_threshold(tmp_path):
+    a = run(tmp_path, "a")
+    path = write(tmp_path, "b", update={"finished_s": 7, "cached": 50})
+    header, *rows = path.read_text().splitlines()
+    path.write_text("\n".join([header, *reversed(rows)]) + "\n")
+    b = read_run(path)
+    out = summarize({"a": [a], "b": [b]}, by_pass=True)
+
+    def tail(group):
+        return group["pairs"]["a_to_b"]["pooled"]["latency_tail"]
+
+    sample = tail(out)
+    assert sample["left_p95_s"] == pytest.approx(3.9)
+    assert sample["at_or_above_by_rank"] == [
+        {"rank": 0, "left": 0, "right": 1, "both": 0},
+        {"rank": 1, "left": 1, "right": 1, "both": 1},
+    ]
+    assert sample["same_cache_p95"] == {"left_s": 3.9, "right_s": 3.9, "change_pct": 0}
+    one = tail(out["passes"]["one"])
+    assert one["left_p95_s"] == pytest.approx(3.95)
+    two = tail(out["passes"]["two"])
+    assert two["at_or_above_by_rank"][0]["both"] == 1
+    assert two["same_cache_p95"]["right_s"] == 2
+
+
+def test_tail_with_no_equal_cache_returns_null(tmp_path):
+    a = run(tmp_path, "a")
+    path = write(tmp_path, "b")
+    header, *rows = [json.loads(line) for line in path.read_text().splitlines()]
+    path.write_text("\n".join(json.dumps(r) for r in [header, *[dict(r, cached=21) for r in rows]]))
+    pair = summarize({"a": [a], "b": [read_run(path)]})["pairs"]["a_to_b"]["pooled"]
+    assert pair["same_cache"] == 0
+    assert pair["latency_tail"]["same_cache_p95"] is None
+
+
 def test_pass_zero_fresh_is_explicit(tmp_path):
     file = write(tmp_path, "ref")
     rows = [json.loads(line) for line in file.read_text().splitlines()]

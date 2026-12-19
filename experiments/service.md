@@ -154,6 +154,15 @@ gained. A net change near zero can hide large losses on one rank.
 These totals describe input work. They cannot determine GPU idle time
 or the duration of an attention kernel.
 
+Each pair's `latency_tail` uses the left service's P95 as one threshold
+for both arms. For each rank, `at_or_above_by_rank` counts requests at
+or above that threshold on the left, on the right and in both. Ties
+count in full. The pooled comparison uses a single pooled threshold.
+`same_cache_p95` recomputes both percentiles on just the paired requests
+with equal cached lengths. It is null for an empty subset. Requests
+outside the subset can still affect queues, so this comparison cannot
+isolate execution cost. Use `--by-pass` to locate a change in one phase.
+
 Each arm also reports `client_activity` from the request send and finish
 times. Multiple concurrent requests on the same DP rank count as one
 active rank. `ranks_s` gives seconds by number of ranks with outstanding
