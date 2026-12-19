@@ -1,0 +1,106 @@
+# Do live replica updates help when the workload changes?
+
+[Replica controls](replicas.md) · [Service protocol](service.md) · [Per-start totals](h20.csv) · [Phase measurements](h20-switch.csv)
+
+## One service across three phases
+
+Each start used the same eight H20s, DeepSeek V4 Flash FP8, TP8, EP8,
+attention DP8, DeepEP 2.6 direct and a 4,096-token chunk per rank.
+We kept the context limit at 1,048,576 and the server's KV budget at
+3,125,504 tokens throughout. This gives OpenSWE a different budget than in its
+[standalone comparison](results.md). Compare variants within this run.
+
+Warm up on 384 AgentX requests from 27 disjoint roots, then freeze GC.
+Run the following in order without restarting the server.
+
+| Phase | Requests | Prompt tokens | Workload |
+|---|---:|---:|---|
+| before | 384 | 24,300,909 | AgentX, 32 scored roots |
+| switch | 1,312 | 131,394,702 | OpenSWE, eight queues |
+| return | 384 | 24,300,909 | Repeat the first phase |
+
+Flush the prefix cache at each boundary. Keep the placement and
+controller history throughout. No workload label or boundary signal
+goes to the controller. AgentX uses synthetic tokens reproducing the
+lengths, dependencies and branching of the sessions. The score sums
+client spans across phases, excluding warmup, loading and cache flushes.
+Throughput divides total fresh tokens by those spans. P95 pools request
+latencies. Every request generated one greedy token.
+
+## Six policies in both orders
+
+The first block covered 12 independent services and 24,960 scored
+requests including repetitions. Order A follows the table. B reverses
+it. Phase rates and the total are fresh tokens per second.
+
+| Policy | Before | Switch | Return | Total | vs direct | P95 (s) | Peak GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| direct | 25,376 | 15,191 | 25,458 | 19,788 | — | 22.524 | 66.57 |
+| eplb | 26,427 | 15,124 | 26,385 | 20,078 | +1.47% | 21.774 | 69.24 |
+| async | 27,747 | 16,509 | 27,869 | 21,570 | +9.00% | 20.362 | 69.18 |
+| neutral | 28,641 | 16,630 | 28,462 | 21,913 | +10.74% | 19.536 | 72.06 |
+| frozen | 28,727 | 16,481 | 28,940 | 21,898 | +10.66% | 19.879 | 71.36 |
+| adaptive | 28,841 | 16,639 | 28,896 | 22,028 | +11.32% | 19.514 | 72.09 |
+
+* `direct` and `eplb` use the public path. EPLB has 16 redundant experts
+  per layer, static dispatch and a rebalance interval of 128 forwards.
+  Both EPLB starts logged eight scored rebalances.
+* `async` uses the 32-expert asynchronous executor. All three remaining
+  policies have 32 primaries and two replicas per rank and layer. They
+  share the time-aware block router. None use lagged FFN feedback.
+* `neutral` learns from the generic layout during warmup and continues
+  updating. Its two warmups published 460 and 447 copies. This is the
+  policy called `time` in the [online block](results.md).
+* `frozen` and `adaptive` load the same snapshot, exported after warmup
+  of the first valid disjoint AgentX run. That earlier warmup had 453
+  published copies in 16 updates. The snapshot uses no scored requests.
+  Only `adaptive` continues to collect counts, plan and update weights.
+
+Relative to `async`, rates rose 1.59% with `neutral`, 1.52% with
+`frozen` and 2.12% with `adaptive`. Their pooled P95 fell 4.06%, 2.37%
+and 4.17%. Including client warmup changes the rate improvements to
+1.26%, 1.45% and 1.81%. Peak GiB is the mean of the highest sampled
+per-GPU usage during each start's scored period. The additional cost
+of `adaptive` over `frozen` was about 0.73 GiB per GPU.
+
+## What changed from the same snapshot?
+
+In both initial pairs, all 11,696 physical entries still matched after
+warmup and immediately before the switch. No copy was pending. The first
+publication came 10.2 and 9.2 seconds into OpenSWE. The controller
+published 361 and 355 copies, leaving 334 and 330 of the 688 replica
+positions different from the snapshot. After returning to AgentX, both
+services restored 144 positions. They finished with 190 and 186 positions
+still different. Published copies can include multiple writes to a slot.
+
+| Adaptive vs frozen | Rate [A, B] | Pooled P95 | Mean seconds saved per start |
+|---|---:|---:|---:|
+| Before the switch | +0.40% [+0.96, −0.16] | +1.96% | +0.42 |
+| OpenSWE | +0.96% [+1.07, +0.85] | −6.00% | +3.13 |
+| Back on AgentX | −0.15% [−0.92, +0.63] | +1.19% | −0.12 |
+| OpenSWE and return together | +0.64% [+0.51, +0.78] | −1.94% | +3.01 |
+| All three phases | +0.59% [+0.60, +0.59] | −1.84% | +3.43 |
+
+The initial pairs saved 3.43 seconds out of 585.79 on average. Fresh
+work changed by about 0.005%. The overall P95 changes by start were
+−0.69% and +0.86%. A pooled quantile can differ from both per-start
+changes. Including warmup, the rate difference was +0.35%.
+
+Even before the first weight move, the two rate differences were in
+the same range as the full-service improvement. That interval includes
+online measurement and planning, and closed-loop services can form
+different batches. It is useful for judging the size of the effect.
+Subtracting that interval's percentage from the OpenSWE result would
+mix workloads and denominators.
+
+Across 4,160 paired requests, `adaptive` and EPLB differed from `direct`
+on 538 and 535 greedy tokens respectively. On the 4,121 requests where
+all three cached lengths agreed, the counts were 533 and 530. The two
+policies changed different requests. Matching these counts cannot
+establish equal model quality. See the [same-route numerical check](verify.md).
+
+```bash
+python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference async
+python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
+python -S -m experiments.compare_starts switch agentx-openswe-agentx --include-warmup
+```

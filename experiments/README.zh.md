@@ -1,6 +1,6 @@
 # 调度实验与后续工作
 
-[English](README.md) · [现有执行路径](../docs/design.md) · [动态副本协议](../docs/adaptive.md)
+[English](README.md) · [现有执行路径](../docs/design.md) · [动态副本协议](../docs/adaptive.md) · [动态调整做过哪些尝试](placement.zh.md)
 
 `dev/async-scheduling` 从公开的 DeepEP 2.6 direct 版本分出。默认启动器不会加载这里的代码。不同实验各自构建 SGLang 目录，默认服务行为保持不变。
 
@@ -94,6 +94,25 @@ python -S -m experiments.compare_starts matched openswe --reference frozen
 ```bash
 python -S -m experiments.compare_starts breakdown swe-rebench --reference primary
 python -S -m experiments.compare_starts breakdown swe-rebench --reference fixed
+```
+
+### 负载切换和选择性恢复
+
+[最初的六组策略对照](switch.md)共 12 次整模启动。每次在同一服务内依次跑 384 条 AgentX、1,312 条 OpenSWE、原来的 384 条 AgentX。只清理前缀缓存，保持路由器、专家位置和统计历史。所有阶段都用同一份大上下文配置。控制器不接收切换通知。
+
+| 策略 | 全程新增 token/s | 比 DeepEP 2.6 direct | 比无副本异步 | 请求 P95 |
+|---|---:|---:|---:|---:|
+| DeepEP 2.6 direct | 19,788 | — | −8.26% | 22.524 s |
+| 公版 EPLB 128 | 20,078 | +1.47% | −6.92% | 21.774 s |
+| 无副本异步 | 21,570 | +9.00% | — | 20.362 s |
+| 从通用表启动并学习 | 21,913 | +10.74% | +1.59% | 19.536 s |
+| 复用已学习表并冻结 | 21,898 | +10.66% | +1.52% | 19.879 s |
+| 复用同一张表并继续换权 | 22,028 | +11.32% | +2.12% | 19.514 s |
+
+最后两行用来检验持续换权的净收益。首段结束时，全部位置仍然相同。两对完整服务的吞吐分别提高 0.60% 和 0.59%，但首段未换权时就有 +0.96% 和 −0.16% 的波动。这个差异需要独立复测。详见[分段汇总](h20-switch.csv)。
+
+```bash
+python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
 ```
 
 ### 调整第二轮 FFN 的启动时机

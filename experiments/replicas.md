@@ -97,6 +97,15 @@ python -S -m experiments.compare_starts matched openswe --reference frozen
 python -S -m experiments.compare_starts matched swe-rebench --reference async
 ```
 
+## A changing workload
+
+In a [three-phase service](switch.md), we ran AgentX, the full OpenSWE
+replay and AgentX again in one process. The initial six-policy comparison
+separates learning from a generic layout, reusing an AgentX snapshot
+and continuing to update that snapshot. The matched comparison checks
+the layout again at the actual switch. The first AgentX phase provides
+an interval with no published changes to gauge variability.
+
 ## What the time signals add
 
 The [same-table routing controls](timing.md#h20-service-results-with-a-frozen-table)

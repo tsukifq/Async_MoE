@@ -1,6 +1,6 @@
 # Scheduling experiments
 
-[中文](README.zh.md) · [Current runtime](../docs/design.md) · [Placement protocol](../docs/adaptive.md)
+[中文](README.zh.md) · [Current runtime](../docs/design.md) · [Placement protocol](../docs/adaptive.md) · [动态调整实验记录](placement.zh.md)
 
 The `dev/async-scheduling` branch keeps the prefill experiments separate from
 the default DeepEP 2.6 direct path. No launcher imports this directory. The
@@ -24,6 +24,11 @@ increased throughput 0.73% on AgentX and 1.17% on OpenSWE at a fixed
 neutral placement with the first threshold plus two notices. See the
 [per-start reader](results.md#reading-the-aggregate-file) for the paired
 directions.
+
+The [workload switch](switch.md) checks whether continued updates pay
+for themselves when one server moves from AgentX to OpenSWE and back.
+The fixed and adaptive services start from one previously learned table.
+Both keep the per-block routing policy enabled.
 
 The [combined schedule](overlap.md) tests the same proof on both the
 32- and 34-expert paths. It keeps graph count fixed and independently

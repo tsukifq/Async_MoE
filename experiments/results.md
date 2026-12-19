@@ -227,6 +227,16 @@ the same learned layout with updates disabled. The earlier starts are in
 a [separate file](h20-replica-history.csv). Use the `matched` experiment
 to read them.
 
+## Switching workloads without restarting
+
+The [three-phase comparison](switch.md) uses 12 services across six
+policies. In each process we scored 384 AgentX requests, 1,312 OpenSWE
+requests and the same 384 AgentX requests again. The 32-expert path
+gained 9.00% over direct. Starting from a generic table and learning
+online gained 10.74%. Starting with a previously learned AgentX table
+gained 10.66% when frozen and 11.32% with updates. The switch report
+checks how much of that difference recurs in paired starts.
+
 ## Changing the second FFN wait
 
 The [32-start scheduling block](gate.md#h20-service-comparison-on-the-neutral-table)
@@ -269,7 +279,10 @@ included here.
 
 The CSV labels `agentx` and `agentx-heldout` correspond to repeated
 and disjoint warmup roots respectively. Both contain the same scored
-request IDs. They should not be pooled as independent tasks.
+request IDs. They should not be pooled as independent tasks. The
+`switch` experiment has its own workload label `agentx-openswe-agentx`.
+Its [per-phase rows](h20-switch.csv) break down the same measurements
+and identify the comparison policy used for each token count.
 
 * `reference` identifies the control for token changes. `equal_cache`
   and `changed_equal_cache` use the two-arm intersection. The table above
