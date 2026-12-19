@@ -36,8 +36,8 @@ for themselves when one server moves from AgentX to OpenSWE and back.
 The fixed and adaptive services start from one previously learned table.
 Both keep the per-block routing policy enabled.
 
-The [combined schedule](overlap.md) tests the same proof on both the
-32- and 34-expert paths. It keeps graph count fixed and independently
+The [combined schedule](overlap.md) tests the same proof on the 32-,
+33- and 34-expert paths. It keeps graph count fixed and independently
 controls whether an empty graph executes its six compute nodes.
 
 ## Status of the three designs
@@ -45,8 +45,8 @@ controls whether an empty graph executes its six compute nodes.
 | Design | In the integrated path | Scope and open questions |
 |---|---|---|
 | [Per-source dispatch and combine](../docs/design.md#one-layer) | Send each activation once per destination. Publish arrivals separately and return each source's completed work independently. | H20 EP8 for whole-model runs. The [callback API](../docs/api.md) has separate EP2, EP4 and EP8 checks. |
-| [Bounded FFN scheduling](../docs/design.md#follow-the-data) | Pool full expert tiles across sources, pad the tail, reuse input scratch and preserve outputs until returns finish. A single source can write directly to GEMM input. | Multiple sources still need a gather. Test earlier second plans and empty slots together on both widths. |
-| [Scheduling replicas around attention](../docs/adaptive.md#what-happens-on-a-forward) | Block routing can use estimated attention costs and optional [lagged FFN progress](feedback.md). Two replaceable replicas per rank and layer can be migrated, published and reused. | The time model predicts cost differences. Exact remaining device time is unavailable. The placement worker uses logical demand, coverage and projected load gaps independently of that estimate. |
+| [Bounded FFN scheduling](../docs/design.md#follow-the-data) | Pool full expert tiles across sources, pad the tail, reuse input scratch and preserve outputs until returns finish. A single source can write directly to GEMM input. | Multiple sources still need a gather. Test earlier second plans and empty slots together across all three widths. |
+| [Scheduling replicas around attention](../docs/adaptive.md#what-happens-on-a-forward) | Block routing can use estimated attention costs and optional [lagged FFN progress](feedback.md). Each rank has room for one or two replicas per layer. The controller can move them and publish the new layout. | The time model predicts cost differences. Exact remaining device time is unavailable. The placement worker uses logical demand, coverage and projected load gaps independently of that estimate. |
 
 The `async` rate includes the first two designs together. Moving to
 online replicas also changes memory, physical routing and placement.
