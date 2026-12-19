@@ -73,6 +73,15 @@ positions different from the snapshot. After returning to AgentX, both
 services restored 144 positions. They finished with 190 and 186 positions
 still different. Published copies can include multiple writes to a slot.
 
+The 144 restorations in each start came from nine publications of 16
+copies. The [recovery policy](../integrations/sglang/adaptive/overlay/srt/layers/moe/adaptive_restore.py)
+compares both tables on the same smoothed logical counts. It enters
+recovery when the original table has at least 75% coverage and leads
+by over five percentage points. After the ninth publication the gap
+was 0.21 and 0.47 percentage points in the two starts. Both fell below
+the 0.5-point continuation threshold. The policy can stop before all
+positions return to their original contents.
+
 | Adaptive vs frozen | Rate [A, B] | Pooled P95 | Mean seconds saved per start |
 |---|---:|---:|---:|
 | Before the switch | +0.40% [+0.96, −0.16] | +1.96% | +0.42 |
@@ -100,6 +109,7 @@ policies changed different requests. Matching these counts cannot
 establish equal model quality. See the [same-route numerical check](verify.md).
 
 ```bash
+python -S -m experiments.compare_switch
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference async
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --include-warmup
