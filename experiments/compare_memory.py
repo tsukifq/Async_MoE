@@ -82,7 +82,9 @@ def compare_repeats(blocks, reference="async", limit_mib=54_784):
     signature = ("context", "warm_requests", "requests", "prompt")
     if len({tuple(int(rows[reference][k]) for k in signature) for rows in indexed}) != 1:
         raise ValueError("Workload or context changed across starts")
-    ref_s = sum(float(rows[reference]["seconds"]) for rows in indexed)
+    ref_s = math.fsum(float(rows[reference]["seconds"]) for rows in indexed)
+    ref_total = math.fsum(data[reference]["with_warmup_s"] for data in checked)
+    ref_fresh = sum(data[reference]["fresh"] for data in checked)
     results = {}
     for name in indexed[0]:
         if name not in shared:
@@ -90,10 +92,17 @@ def compare_repeats(blocks, reference="async", limit_mib=54_784):
         group = [rows[name] for rows in indexed]
         if len({int(row["kv_tokens"]) for row in group}) != 1:
             raise ValueError(f"KV capacity changed between starts of {name}")
-        seconds = sum(float(row["seconds"]) for row in group)
+        seconds = math.fsum(float(row["seconds"]) for row in group)
+        total = math.fsum(data[name]["with_warmup_s"] for data in checked)
+        fresh = sum(data[name]["fresh"] for data in checked)
+        prompt = sum(int(row["prompt"]) for row in group)
         results[name] = {
             "req_s": sum(int(row["requests"]) for row in group) / seconds,
             "req_s_pct": 100 * (ref_s / seconds - 1),
+            "hit_pct": 100 * (1 - fresh / prompt),
+            "fresh_pct": 100 * (fresh / ref_fresh - 1),
+            "fresh_tokens_s_pct": 100 * ((fresh / seconds) / (ref_fresh / ref_s) - 1),
+            "warm_inclusive_rate_pct": 100 * (ref_total / total - 1),
             "per_start_pct": [data[name]["req_s_pct"] for data in checked],
         }
     return results
@@ -128,6 +137,12 @@ def main():
         for key, data in results.items():
             pairs = "  ".join(f"{delta:+.2f}%" for delta in data["per_start_pct"])
             print(f"{key:13} {data['req_s']:7.3f}  {data['req_s_pct']:+7.2f}%   {pairs}")
+        print("Common policy    Hit      Fresh Δ   Fresh/s Δ   Req/s incl. warmup Δ")
+        for name, data in results.items():
+            print(
+                f"{name:13} {data['hit_pct']:6.2f}% {data['fresh_pct']:+9.2f}% "
+                f"{data['fresh_tokens_s_pct']:+9.2f}% {data['warm_inclusive_rate_pct']:+20.2f}%"
+            )
         return
     results = compare(blocks[0], args.reference, args.limit_mib)
     print(f"Reference {args.reference}   Sampled peak limit {args.limit_mib} MiB/GPU")

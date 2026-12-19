@@ -73,6 +73,23 @@ def test_repeat_pools_elapsed_time_and_preserves_paired_directions():
         compare_repeats([a])
 
 
+def test_repeats_pool_work_and_warmup_before_dividing():
+    # The second service does more fresh work and has a slower warmup.
+    blocks = [
+        [sample("async"), sample("other")],
+        [
+            sample("async"),
+            sample("other", seconds=15, second_s=10, warm_s=5, fresh=400, second_fresh=300),
+        ],
+    ]
+    result = compare_repeats(blocks)["other"]
+    assert result["hit_pct"] == pytest.approx(70)
+    assert result["req_s_pct"] == pytest.approx(-20)
+    assert result["fresh_pct"] == pytest.approx(50)
+    assert result["fresh_tokens_s_pct"] == pytest.approx(20)
+    assert result["warm_inclusive_rate_pct"] == pytest.approx(-25)
+
+
 def test_repeat_cli_requires_separate_blocks(monkeypatch, tmp_path, capsys):
     first, second = (tmp_path / name for name in ("first.csv", "second.csv"))
     for path, seconds in [(first, 6), (second, 4)]:

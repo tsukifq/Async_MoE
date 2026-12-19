@@ -238,7 +238,9 @@ python -m experiments.compare_memory --limit-mib 54784 --reference async
 With a second CSV for independent starts, add `--repeat` followed by
 its path. The reader pools the policies common to both files. It uses
 total requests divided by total scored time, shows the separate paired
-deltas, and checks that a policy kept its KV capacity. Keep each file's
+deltas, and checks that a policy kept its KV capacity. The second table
+aggregates work and time before computing hit rate, fresh throughput
+and request throughput including warmup. Keep each file's
 reference in its own block. Per-start percentiles cannot recover the
 latency distribution of the pooled requests.
 
