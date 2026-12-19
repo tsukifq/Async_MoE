@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .ep8 import validate_layout
+from .ep8 import replica_width, validate_layout
 
 
 @dataclass(frozen=True)
@@ -21,17 +21,18 @@ class Snapshot:
 
 def _move(layout, changes, both):
     """Validate the entire candidate before accepting a publication."""
+    width = replica_width(layout)
     candidate = [row.copy() for row in layout]
     seen = set()
     for row in changes:
         if not isinstance(row, list) or len(row) != 5 or any(type(x) is not int for x in row):
             raise ValueError("Invalid replacement record")
         layer, rank, slot, old, new = row
-        if not (0 <= layer < 43 and 0 <= rank < 8 and slot in (32, 33)):
+        if not (0 <= layer < 43 and 0 <= rank < 8 and 32 <= slot < width):
             raise ValueError("Replacement outside replica slots")
-        if not both and slot == 32:
+        if not both and slot != width - 1:
             raise ValueError("Pinned slot changed")
-        index = rank * 34 + slot
+        index = rank * width + slot
         if (layer, index) in seen or layout[layer][index] != old or new == old:
             raise ValueError("Repeated or stale replacement")
         seen.add((layer, index))

@@ -28,7 +28,7 @@ before consuming a reduced token. A destination may still own other work.
 | Dispatch | One expanded destination batch | Per-source publication in a shared communication window |
 | FFN | Consume the merged batch after its dispatch dependency | Form bounded batches of expert rows from visible sources |
 | Combine | Combine after the bulk FFN | Use completion signals to submit eligible returns while other work continues |
-| Replicas | 32 physical experts per rank in the reference measurement | 32 by default, or 32+2 with online selection and optional layout updates |
+| Replicas | 32 physical experts per rank in the reference measurement | 32 by default, or 32+1 / 32+2 with online selection and optional layout updates |
 
 Both systems deduplicate destination ranks, expand routes locally, combine
 local expert contributions and reduce returns at the source. The main
@@ -82,8 +82,8 @@ The smaller [Python API](api.md) exposes the per-source transport separately.
 ## Optional expert replicas
 
 `async` has no extra expert weights. `rawopt` uses 256 logical experts and
-272 physical slots. Each of the eight ranks holds its 32 contiguous primaries
-and two additional experts from remote owners. The [layout builder](../async_moe/ep8.py)
+264 or 272 physical slots. Each of the eight ranks holds its 32 contiguous
+primaries and one or two additional experts from remote owners. The [layout builder](../async_moe/ep8.py)
 rotates the choices across 43 layers, or uses a separate calibration histogram.
 Layouts store a physical-to-logical map. The adapter checks layout shape,
 primary ownership, unique foreign copies and checkpoint shard coverage.
@@ -106,7 +106,7 @@ to this model and hardware. Keep this option separate from baseline runs.
 For a placement diagnostic, add `--primary-only` to `rawopt --model` to load
 the same copies and route every choice to its primary.
 
-The [adaptive controller](adaptive.md) can update the two replica slots
+The [adaptive controller](adaptive.md) can update one or both replica slots
 between forwards. A fixed placement still allows a different physical
 choice for each block. To isolate the cost of moving weights, save a
 learned layout and compare fresh runs with the same starting map.

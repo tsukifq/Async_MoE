@@ -2,7 +2,7 @@
 
 This opt-in experiment targets DeepSeek V4 Flash FP8 prefill, single-node H20,
 TP8, EP8, attention DP8, six routes per token and a 4,096-token per-rank chunk.
-A worker owns 32 permanent experts and two foreign replicas in each of 43 layers.
+A worker owns 32 permanent experts and one or two foreign replicas in each of 43 layers.
 A moving slot changes its contents without changing the shape or address of a
 captured weight tensor. The default integration continues to use the fixed layout.
 
@@ -21,10 +21,21 @@ python -m integrations.sglang.launch rawopt --runtime build/adaptive \
   --placement-log-dir build/profile1
 ```
 
-The prepare flag includes the optional controller. The launch flag selects the
-number of replaceable replica slots per rank and layer. With 1 the first replica
-stays pinned. With 2 both are eligible. Both configurations have 34 physical
-slots. Omitting the launch flag leaves online replacement disabled. Omitting
+The prepare flag includes the optional controller. Choose a physical width
+when generating the layout. The launch flag allows the last one or two slots
+to move within this allocation. Omitting the launch flag freezes the layout.
+
+| Layout argument | Experts per rank | `--adaptive-slots` | Movable slots | Extra weights per GPU |
+|---|---:|---:|---|---:|
+| `--replicas 1` | 33 | 1 | Only replica | 1.008 GiB |
+| `--replicas 2` (default) | 34 | 1 | Second replica | 2.016 GiB |
+| `--replicas 2` | 34 | 2 | Both replicas | 2.016 GiB |
+
+The width is fixed across all layers and ranks for the life of the service.
+A snapshot preserves that width. To free a weight slot, start a new service
+with a narrower layout. The primary partition and top-k stay the same.
+
+Omitting
 the diagnostic directory turns off per-decision file logging. Use a new path
 for each diagnostic run. Placement history lives in memory for one server
 lifetime. A request-cache flush does not reset that history.
@@ -41,7 +52,8 @@ lifetime. A request-cache flush does not reset that history.
    six valid IDs per token per layer, and smooths consecutive windows with
    equal weight. Smaller windows contribute to the next observation.
 3. Coverage is the traffic on replicated logical experts divided by the
-   traffic on the 16 busiest experts per layer, summed over all layers.
+   traffic on the busiest 8 or 16 experts per layer for the chosen physical
+   width, summed over all layers.
    Normal replacement starts below two thirds and pauses at three quarters.
    Projected loads assume a 50/50 split for existing replicas. A candidate
    receives a quarter of its route count plus three quarters of the count
@@ -91,7 +103,7 @@ expert. Use the reference placement manager in a separate control service.
 Each transferred expert contains 24 MiB of FP8 weights plus 6 KiB of
 FP32 scales. A full transfer carries about 768.19 MiB across the eight ranks.
 Two four-expert staging buffers require about 192.05 MiB
-per GPU, in addition to the two permanent replica slots per layer, maps,
+per GPU, in addition to the allocated replica weights, maps,
 runtime allocations and communication workspaces. The histogram is 43 KiB
 per rank. Counting, planning, transfer contention and publication can cost
 more than the FFN imbalance they relieve. No workload identifiers enter the

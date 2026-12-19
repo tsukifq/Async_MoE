@@ -20,7 +20,7 @@ your own FFN.
 | Mode | Execution | Expert placement per GPU and layer |
 |---|---|---|
 | `async` | Pool arrivals by expert and return each source when ready | 32 primaries |
-| `rawopt` | Async execution with block-level replica selection | 32 primaries + 2 replicas, fixed by default |
+| `rawopt` | Async execution with block-level replica selection | 32 primaries + 1 or 2 replicas, fixed by default |
 
 Start with `async`. For `rawopt`, you can enable [attention time estimates](docs/design.md#optional-expert-replicas)
 and [online replica updates](docs/adaptive.md) independently. Both preserve
@@ -69,9 +69,13 @@ python -m integrations.sglang.launch rawopt --runtime build/runtime --check --la
 ```
 
 To serve a local checkpoint, replace `--check` with `--model /path/to/checkpoint`.
-Choose `async` for the 32 primary experts per GPU or `rawopt` for the
-32+2 layout. Both modes run asynchronous prefill. The server
-binds to loopback. In a second terminal, run
+Choose `async` for 32 primary experts per GPU. For `rawopt`, the layout
+above adds two replicas per layer. To allocate just one, create a separate
+layout with `python -m async_moe.ep8 build/one.json --replicas 1` and pass
+`--layout build/one.json`. This saves 1.008 GiB of weights per GPU on
+the reference model. [Check the KV budget](experiments/memory.md) before
+allocating replicas. Both modes run asynchronous prefill and bind to
+loopback. In a second terminal, run
 
 ```bash
 python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
@@ -87,7 +91,7 @@ one of the nine synthetic model probes on the reference machine.
 
 With the [adaptive adapter](docs/adaptive.md), launch `rawopt` with
 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`.
-After warmup, drain requests and [export the learned map](docs/adaptive.md#reuse-a-learned-placement).
+For a one-replica layout, use `--adaptive-slots 1`. After warmup, drain requests and [export the learned map](docs/adaptive.md#reuse-a-learned-placement).
 Pass that map as `--layout` on the next launch. Omit `--adaptive-slots`
 to keep the weights in place while continuing to route between replicas.
 

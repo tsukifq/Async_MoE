@@ -398,7 +398,7 @@ class RowTaskWorkspace:
         w13, s13, w2, s2 = weights
         # The planner and activation kernel place each expert at a BM64 boundary.
         # Both grouped GEMMs must use that layout while recording the slot graph.
-        ep8 = self.num_experts in (32, 34) and self.num_sources == 8
+        ep8 = self.num_experts in (32, 33, 34) and self.num_sources == 8
         with _ep8_block_scope(ep8), contiguous_layout_alignment_scope(64):
             if deep_gemm.get_mk_alignment_for_contiguous_layout() != 64:
                 raise RuntimeError("Async FFN slots require BM64 grouped GEMM alignment")

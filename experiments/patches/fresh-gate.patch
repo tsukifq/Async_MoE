@@ -82,7 +82,7 @@
 -    wave_log=None, LOG_DEPTH: tl.constexpr = 0):
 +    wave_log=None, LOG_DEPTH: tl.constexpr = 0, fresh_arrivals=None):
      tag = tl.load(generation)
-     sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS == 34 else NUM_EXPERTS)
+     sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS > 32 else NUM_EXPERTS)
 @@ -189,3 +189,8 @@
          _update_slot_nodes(node_updates, tl.sum(selected, 0) > 0, node_updates_ready, UPDATE_COUNT)
      if FIXED_PAIR < 0:

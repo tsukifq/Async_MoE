@@ -33,13 +33,13 @@ def metadata(p, device):
     i = torch.int64
     a = torch.arange(256, device=device)
     return SimpleNamespace(
-        physical_to_logical_map_cpu=torch.zeros((L, 272), dtype=i),
-        physical_to_logical_map=torch.zeros((L, 272), device=device, dtype=i),
-        logical_to_all_physical_map=torch.full((L, E, 272), -1, dtype=i, device=device),
-        logical_to_all_physical_map_cpu=torch.full((L, E, 272), -1, dtype=i),
+        physical_to_logical_map_cpu=torch.zeros((L, R * p.shape[2]), dtype=i),
+        physical_to_logical_map=torch.zeros((L, R * p.shape[2]), device=device, dtype=i),
+        logical_to_all_physical_map=torch.full((L, E, R * p.shape[2]), -1, dtype=i, device=device),
+        logical_to_all_physical_map_cpu=torch.full((L, E, R * p.shape[2]), -1, dtype=i),
         logical_to_all_physical_map_num_valid=torch.zeros((L, E), device=device, dtype=i),
         r2_primary_with_padding=torch.nn.functional.pad(
-            (a // 32 * 34 + a % 32).expand(L, -1), (0, 1), value=-1
+            (a // 32 * p.shape[2] + a % 32).expand(L, -1), (0, 1), value=-1
         ),
     )
 
@@ -49,7 +49,7 @@ def generate(l, e, device):
 
     def blob(n, m, k, fp):
         t = torch.arange(n * m, device=device, dtype=torch.int32)
-        val = (expert[:, None] * 1009 + l * 137 + k * 31 + t[None, :] * 7).reshape(34, n, m)
+        val = (expert[:, None] * 1009 + l * 137 + k * 31 + t[None, :] * 7).reshape(len(e), n, m)
         return (val % 256).byte().view(torch.float8_e4m3fn) if fp else val.float().transpose(1, 2)
 
     return (
@@ -60,8 +60,10 @@ def generate(l, e, device):
     )
 
 
-def load():
-    return np.asarray(replica_layout()["physical_to_logical_map"], np.int64).reshape(L, R, 34)
+def load(replicas):
+    return np.asarray(
+        replica_layout(replicas=replicas)["physical_to_logical_map"], np.int64
+    ).reshape(L, R, -1)
 
 
 def check(p, rank, weights, ptr, alt):
@@ -73,11 +75,65 @@ def check(p, rank, weights, ptr, alt):
     snapshot = alt.cpu().numpy()
     for l in range(L):
         for e in range(E):
-            x = e // 32 * 34 + e % 32
+            x = e // 32 * p.shape[2] + e % 32
             a = int(snapshot[l, x])
             assert (p[l].flatten() == e).sum() == 1 + (a >= 0)
             if a >= 0:
-                assert p[l].flat[a] == e and a // 34 != e // 32
+                assert p[l].flat[a] == e and a // p.shape[2] != e // 32
+
+
+def check_width(rank, group, dev, replicas):
+    p = load(replicas)
+    a = torch.empty((L, R * p.shape[2]), device=dev, dtype=torch.int32)
+    meta = metadata(p, dev)
+    weights = {l: generate(l, p[l, rank], dev) for l in range(L)}
+    ptr = [x.data_ptr() for w in weights.values() for x in w] + [a.data_ptr()]
+    set_tables(meta, a, p, True)
+    s = Staging(weights, rank, dist.group.WORLD, 4, audit_group=group, audit=True)
+    rng = np.random.default_rng(431)
+    pol = Policy(budget=32, both=True, per_rank=4, adaptive=False, margin=0.0)
+    check(p, rank, weights, ptr, a)
+    s.warmup(meta, a, p)
+    initial = p.copy()
+    total = 0
+    last = []
+    for t in range(6):
+        changes = pol.update(p, rng.integers(0, 1000, size=(L, E)))[0]
+        if t in (0, 4):
+            changes = changes[:1]
+        if t == 1:
+            # A->B->A ABA transition tests proper versioning, including unused ranks.
+            changes = [(l, d, pos, new, old) for l, d, pos, old, new in last]
+        if t == 2:
+            assert len(changes) == 32
+        total += len(changes)
+        expected = apply(p, changes)
+        s.stage(p, changes)
+        check(p, rank, weights, ptr, a)
+        try:
+            s.stage(p, changes)
+            raise AssertionError("parallel transaction")
+        except ValueError:
+            pass
+        p = s.publish(meta, a)
+        check(p, rank, weights, ptr, a)
+        np.testing.assert_array_equal(p, expected)
+        if t == 1:
+            np.testing.assert_array_equal(p, initial)
+        last = changes
+    if rank == 0:
+        print(
+            json.dumps(
+                {
+                    "backend": dev,
+                    "ranks": 8,
+                    "steps": 6,
+                    "replicas": replicas,
+                    "changes": total,
+                    "ok": True,
+                }
+            )
+        )
 
 
 def trial(rank, tmp, cuda=False):
@@ -94,62 +150,14 @@ def trial(rank, tmp, cuda=False):
         group = dist.group.WORLD
         dev = "cpu"
     try:
-        p = load()
-        a = torch.empty((L, 272), device=dev, dtype=torch.int32)
-        meta = metadata(p, dev)
-        weights = {l: generate(l, p[l, rank], dev) for l in range(L)}
-        ptr = [x.data_ptr() for w in weights.values() for x in w] + [a.data_ptr()]
-        set_tables(meta, a, p, True)
-        s = Staging(weights, rank, dist.group.WORLD, 4, audit_group=group, audit=True)
-        rng = np.random.default_rng(431)
-        pol = Policy(budget=32, both=True, per_rank=4, adaptive=False, margin=0.0)
-        check(p, rank, weights, ptr, a)
-        s.warmup(meta, a, p)
-        initial = p.copy()
-        total = 0
-        last = []
-        for t in range(6):
-            changes = pol.update(p, rng.integers(0, 1000, size=(L, E)))[0]
-            if t in (0, 4):
-                changes = changes[:1]
-            if t == 1:
-                # A->B->A ABA transition tests proper versioning, including unused ranks.
-                changes = [(l, d, pos, new, old) for l, d, pos, old, new in last]
-            if t == 2:
-                assert len(changes) == 32
-            total += len(changes)
-            expected = apply(p, changes)
-            s.stage(p, changes)
-            check(p, rank, weights, ptr, a)
-            try:
-                s.stage(p, changes)
-                raise AssertionError("parallel transaction")
-            except ValueError:
-                pass
-            p = s.publish(meta, a)
-            check(p, rank, weights, ptr, a)
-            np.testing.assert_array_equal(p, expected)
-            if t == 1:
-                np.testing.assert_array_equal(p, initial)
-            last = changes
-        if rank == 0:
-            print(
-                json.dumps(
-                    {
-                        "backend": dev,
-                        "ranks": 8,
-                        "steps": 6,
-                        "changes": total,
-                        "ok": True,
-                    }
-                )
-            )
+        for replicas in (1, 2):
+            check_width(rank, group, dev, replicas)
     finally:
         dist.destroy_process_group()
 
 
-def negatives():
-    p = load()
+def negatives(replicas):
+    p = load(replicas)
 
     def no(fn, *args):
         try:
@@ -164,7 +172,7 @@ def negatives():
     for bad in [
         (0, 0, 32, old, 2),
         (0, 0, 31, 31, unused),
-        (0, 0, 32, old, int(p[0, 1, 33])),
+        (0, 0, 32, old, int(p[0, 1, 32])),
         (0, 0, 32, old + 1, unused),
         (-1, 0, 32, old, unused),
         (0, 0, 32, old, 256),
@@ -197,7 +205,8 @@ def negatives():
 
 
 if __name__ == "__main__":
-    negatives()
+    for replicas in (1, 2):
+        negatives(replicas)
     if "LOCAL_RANK" in os.environ:
         trial(int(os.environ["LOCAL_RANK"]), None, True)
     else:

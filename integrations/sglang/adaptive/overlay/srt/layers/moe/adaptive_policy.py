@@ -2,14 +2,14 @@
 
 import numpy as np
 
-L, R, E, PRIMARY, PHYS = 43, 8, 256, 32, 34
+L, R, E, PRIMARY = 43, 8, 256, 32
 OWNERS = np.arange(E) // PRIMARY
 LAYERS = np.arange(L)
 RANKS = np.arange(R)
 
 
 def validate(p):
-    if p.shape != (L, R, PHYS) or p.dtype.kind not in "iu":
+    if p.shape not in ((L, R, 33), (L, R, 34)) or p.dtype.kind not in "iu":
         raise ValueError("invalid physical layout")
     if not np.all(p[:, :, :PRIMARY] == np.arange(E).reshape(R, PRIMARY)):
         raise ValueError("unstable primary partition")
@@ -21,9 +21,17 @@ def validate(p):
 
 
 def coverage(w, spots):
-    # 1 means that all the 16 heaviest logical experts have a replica.
-    denom = np.partition(w, -16, axis=1)[:, -16:].sum()
+    # Normalize by the best traffic coverage attainable at this physical width.
+    copies = spots.shape[1] * spots.shape[2]
+    denom = np.partition(w, -copies, axis=1)[:, -copies:].sum()
     return float(w[LAYERS[:, None, None], spots].sum() / denom) if denom > 0 else 1.0
+
+
+def victim_slots(cost, both):
+    # The last physical slot is always movable. A second can be pinned.
+    if both:
+        return cost.argmin(axis=-1)
+    return np.full((L, R), cost.shape[-1] - 1, dtype=np.int64)
 
 
 def propose(p, w, budget, both=False, margin=1.0, per_rank=4):
@@ -46,7 +54,7 @@ def propose(p, w, budget, both=False, margin=1.0, per_rank=4):
     projected = native + extra.sum(-1) - displaced
     pressure = np.maximum(0.0, projected[:, None, OWNERS] - projected[:, :, None])
     value = 0.25 * w[:, None, :] + 0.75 * np.minimum(w[:, None, :], pressure)
-    victim = np.argmin(oldval, axis=2) if both else np.ones((L, R), np.int64)
+    victim = victim_slots(oldval, both)
     cost = oldval[LAYERS[:, None], RANKS[None, :], victim]
     gain = value - cost[:, :, None] - margin * w.mean(axis=1)[:, None, None]
     gain[used[:, None, :] | (OWNERS == RANKS[:, None])[None, :, :]] = -1.0
@@ -81,7 +89,7 @@ def apply(p, moves):
     result = p.copy()
     destinations = set()
     for l, d, pos, old, new in moves:
-        if not 0 <= l < L or not 0 <= d < R or pos not in (32, 33) or not 0 <= new < E:
+        if not 0 <= l < L or not 0 <= d < R or not PRIMARY <= pos < p.shape[2] or not 0 <= new < E:
             raise ValueError("illegal patch index")
         if (l, d, pos) in destinations or result[l, d, pos] != old or new == old:
             raise ValueError("stale replacement")

@@ -433,11 +433,11 @@ __global__ __launch_bounds__(1024, 2) void
     if (lane >= step) prefix += v;
   }
   const unsigned primary_rows = __shfl_sync(mask, prefix, 31);
-  // R2 keeps the original warp scan over the 32 primary experts. Decode
-  // the two trailing intervals with uniform loads, including empty tails.
+  // Keep the original warp scan over the 32 primary experts. Decode
+  // up to two trailing intervals with uniform loads, including empty tails.
   const unsigned last_primary = __shfl_sync(mask, end, 31);
   const unsigned extra_start = align_psum_row(last_primary, 64);
-  const unsigned extra_end = params.num_experts == 34 ?
+  const unsigned extra_end = params.num_experts >= 33 ?
       static_cast<unsigned>(params.expert_psum[32]) : extra_start;
   const unsigned extra_prefix = primary_rows + (extra_end >= extra_start ? extra_end - extra_start : 0);
   const unsigned last_start = align_psum_row(extra_end, 64);
@@ -870,7 +870,7 @@ struct SiluAndMulPsumPostQuantKernel {
     const auto num_tokens = static_cast<uint32_t>(M.unwrap());
     const auto num_experts = static_cast<uint32_t>(E.unwrap());
 #ifdef ASYNCEP_WARP_EP8
-    RuntimeCheck((num_experts == 32 || num_experts == 34) && expert_alignment == 64 && hidden_dim == 2048 &&
+    RuntimeCheck((num_experts >= 32 && num_experts <= 34) && expert_alignment == 64 && hidden_dim == 2048 &&
         !kUsePDL && kRoundBF16 && kWarpRowMap && kColumnMajorFP32 && !transposed,
         "warp activation requires BM64 EP8 with FP32 activation scales");
 #endif

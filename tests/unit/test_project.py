@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from async_moe.ep8 import replica_layout
 from benchmarks.agent_sessions import Sample, prompts, summarize
-from integrations.sglang.launch import MODES, environment
+from integrations.sglang.launch import MODES, command, environment
 from tools import prepare
 
 
@@ -48,6 +49,26 @@ def test_both_profiles_always_use_async_prefill(tmp_path):
     assert parent == {"SGLANG_DEEPEP_V2_ASYNC_FFN": "0", "EP_STREAMING_BORROW_INGRESS": "0"}
     with pytest.raises(ValueError, match="Unknown Async MoE mode"):
         environment("unknown", tmp_path, parent)
+
+
+@pytest.mark.parametrize("replicas", (1, 2))
+def test_launch_derives_weight_count_from_the_layout(tmp_path, replicas):
+    path = tmp_path / "layout.json"
+    path.write_text(json.dumps(replica_layout(replicas=replicas)))
+    args = argparse.Namespace(
+        check=False,
+        layout=path,
+        model=tmp_path,
+        port=30000,
+        context=4096,
+        kv_tokens=16384,
+        max_requests=64,
+    )
+    cmd = command(args)
+    assert cmd[cmd.index("--ep-num-redundant-experts") + 1] == str(8 * replicas)
+    args.layout = None
+    cmd = command(args)
+    assert cmd[cmd.index("--ep-num-redundant-experts") + 1] == "0"
 
 
 def _archive(path, name, content):
@@ -104,7 +125,12 @@ def test_upstream_mismatch_leaves_input_and_destination_alone(tmp_path):
 
 
 def test_patch_targets_match_pinned_inputs():
-    for folder in (prepare.ROOT / "native", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
+    for folder in (
+        prepare.ROOT / "native",
+        prepare.SGLANG,
+        prepare.SGLANG / "timing",
+        prepare.SGLANG / "adaptive",
+    ):
         patch = (folder / "hooks.patch").read_text().splitlines()
         old = [s.split(" a/", 1)[1] for s in patch if s.startswith("--- a/")]
         new = [s.split(" b/", 1)[1] for s in patch if s.startswith("+++ b/")]
@@ -190,7 +216,12 @@ def test_token_probe_keeps_each_difference_visible():
 
 
 def test_hook_whitespace_is_a_unified_diff_context_marker():
-    for directory in (prepare.ROOT / "native", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
+    for directory in (
+        prepare.ROOT / "native",
+        prepare.SGLANG,
+        prepare.SGLANG / "timing",
+        prepare.SGLANG / "adaptive",
+    ):
         patch = (directory / "hooks.patch").read_text()
         assert all(line == " " or line == line.rstrip() for line in patch.splitlines())
 

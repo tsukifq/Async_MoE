@@ -30,8 +30,8 @@
  
  import torch.distributed as dist
  from sglang.srt.runtime_context import get_resources
-@@ -29,4 +30,8 @@
-         "EP8 R2 verified rank=%d policy=%s layers=43 experts=34", rank, POLICY)
+@@ -30,4 +31,8 @@
+         "EP8 R%d verified rank=%d policy=%s layers=43 experts=%d", width - 32, rank, POLICY, width)
      if "ep8_route_table" in resources.buffers:
          raise RuntimeError("One model owner per EP8 router lifetime")
 -    resources.buffers["ep8_route_table"] = RouteTable(metadata, rank)
@@ -46,24 +46,24 @@
  @triton.jit(do_not_specialize=["n", "pressure"])
  def _place(ids, alternatives, result, n, pressure, rank: tl.constexpr,
             METHOD: tl.constexpr, GAIN: tl.constexpr, GAP: tl.constexpr, BLOCK: tl.constexpr,
--           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr):
-+           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr, counters=None):
+-           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr, WIDTH: tl.constexpr = 34):
++           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr, counters=None, WIDTH: tl.constexpr = 34):
      i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
      k = tl.arange(0, 8)
      offset = i[:, None] * 6 + k[None, :]
      valid = (i[:, None] < n) & (k[None, :] < 6)
      a = tl.load(ids + offset, valid, other=-1).to(tl.int32)
-     owner = tl.maximum(a, 0) // 34
+     owner = tl.maximum(a, 0) // WIDTH
 +    if counters is not None:
-+        logical = tl.maximum(a, 0) - 2 * owner
++        logical = tl.maximum(a, 0) - (WIDTH - 32) * owner
 +        tl.atomic_add(counters + logical, 1, mask=a >= 0, sem="relaxed")
      other = tl.load(alternatives + a, a >= 0, other=-1)
-     dest = tl.maximum(other, 0) // 34
+     dest = tl.maximum(other, 0) // WIDTH
      # EPLB chooses a physical copy independently for each logical top-k slot.
-@@ -126,7 +129,10 @@
+@@ -127,7 +130,10 @@
              for e, alt in enumerate(values):
                  if alt:
-                     alternatives[l][(e // 32) * 34 + e % 32] = alt - 1
+                     alternatives[l][(e // 32) * self.width + e % 32] = alt - 1
 -        self.alts = torch.tensor(alternatives, device="cuda", dtype=torch.int32).unbind()
 +        self.alt_matrix = torch.tensor(alternatives, device="cuda", dtype=torch.int32)
 +        self.alts = self.alt_matrix.unbind()
@@ -72,12 +72,12 @@
          self.method = {"primary": -1, "block": 0, "volume": 1, "idle": 2, "local": 3}[POLICY]
          self.previous = None
          self.codes = None
-@@ -152,5 +158,5 @@
+@@ -153,5 +159,5 @@
          output = torch.empty_like(ids)
          _place[(triton.cdiv(n, 128),)](
              ids, self.alts[layer], output, n, code,
--            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, num_warps=4)
-+            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, self.counters[layer], num_warps=4)
+-            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, WIDTH=self.width, num_warps=4)
++            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, self.counters[layer], WIDTH=self.width, num_warps=4)
          return output
 --- a/srt/layers/moe/token_dispatcher/deepep_v2_async.py
 +++ b/srt/layers/moe/token_dispatcher/deepep_v2_async.py

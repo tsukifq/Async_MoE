@@ -162,10 +162,10 @@
  ):
 +
 +    if REPLICA_MODE != "off":
-+        if ep_size != 8 or num_physical_experts != 272:
-+            raise ValueError("EP8 R2 static top-k mapping needs 272 physical slots")
++        if ep_size != 8 or num_physical_experts not in (264, 272):
++            raise ValueError("EP8 replica mapping needs 264 or 272 physical slots")
 +        ids = torch.arange(256, device=logical_to_all_physical_map.device, dtype=logical_to_all_physical_map.dtype)
-+        return (ids // 32 * 34 + ids % 32).expand(logical_to_all_physical_map.shape[0], -1).contiguous()
++        return (ids // 32 * (num_physical_experts // ep_size) + ids % 32).expand(logical_to_all_physical_map.shape[0], -1).contiguous()
  
      r = random.Random(seed)
  

@@ -15,7 +15,7 @@ def _retire_parallel(batch_counts, completed, prefix, done, totals, known,
                      eos, error, completed_sources, history_times, generation,
                      iterations, useful, SLOT: tl.constexpr,
                      NUM_SOURCES: tl.constexpr, NUM_EXPERTS: tl.constexpr):
-    sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS == 34 else NUM_EXPERTS)
+    sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS > 32 else NUM_EXPERTS)
     matrix = sources[:, None] * NUM_EXPERTS + experts[None, :]
     fragments = tl.load(batch_counts + matrix, experts[None, :] < NUM_EXPERTS, other=0)
     # totals/known belong to this bank/context descriptor. No concurrent read

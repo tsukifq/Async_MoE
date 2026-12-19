@@ -54,7 +54,7 @@ def test_random_schedules_preserve_coverage_and_order():
     rng = random.Random(142)
     for _ in range(240):
         sources = rng.randint(1, 8)
-        experts = rng.choice([1, 2, 5, 32, 34])
+        experts = rng.choice([1, 2, 5, 32, 33, 34])
         tile = rng.choice([1, 4, 16, 64])
         capacity = tile * rng.randint(1, 2 * experts)
         plan = SlotPlanner(sources, experts, capacity, tile)
@@ -84,7 +84,7 @@ def test_random_schedules_preserve_coverage_and_order():
         assert plan.done and seen == consumed
 
 
-@pytest.mark.parametrize("experts,rows", [(32, 26624), (34, 28288)])
+@pytest.mark.parametrize("experts,rows", [(32, 26624), (33, 27456), (34, 28288)])
 def test_graph_budget_worst_case_and_fallback(experts, rows):
     def budget(counts, local=0, capacity=rows):
         return slot_budget(
@@ -124,21 +124,35 @@ def test_threshold_counts_notifications_including_idle_ranks():
         first_live_gate([1] * 7, 3072)
 
 
-def test_layout_and_histogram():
-    rows = replica_layout()["physical_to_logical_map"]
+@pytest.mark.parametrize("replicas", [1, 2])
+def test_layout_and_histogram(replicas):
+    width = 32 + replicas
+    rows = replica_layout(replicas=replicas)["physical_to_logical_map"]
     mapped = validate_layout(rows, 8)
     for layout, inverse in zip(rows, mapped):
-        assert len(layout) == 272 and len(set(layout)) == 256
-        assert sum(bool(n) for n in inverse) == 16
+        assert len(layout) == 8 * width and len(set(layout)) == 256
+        assert sum(bool(n) for n in inverse) == 8 * replicas
         for expert, replica in enumerate(inverse):
             if replica:
-                assert expert == layout[replica - 1] and expert // 32 != (replica - 1) // 34
+                assert expert == layout[replica - 1] and expert // 32 != (replica - 1) // width
     counts = [[0] * 256 for _ in range(43)]
     counts[0][31] = 100
-    assert validate_layout(replica_layout(counts)["physical_to_logical_map"], 8)[0][31]
-    rows[0][32] = rows[0][33]
+    assert validate_layout(replica_layout(counts, replicas=replicas)["physical_to_logical_map"], 8)[
+        0
+    ][31]
+    rows[0][32] = rows[0][width + 32]
     with pytest.raises(ValueError):
         validate_layout(rows, 8)
     for bad in ([0], [[-1] * 256] * 43, [[True] * 256] * 43):
         with pytest.raises(ValueError):
             replica_layout(bad)
+
+
+def test_replica_count_and_uniform_stride():
+    for n in (0, True, 1.0, 3):
+        with pytest.raises(ValueError):
+            replica_layout(replicas=n)
+    layout = replica_layout(replicas=1)["physical_to_logical_map"]
+    layout[-1] = replica_layout()["physical_to_logical_map"][-1]
+    with pytest.raises(ValueError):
+        validate_layout(layout, 8)

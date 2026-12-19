@@ -11,7 +11,7 @@ Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有�
 | 模式 | 执行方式 | 每卡每层的专家布局 |
 |---|---|---|
 | `async` | 按专家聚合先到的行，按来源提前回传 | 32 个主专家 |
-| `rawopt` | 异步执行，分块选择物理副本 | 32 个主专家和 2 个副本，默认固定布局 |
+| `rawopt` | 异步执行，分块选择物理副本 | 32 个主专家和 1 或 2 个副本，默认固定布局 |
 
 建议先测 `async`。使用 `rawopt` 时可分别开启[注意力耗时估计](docs/design.md#optional-expert-replicas)和[动态换槽](docs/adaptive.md)。逻辑专家选择保持不变，物理分组变化可能影响浮点归约顺序和贪心输出。
 
@@ -44,7 +44,7 @@ python -S -m examples.plan_prefill
 - **按来源到达。** 同一 token 给同一张卡只发送一份激活。接收端按来源发布就绪信号，空来源也会完成协议。
 - **跨来源合并。** 先计算每个专家凑满 64 行的部分，最后再补齐尾块。GPU 在线决定各专家占用的行数，主机利用已有 DP 计数减少空提交。
 - **复用与回传。** 已知只有一个活跃来源时，可以直接写入 GEMM 输入。多来源时聚集本轮要用的行，保留 W2 输出位置映射。计算区与回传区各自遵守复用条件。
-- **可选副本。** 每卡 32 个主专家加 2 个副本。在线路由只在同一逻辑专家的物理副本之间选择。可以额外启用基于前缀与查询量的注意力耗时估计，参数针对当前 H20 配置。
+- **可选副本。** 每层每卡 32 个主专家加 1 或 2 个副本。在线路由只在同一逻辑专家的物理副本之间选择。可以额外启用基于前缀与查询量的注意力耗时估计，参数针对当前 H20 配置。
 
 ## 八卡实验
 
@@ -56,7 +56,7 @@ python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
-将 `--check` 换为 `--model /path/to/checkpoint` 可以启动本机服务。两种模式都使用异步预填充。`async` 每卡使用 32 个主专家，`rawopt` 额外启用 2 个副本。默认示例无需任何特定 trace。另开终端运行会话基准。
+将 `--check` 换为 `--model /path/to/checkpoint` 可以启动本机服务。两种模式都使用异步预填充。`async` 每卡使用 32 个主专家，上面的 `rawopt` 示例每层每卡额外分配 2 个副本。需要给 KV 缓存多留空间时，可运行 `python -m async_moe.ep8 build/one.json --replicas 1`，启动时指定 `--layout build/one.json`。在参考模型上，每卡能省 1.008 GiB 权重显存。默认示例无需任何特定 trace。另开终端运行会话基准。
 
 ```bash
 python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
@@ -65,6 +65,8 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 基准依次测混合长度、等长、单会话。用独立进程交错重启，按服务端真实缓存命中数换算新增 token/s。运行 `python -m benchmarks.check_tokens` 可额外检查 9 组固定输入的首 token 和前五候选。在参考环境中，开启副本后有一组首 token 发生变化。单层合成检查通过也不能保证整模输出逐位相同。
 
 ## 学习和复用专家布局
+
+布局文件决定每层每卡实际分配的冗余槽数。`--adaptive-slots` 决定其中允许在线换权的数量。单槽布局可用 `--adaptive-slots 1`。双槽布局设置同一参数时，第一槽固定，第二槽可换，两个槽都占用显存。
 
 按[动态放置说明](docs/adaptive.md)构建适配器。启动 `rawopt` 时加 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`，允许控制器根据历史访问量分批调整两个冗余槽。预热完成且请求排空后，[导出布局](docs/adaptive.md#reuse-a-learned-placement)。下次启动将 `--layout` 指向导出的文件，省略 `--adaptive-slots` 即可固定权重位置并保留在线分流。
 

@@ -9,7 +9,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from async_moe.ep8 import validate_layout
+from async_moe.ep8 import replica_width, validate_layout
 
 HERE = Path(__file__).resolve().parent
 MODES = ("async", "rawopt")
@@ -68,7 +68,13 @@ def environment(mode, runtime, parent, *, primary_only=False):
     return env
 
 
-def command(args):
+def _load_layout(path):
+    layout = json.loads(Path(path).read_text())["physical_to_logical_map"]
+    validate_layout(layout, 8)
+    return layout
+
+
+def command(args, *, layout=None):
     if args.check:
         return [
             sys.executable,
@@ -84,9 +90,10 @@ def command(args):
         ]
     replica = ["--ep-num-redundant-experts", "0"]
     if args.layout:
+        width = replica_width(_load_layout(args.layout) if layout is None else layout)
         replica = [
             "--ep-num-redundant-experts",
-            "16",
+            str(8 * (width - 32)),
             "--init-expert-location",
             str(args.layout),
             "--ep-dispatch-algorithm",
@@ -152,7 +159,7 @@ def main():
     parser.add_argument(
         "--runtime", type=Path, required=True, help="output of tools/prepare.py sglang"
     )
-    parser.add_argument("--layout", type=Path, help="EP8 32+2 placement JSON, required for rawopt")
+    parser.add_argument("--layout", type=Path, help="EP8 32+1 or 32+2 placement JSON for rawopt")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--model", type=Path, help="local DeepSeek V4 Flash FP8 checkpoint")
     group.add_argument(
@@ -173,7 +180,7 @@ def main():
         "--adaptive-slots",
         type=int,
         choices=(1, 2),
-        help="rawopt only, let the online controller replace one or both replica slots",
+        help="rawopt only, allow replacement of the last N slots allocated by the layout",
     )
     parser.add_argument(
         "--adaptive-budget",
@@ -181,7 +188,9 @@ def main():
         help="scale each transfer to 16–32 copies and retain recently busy replicas",
     )
     parser.add_argument(
-        "--placement-log-dir", type=Path, help="optional directory for rank-zero placement diagnostics"
+        "--placement-log-dir",
+        type=Path,
+        help="optional directory for rank-zero placement diagnostics",
     )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -201,12 +210,14 @@ def main():
         or args.max_requests < 1
     ):
         parser.error("Invalid port, context, KV or request limit")
+    layout = None
     if args.layout:
         try:
-            layout = json.loads(args.layout.read_text())["physical_to_logical_map"]
-            validate_layout(layout, 8)
+            layout = _load_layout(args.layout)
         except (KeyError, ValueError, TypeError, OSError) as exc:
             parser.error(f"Invalid replica layout ({exc})")
+        if args.adaptive_slots and args.adaptive_slots > replica_width(layout) - 32:
+            parser.error("--adaptive-slots exceeds the physical slots in --layout")
     args.runtime = args.runtime.resolve()
     moe = args.runtime / "sglang/srt/layers/moe"
     if args.adaptive_budget and not (moe / "adaptive_budget.py").is_file():
@@ -219,7 +230,7 @@ def main():
         parser.error("Missing compiled EP8 submitter. Rebuild without --sources-only")
     if args.model and not (args.model / "config.json").is_file():
         parser.error("The local model directory must contain config.json")
-    cmd = command(args)
+    cmd = command(args, layout=layout)
     env = environment(args.mode, args.runtime, os.environ, primary_only=args.primary_only)
     if args.adaptive_slots:
         env["ASYNC_MOE_REBALANCE"] = "1"

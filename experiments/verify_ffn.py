@@ -20,7 +20,7 @@ def route_counts(primary, routed, mapping, initial):
         raise ValueError("Expected signed expert IDs")
     table, original = np.asarray(mapping), np.asarray(initial)
     if (
-        table.shape not in ((256,), (272,))
+        table.shape not in ((256,), (264,), (272,))
         or table.shape != original.shape
         or table.dtype.kind not in "iu"
         or original.dtype.kind not in "iu"
@@ -33,9 +33,9 @@ def route_counts(primary, routed, mapping, initial):
             raise ValueError("Invalid primary expert map")
         if (t < 0).any() or (t >= 256).any():
             raise ValueError("Invalid logical expert ID")
-        if width == 34:
+        if width > 32:
             slots = t.reshape(8, width)[:, 32:]
-            if np.unique(slots).size != 16 or (slots // 32 == np.arange(8)[:, None]).any():
+            if np.unique(slots).size != slots.size or (slots // 32 == np.arange(8)[:, None]).any():
                 raise ValueError("Replicas must be unique and foreign")
 
     live = a >= 0

@@ -1,4 +1,4 @@
-"""Physical primary and replica slots for the EP8 fixed-R2 service."""
+"""Physical primary and replica slots for the EP8 replica service."""
 import os
 
 from async_moe.ep8 import validate_layout
@@ -30,6 +30,7 @@ def record_loaded(layer, param, shard, local, logical):
 def verify_loaded(model, metadata, rank):
     layout = metadata.physical_to_logical_map_cpu.tolist()
     validate_layout(layout, 8)
+    width = len(layout[0]) // 8
     verified = set()
     for layer in model.modules():
         receipts = getattr(layer, "_v2_replica_loads", None)
@@ -39,9 +40,9 @@ def verify_loaded(model, metadata, rank):
         if not 0 <= index < len(layout) or index in verified:
             raise ValueError(f"Unexpected replica-layer identity {index}")
         for name, shards in SHARDS.items():
-            if getattr(layer, name).shape[0] != 34:
-                raise ValueError(f"Layer {index} {name} needs 34 local experts")
-            for local, logical in enumerate(layout[index][rank * 34 : (rank + 1) * 34]):
+            if getattr(layer, name).shape[0] != width:
+                raise ValueError(f"Layer {index} {name} needs {width} local experts")
+            for local, logical in enumerate(layout[index][rank * width : (rank + 1) * width]):
                 for shard in shards:
                     if receipts.get((local, name, shard)) != logical:
                         raise ValueError(f"Layer {index} rank {rank} slot {local} needs expert {logical} {name}/{shard}")

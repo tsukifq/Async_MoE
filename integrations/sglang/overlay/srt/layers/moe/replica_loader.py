@@ -25,8 +25,9 @@ def initialize(*, model, metadata, rank, group):
         return None
     resources = get_resources()
     from .ep8_replica_route import RouteTable, POLICY
+    width = metadata.physical_to_logical_map_cpu.shape[1] // 8
     logging.getLogger(__name__).info(
-        "EP8 R2 verified rank=%d policy=%s layers=43 experts=34", rank, POLICY)
+        "EP8 R%d verified rank=%d policy=%s layers=43 experts=%d", width - 32, rank, POLICY, width)
     if "ep8_route_table" in resources.buffers:
         raise RuntimeError("One model owner per EP8 router lifetime")
     resources.buffers["ep8_route_table"] = RouteTable(metadata, rank)

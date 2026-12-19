@@ -18,6 +18,21 @@ def layout():
     return table.ravel()
 
 
+def test_single_slot_routes_and_last_rank():
+    table = layout().reshape(8, 34)[:, :33].ravel()
+    primary = np.array([[0, 33, 34, 231, -1, -2]])
+    assert route_counts(primary, np.array([[263, 32, 34, 231, -1, -2]]), table, table) == (
+        4,
+        2,
+        0,
+        1,
+    )
+    invalid = table.copy()
+    invalid[32] = invalid[65]
+    with pytest.raises(ValueError, match="unique"):
+        route_counts(primary, primary, invalid, table)
+
+
 def test_route_changes_on_one_token():
     table = layout()
     original = table.copy()

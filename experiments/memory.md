@@ -13,8 +13,11 @@ An additional replica slot on every layer stores 43 × (24 MiB + 6 KiB)
 of weights and scales, or 1.008 GiB per GPU. Two slots require 2.016 GiB.
 Online replacement also uses two staging buffers totaling 192.05 MiB per
 GPU. The measured service difference includes other runtime allocations.
-Changing `--adaptive-slots` from two to one changes how many replicas may
-move. Both configurations still allocate two physical slots per layer.
+On a 32+2 layout, changing `--adaptive-slots` from two to one changes how many
+replicas may move. Both settings still allocate two physical slots per layer.
+The development adapter also accepts a true 32+1 layout generated with
+`python -m async_moe.ep8 build/one.json --replicas 1`. The original
+measurements below used 32 or 34 local experts.
 
 For this model and the explicit SWA ratio of 0.1, the runtime estimated
 7,086.75 bytes per additional full token including proportional pools.

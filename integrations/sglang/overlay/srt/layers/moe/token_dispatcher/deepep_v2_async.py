@@ -68,7 +68,7 @@ def compatible(impl, layer):
         and impl.use_fp8_dispatch and not impl.scale_format.ue8m0
         and impl.activation_scale_block_size == 128
         and impl.router_topk == 6 and impl.hidden_size == 4096
-        and (impl.group.size(), impl.num_local_experts) == (8, 34 if REPLICA_MODE == "rawopt" else 32)
+        and impl.group.size() == 8 and impl.num_local_experts in ((33, 34) if REPLICA_MODE == "rawopt" else (32,))
         and parallel.tp_size == parallel.attn_dp_size == impl.group.size()
         and parallel.attn_cp_size == 1 and parallel.tp_group is not None
         # Global DP source counts are indexed in TP rank order. Verify the

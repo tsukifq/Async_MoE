@@ -76,7 +76,7 @@ def silu_and_mul_psum_post_quant(
 
     apply_swiglu_limit = swiglu_limit is not None
     use_ep8 = (
-        expert_psum.numel() in (32, 34) and expert_alignment == 64 and quant_group_size == 128
+        expert_psum.numel() in (32, 33, 34) and expert_alignment == 64 and quant_group_size == 128
         and not use_pdl and round_bf16 and warp_row_map and column_major_scales
         and not transposed and not scale_ue8m0 and not swizzle and input.shape[-1] == 4096
     )

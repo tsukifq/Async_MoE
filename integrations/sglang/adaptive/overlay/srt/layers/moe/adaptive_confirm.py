@@ -3,7 +3,7 @@
 import numpy as np
 
 from .adaptive_budget import migration_limit, update_history
-from .adaptive_policy import PRIMARY, E, L, R
+from .adaptive_policy import PRIMARY, E, L, R, victim_slots
 from .adaptive_window import Window
 
 
@@ -45,7 +45,7 @@ def confirmed_moves(layout, previous, current, *, budget, per_rank, both, minimu
 
 
 def _select(layout, candidate, cost, *, budget, per_rank, both, minimum):
-    victim = cost.argmin(-1) if both else np.ones((L, R), dtype=np.int64)
+    victim = victim_slots(cost, both)
     old = np.take_along_axis(cost, victim[:, :, None], axis=-1)
     gain = candidate - old
     indices = np.nonzero(gain > 2.0)

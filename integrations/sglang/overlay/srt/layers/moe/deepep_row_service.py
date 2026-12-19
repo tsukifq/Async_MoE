@@ -63,11 +63,11 @@ class ServicePool:
         self.first_default = int(os.getenv("ROW_FIRST_GATE_SOURCES", "1"))
         self.eager_slots = int(os.getenv("EP_STREAMING_BOUND_EARLY", "-1"))
         self.tail_limit = int(os.getenv("EP_STREAMING_BOUND_TAIL_LIMIT", "7"))
-        self.bound_slots = (mapped and self.num_sources == 8 and self.num_experts in (32, 34)
+        self.bound_slots = (mapped and self.num_sources == 8 and self.num_experts in (32, 33, 34)
                             and self.eager_slots >= 0 and os.getenv("ASYNCEP_FFN_COALESCE_SYNC") == "1")
         # The optional native multiplier is omitted only for weight-before-W2.
         prefolded_return = (
-            mapped and fold_route_weights and self.num_sources == 8 and self.num_experts in (32, 34)
+            mapped and fold_route_weights and self.num_sources == 8 and self.num_experts in (32, 33, 34)
             and os.getenv("EP_STREAMING_PREFOLDED_RETURN") == "1"
         )
         identity = torch.ones_like(dispatch.route_weights) if fold_route_weights and not prefolded_return else None
@@ -232,9 +232,9 @@ def direct_slot_target(buffer, local_tokens, weights, limit, *, fold_route_weigh
 def launch(dispatch,w13,w2,s13,s2,block_shape,*,swiglu_limit,is_fp4_expert=False,fold_route_weights=False):
     geometry = (dispatch.x.size(0), dispatch.expert_psum.size(1))
     if (is_fp4_expert or tuple(block_shape)!=(128,128) or swiglu_limit is None or
-        geometry not in ((8, 32), (8, 34)) or dispatch.x.size(2)!=4096 or
+        geometry not in ((8, 32), (8, 33), (8, 34)) or dispatch.x.size(2)!=4096 or
         dispatch.sf is None or dispatch.sf.dtype!=torch.float32 or w2.size(2)!=2048):
-        raise ValueError('row-token serving prototype requires EP8 with 32 or 34 local experts with H4096/I2048/FP32 activation scales')
+        raise ValueError('row-token serving prototype requires EP8 with 32, 33 or 34 local experts with H4096/I2048/FP32 activation scales')
     if os.getenv('CUDA_DEVICE_MAX_CONNECTIONS')!='32' or os.getenv('EP_EXPERIMENTAL_STREAMING_TOKEN_COMBINE')!='1':
         raise ValueError('enable private native token API and CUDA32 at process startup: '
             f'CUDA_DEVICE_MAX_CONNECTIONS={os.getenv("CUDA_DEVICE_MAX_CONNECTIONS")}, '

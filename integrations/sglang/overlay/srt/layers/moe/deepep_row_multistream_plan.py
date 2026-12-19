@@ -45,7 +45,7 @@ def _plan_slot_parallel(native_psum, native_ready, seen, order, times,
     FIRST_ROWS: tl.constexpr = 0, FIRST_WAIT_NS: tl.constexpr = 0,
     wave_log=None, LOG_DEPTH: tl.constexpr = 0):
     tag = tl.load(generation)
-    sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS == 34 else NUM_EXPERTS)
+    sources, experts = tl.arange(0, NUM_SOURCES), tl.arange(0, 64 if NUM_EXPERTS > 32 else NUM_EXPERTS)
     live = experts < NUM_EXPERTS
     matrix = sources[:, None] * NUM_EXPERTS + experts[None, :]
     allowed = tl.full((NUM_SOURCES,), True, tl.int1)

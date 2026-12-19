@@ -1,4 +1,4 @@
-"""EP8 R2 policy without per-layer cross-rank work counters."""
+"""EP8 replica policy without per-layer cross-rank work counters."""
 import os
 
 import torch
@@ -64,15 +64,15 @@ def _words(counts, meta, rank):
 @triton.jit(do_not_specialize=["n", "pressure"])
 def _place(ids, alternatives, result, n, pressure, rank: tl.constexpr,
            METHOD: tl.constexpr, GAIN: tl.constexpr, GAP: tl.constexpr, BLOCK: tl.constexpr,
-           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr):
+           ADAPT: tl.constexpr, SCALE: tl.constexpr, PRICE: tl.constexpr, WIDTH: tl.constexpr = 34):
     i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
     k = tl.arange(0, 8)
     offset = i[:, None] * 6 + k[None, :]
     valid = (i[:, None] < n) & (k[None, :] < 6)
     a = tl.load(ids + offset, valid, other=-1).to(tl.int32)
-    owner = tl.maximum(a, 0) // 34
+    owner = tl.maximum(a, 0) // WIDTH
     other = tl.load(alternatives + a, a >= 0, other=-1)
-    dest = tl.maximum(other, 0) // 34
+    dest = tl.maximum(other, 0) // WIDTH
     # EPLB chooses a physical copy independently for each logical top-k slot.
     allowed = (a >= 0) & (other >= 0)
     if METHOD == 0 or METHOD == 1:
@@ -121,11 +121,12 @@ class RouteTable:
         self.rank = rank
         layout = metadata.physical_to_logical_map_cpu.tolist()
         mapping = validate_layout(layout, 8)
-        alternatives = [[-1] * 272 for _ in layout]
+        self.width = len(layout[0]) // 8
+        alternatives = [[-1] * len(row) for row in layout]
         for l, values in enumerate(mapping):
             for e, alt in enumerate(values):
                 if alt:
-                    alternatives[l][(e // 32) * 34 + e % 32] = alt - 1
+                    alternatives[l][(e // 32) * self.width + e % 32] = alt - 1
         self.alts = torch.tensor(alternatives, device="cuda", dtype=torch.int32).unbind()
         self.method = {"primary": -1, "block": 0, "volume": 1, "idle": 2, "local": 3}[POLICY]
         self.previous = None
@@ -152,5 +153,5 @@ class RouteTable:
         output = torch.empty_like(ids)
         _place[(triton.cdiv(n, 128),)](
             ids, self.alts[layer], output, n, code,
-            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, num_warps=4)
+            self.rank, self.method, GAIN, GAP, 128, ADAPT, SCALE, PRICE, WIDTH=self.width, num_warps=4)
         return output

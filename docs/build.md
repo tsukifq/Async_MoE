@@ -69,7 +69,7 @@ For the extended transport, run
 ```bash
 python tools/prepare.py native build/deepep
 python -m pip wheel --no-build-isolation --no-deps ./build/deepep -w build/wheels
-python -m pip install --no-deps --force-reinstall build/wheels/deep_ep-2.6.0+asyncmoe.2-*.whl
+python -m pip install --no-deps --force-reinstall build/wheels/deep_ep-2.6.0+asyncmoe.3-*.whl
 python tools/doctor.py async --ranks 2
 ```
 
@@ -119,11 +119,21 @@ python tools/doctor.py async --runtime build/runtime
 python -m integrations.sglang.launch async --runtime build/runtime --model "$MODEL"
 ```
 
-For the 32+2 layout, stop the first service and run
+For the default 32+2 replica layout, stop the first service and run
 
 ```bash
 python tools/doctor.py rawopt --runtime build/runtime
 python -m integrations.sglang.launch rawopt --runtime build/runtime --model "$MODEL" --layout build/replicas.json
+```
+
+To use 32+1, rebuild both the extended wheel and the SGLang tree if
+upgrading from `+asyncmoe.2`. A fresh layout allocates eight additional
+physical experts per layer across the node.
+
+```bash
+python -m async_moe.ep8 build/one.json --replicas 1
+python -m integrations.sglang.launch rawopt --runtime build/runtime --layout build/one.json --check
+python -m integrations.sglang.launch rawopt --runtime build/runtime --layout build/one.json --model "$MODEL"
 ```
 
 Add `--dry-run` to inspect a command. The adapter uses TP8, EP8, attention

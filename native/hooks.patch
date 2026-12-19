@@ -79,7 +79,7 @@
 -        revision = '+local'
 -    return f'{public_version}{revision}'
 +    # Distinguish the extended transport from the public 2.6 build.
-+    return f'{public_version}+asyncmoe.2'
++    return f'{public_version}+asyncmoe.3'
  
  
  class CustomBuildPy(build_py):

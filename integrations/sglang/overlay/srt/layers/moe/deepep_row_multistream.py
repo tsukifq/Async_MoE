@@ -206,7 +206,7 @@ class RowMultiSlotsWorkspace(RowSlotsWorkspace):
                     # Fill real maps for safe eager GEMM warmup with the old
                     # serial planner; compile the sequenced planner without
                     # executing it against a freshly-zeroed k>0 sequence.
-                    if self.num_experts == 34:
+                    if self.num_experts > 32:
                         # Each cold reset starts at sequence zero; warm one valid plan.
                         self._parallel_plan(native_psum, ready, 0)
                     else:

@@ -24,6 +24,8 @@ class Resume(Policy):
             rx = tx.copy()
             options = []
             for l, d, k in zip(*np.nonzero(p != self.anchor)):
+                if not self.args["both"] and k != p.shape[2] - 1:
+                    continue
                 e = int(self.anchor[l, d, k])
                 old = int(p[l, d, k])
                 if seen[l, e] or w[l, e] <= w[l, old]:

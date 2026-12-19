@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class AdaptiveController:
-    """Fixed primaries and two foreign slots per rank. All eight ranks step together."""
+    """Fixed primaries and one or two foreign slots per rank. All eight ranks step together."""
 
     def __init__(self, table, model, meta, rank, group):
         self.rank = rank
@@ -33,7 +33,7 @@ class AdaptiveController:
         self.table = table
         self.meta = meta
         self.layout = (
-            meta.physical_to_logical_map_cpu.numpy().reshape(L, R, 34).astype(np.int64, copy=True)
+            meta.physical_to_logical_map_cpu.numpy().reshape(L, R, -1).astype(np.int64, copy=True)
         )
         validate(self.layout)
         self.seq = self.generation = 0

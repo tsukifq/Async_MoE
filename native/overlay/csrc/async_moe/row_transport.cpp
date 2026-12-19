@@ -1418,12 +1418,13 @@ public:
         }
         const bool group_empty = batch_empty_returns && nccl_context->num_ranks == 8 &&
             (empty_token_limit == 0 || (single_tokens > 0 && single_tokens <= empty_token_limit));
-        // EP8 R2 places two physical replicas after each 32-expert primary
+        // EP8 places one or two physical replicas after each 32-expert primary
         // partition. Dispatch, per-lane control and both mapped combine
         // kernels must see the same physical width, including on idle ranks.
-        const bool ep8_r2 = !prefill_lanes && nccl_context->num_ranks == 8 && num_experts == 272;
+        const bool ep8_replicas = !prefill_lanes && nccl_context->num_ranks == 8 &&
+                                  (num_experts == 264 || num_experts == 272);
         EP_HOST_ASSERT(!destroyed && num_experts > 0 && num_experts % nccl_context->num_ranks == 0 &&
-                       (prefill_lanes || num_experts == 256 || ep8_r2) &&
+                       (prefill_lanes || num_experts == 256 || ep8_replicas) &&
                        num_experts <= layout::WorkspaceLayout::kNumMaxExperts &&
                        num_experts / nccl_context->num_ranks <= layout::WorkspaceLayout::kNumMaxExpertsPerRank);
         EP_HOST_ASSERT(!prefill_lanes || (expert_alignment >= 1 && expert_alignment <= 128 &&
@@ -1536,16 +1537,16 @@ public:
         const bool inplace_row_output = allow_lane_options && get_env<int>("EP_STREAMING_INPLACE_ROW_OUTPUT", 0) != 0;
         const bool compact_source = allow_lane_options && get_env<int>("EP_STREAMING_COMPACT_SOURCE_X", 0) != 0;
         const bool ingress_views = allow_lane_options && export_streaming_lanes && get_env<int>("EP_STREAMING_BORROW_INGRESS", 0) != 0;
-        // Only the compact, mapped source-parallel path supports R2. The
+        // Only the compact, mapped source-parallel path supports replicas. The
         // separate token-return protocol below has fixed 32-expert tables.
-        if (ingress_views || ep8_r2)
+        if (ingress_views || ep8_replicas)
             EP_HOST_ASSERT(compact_source && nccl_context->num_ranks == 8 &&
-                           (num_local_experts == 32 || num_local_experts == 34) &&
+                           (num_local_experts >= 32 && num_local_experts <= 34) &&
                            sf.has_value() && num_sf_packs == 32 && sf->scalar_type() == torch::kFloat &&
                            get_env<std::string>("EP_STREAMING_SLOT_SCATTER", "") == "mapped");
         if (single_slot) {
             const auto& [source, input, scales, psum, available] = *single_slot;
-            EP_HOST_ASSERT(compact_source and (num_experts == 256 or num_experts == 256 + 2 * nccl_context->num_ranks) and sf.has_value() and
+            EP_HOST_ASSERT(compact_source and (num_experts == 256 or ep8_replicas) and sf.has_value() and
                            sf->device() == x.device() and sf->scalar_type() == torch::kFloat and
                            num_sf_packs == 32 and not cached_mode and available != 0);
             EP_HOST_ASSERT(0 <= source and source < nccl_context->num_ranks and input.device() == x.device() and

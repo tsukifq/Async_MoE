@@ -18,6 +18,19 @@ def _events():
     ]
 
 
+def test_one_slot_moves_the_last_physical_entry_without_changing_the_stride():
+    initial = replica_layout(replicas=1)["physical_to_logical_map"]
+    start = {"kind": "loaded", "generation": 0, "step": 0, "policy": {"both": False}}
+    change = {"kind": "decision", "generation": 0, "step": 5, "changes": [[0, 7, 32, 0, 3]]}
+    commit = {"kind": "published", "generation": 1, "step": 6, "n": 1}
+    done = recover(initial, [start, change, commit])
+    assert done.layout[0] == initial[0][:-1] + [3]
+    assert done.generation == done.copies == 1
+    for slot in (31, 33):
+        with pytest.raises(ValueError, match="outside replica"):
+            recover(initial, [start, dict(change, changes=[[0, 7, slot, 0, 3]])])
+
+
 def test_published_only():
     initial = replica_layout()["physical_to_logical_map"]
     events = _events()

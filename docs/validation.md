@@ -125,6 +125,15 @@ standalone and integrated tests exercise different interfaces.
 | EP8 integrated FP8, 32 experts per rank | 6 steps, 170,930,176 BF16 elements | Zero element or logical ID mismatches |
 | EP8 integrated FP8, 32+2 with timing metadata | Same 6 steps, 67,100 physical route changes | Zero element or logical ID mismatches |
 
+The development `--replicas 1` check ran 10 integrated steps including
+the direct single-source path. It compared 482,123,776 BF16 elements
+and observed 59,351 physical route changes with zero element or logical
+ID mismatches. A separate checkpoint run verified 8,600 rank-layer
+outputs on 16 OpenSWE requests with 208 online substitutions. All
+108,424,396,800 BF16 values matched the bulk replay **using the same
+physical routes**. Changing placement can still change the reduction
+order and the model output.
+
 ### Checkpoint diagnostics
 
 With DeepSeek V4 Flash FP8, the rotating 32+2 layout and volume-based routing,

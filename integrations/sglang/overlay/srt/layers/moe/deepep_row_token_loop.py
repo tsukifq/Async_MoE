@@ -36,7 +36,7 @@ class RowTokenLoopWorkspace(TokenCombineWorkspace):
             raise ValueError('nonresident row adapter requires its private native dispatcher')
         super().__init__(batch_returns=True, **kwargs)
         self.fresh_reduce_output = (
-            self.num_sources == 8 and num_experts in (32, 34) and self.fast_returns
+            self.num_sources == 8 and num_experts in (32, 33, 34) and self.fast_returns
             and self.source_parallel_return and os.getenv("EP_STREAMING_FRESH_REDUCE") == "1"
         )
         self.metadata_snapshot = torch.empty((self.num_sources * self.metadata_capacity, 8), dtype=torch.int32, device=self.device)

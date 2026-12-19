@@ -30,13 +30,13 @@ def check_transactions(p, moves, both):
     tx = np.zeros(8, int)
     rx = np.zeros(8, int)
     for l, d, k, old, new in moves:
-        assert k in ((32, 33) if both else (33,))
+        assert 32 <= k < p.shape[2] and (both or k == p.shape[2] - 1)
         assert p[l, d, k] == old and d != new // 32
         tx[new // 32] += 1
         rx[d] += 1
     assert max(tx.max(), rx.max()) <= 4
     result = apply(p, moves)
-    validate_layout(result.reshape(43, 272).tolist(), 8)
+    validate_layout(result.reshape(43, -1).tolist(), 8)
     np.testing.assert_array_equal(result[:, :, :32], p[:, :, :32])
     if moves:
         must_reject(apply, result, moves)
@@ -44,10 +44,12 @@ def check_transactions(p, moves, both):
     return result
 
 
-def test_window():
-    entry = np.array(replica_layout()["physical_to_logical_map"]).reshape(43, 8, 34)
+def test_window(replicas=2):
+    entry = np.array(replica_layout(replicas=replicas)["physical_to_logical_map"]).reshape(
+        43, 8, -1
+    )
     validate(entry)
-    l, d, k = 0, 0, 33
+    l, d, k = 0, 0, entry.shape[2] - 1
     for wrong in (-1, 4, 256, int(entry[0, 1, 32])):
         must_reject(apply, entry, [(l, d, k, int(entry[l, d, k]), wrong)])
     must_reject(apply, entry, [(0, 0, 0, 0, 32)])
@@ -86,8 +88,10 @@ def test_window():
         assert runs[0] == runs[1]
 
 
-def test_sustained():
-    layout = np.array(replica_layout()["physical_to_logical_map"]).reshape(43, 8, 34)
+def test_sustained(replicas=2):
+    layout = np.array(replica_layout(replicas=replicas)["physical_to_logical_map"]).reshape(
+        43, 8, -1
+    )
     idle = np.zeros((43, 256), np.int32)
     first = np.ones_like(idle)
     other = np.ones_like(idle)
@@ -118,13 +122,15 @@ def test_sustained():
         np.testing.assert_array_equal(control.previous, snapshot)
 
 
-def test_migration_limit():
+def test_migration_limit(replicas=2):
     from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_budget import (
         migration_limit,
         update_history,
     )
 
-    layout = np.array(replica_layout()["physical_to_logical_map"]).reshape(43, 8, 34)
+    layout = np.array(replica_layout(replicas=replicas)["physical_to_logical_map"]).reshape(
+        43, 8, -1
+    )
     uniform = np.full((43, 256), 2_048, dtype=np.int64)
     demand = uniform.copy()
     spots = layout[:, :, 32:]
@@ -179,7 +185,8 @@ def test_migration_limit():
 
 
 if __name__ == "__main__":
-    test_migration_limit()
-    test_window()
-    test_sustained()
+    for replicas in (1, 2):
+        test_migration_limit(replicas)
+        test_window(replicas)
+        test_sustained(replicas)
     print("Adaptive placement checks passed")

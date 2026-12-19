@@ -4,7 +4,7 @@
          )
          identity = torch.ones_like(dispatch.route_weights) if fold_route_weights and not prefolded_return else None
 +        self.feedback = None
-+        if self.bound_slots and self.num_experts == 34:
++        if self.bound_slots and self.num_experts in (33, 34):
 +            from .ep8_feedback import attach
 +            self.feedback = attach(dispatch.x.device)
          self.pool = RowEpochPool(RowTaskConfig(64,task_cap,None,24),device=dispatch.x.device,
