@@ -178,5 +178,6 @@ all eight workers, verified one successful explicit GC freeze before
 scoring and checked for overlapping GPU clients. Run the
 [service protocol](service.md) to record a new workload. Keep the exact
 input and warmup assignments fixed across policies. The standard
-equal-capacity recorder includes KV size in the pairing key. Use a
-separate, audited comparison when varying that size.
+recorder includes KV size in the pairing key. It can also
+[compare different KV sizes under a common device budget](service.md#compare-services-at-a-common-device-budget)
+when both arms opt in to memory sampling.

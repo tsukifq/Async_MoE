@@ -45,11 +45,15 @@ def test_pool_per_request_and_per_pass(tmp_path):
     result = summarize({"fixed": [a, b], "alt": [c, d]})
     base = result["arms"]["fixed"]
     assert base["pooled"]["seconds"] == 21
+    assert base["pooled"]["requests_s"] == pytest.approx(6 / 21)
+    assert base["pooled"]["hit_pct"] == pytest.approx(100 * 120 / 1800)
     assert base["pooled"]["fresh_tokens_s"] == 80
     assert base["pooled"]["p95_s"] == 7.5
     assert base["vs_first_start"][0]["changed"] == 1
     pair = result["pairs"]["fixed_to_alt"]
     assert pair["pooled"]["fresh_tokens_s_pct"] == pytest.approx(100 * (1679 / 14 / 80 - 1))
+    assert pair["pooled"]["requests_s_pct"] == pytest.approx(50)
+    assert pair["pooled"]["hit_change_pp"] == pytest.approx(100 / 1800)
     assert pair["pooled"]["changed"] == 2
     assert pair["pooled"]["same_cache"] == 5
     assert pair["pooled"]["same_cache_changed"] == 1

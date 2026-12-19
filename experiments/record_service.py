@@ -1,14 +1,14 @@
 """Record closed-loop synthetic sessions on a dedicated local SGLang service."""
 
 import argparse
-import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
 from benchmarks import agent_sessions as client
-from experiments.compare_service import pool, read_run
+from experiments.compare_service import digest, pool, read_run
+from experiments.gpu_memory import monitor
 
 CASES = {work.name: (i, work) for i, work in enumerate(client.SUITE)}
 # The transport, replica count and dispatch policy may differ across arms.
@@ -22,11 +22,6 @@ COMMON = (
     "max_total_tokens",
     "max_running_requests",
 )
-
-
-def digest(value):
-    data = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(data.encode()).hexdigest()
 
 
 def record(args):
@@ -71,7 +66,6 @@ def record(args):
     header = {
         "run": args.run,
         "variant": args.variant,
-        "protocol": digest(settings),
         "settings": settings,
     }
 
@@ -96,7 +90,10 @@ def record(args):
 
     samples = []
     warmup = []
-    with ThreadPoolExecutor(max_workers=max(map(len, scored.values()))) as executor:
+    with (
+        monitor(header, getattr(args, "memory_limit_mib", None)),
+        ThreadPoolExecutor(max_workers=max(map(len, scored.values()))) as executor,
+    ):
         for step in range(-args.warmup, args.passes * len(order)):
             if step < 0:
                 data = client.inputs(case, index, args.seed, args.warmup + step + 1)
@@ -117,6 +114,7 @@ def record(args):
             label = str(step + 1) if len(order) == 1 else f"{step + 1}-{name}"
             for group in groups:
                 samples.extend({"pass": label, **row} for row in group)
+    header["protocol"] = digest(settings)
     header["warmup_fresh"] = warmup
     if len(samples) != args.passes * sum(len(s) for name in order for s in scored[name]):
         raise ValueError("Incomplete service run")
@@ -144,6 +142,11 @@ def main():
         help="After the first scored case run these cases in order. Warm up only the first.",
     )
     parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument(
+        "--memory-limit-mib",
+        type=int,
+        help="pair different KV sizes under one sampled per-GPU limit on a dedicated node",
+    )
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--passes", type=int, default=1, help="Repetitions of the entire sequence")
     parser.add_argument(

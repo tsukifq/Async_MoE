@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from collections import defaultdict
@@ -25,6 +26,7 @@ class Run:
     latency: list[float]
     seconds: float
     pass_seconds: dict[str, float] = field(default_factory=dict)
+    memory: dict | None = None
 
     def split(self):
         """Keep each pass's client interval and the original request pairing."""
@@ -51,6 +53,34 @@ class Run:
                 {part: self.pass_seconds[part]},
             )
         return parts
+
+
+def digest(value):
+    data = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _memory(header):
+    settings = header.get("settings")
+    if not isinstance(settings, dict) or "memory_budget" not in settings:
+        return None
+    budget, observed = settings["memory_budget"], header.get("memory")
+    if not isinstance(budget, dict) or not isinstance(observed, dict):
+        raise TypeError("Missing device budget or samples")
+    if header["protocol"] != digest(settings):
+        raise ValueError("Memory budget differs from the recorded protocol")
+    limit, gap = budget.get("limit_mib"), observed.get("gap_s")
+    keys = ("kv_tokens", "peak_mib", "samples")
+    if (
+        type(limit) is not int
+        or not all(type(observed.get(k)) is int and observed[k] > 0 for k in keys)
+        or observed["peak_mib"] > limit
+        or observed["samples"] < 2
+        or type(gap) not in (float, int)
+        or not 0 <= gap < math.inf
+    ):
+        raise ValueError("Incomplete memory samples or exceeded budget")
+    return {"limit_mib": limit, **{k: observed[k] for k in keys}, "gap_s": gap}
 
 
 def read_run(path: Path) -> Run:
@@ -111,6 +141,7 @@ def read_run(path: Path) -> Run:
         latency,
         seconds,
         intervals,
+        _memory(header),
     )
 
 
@@ -128,6 +159,8 @@ def pool(runs):
         "fresh": fresh,
         "seconds": seconds,
         "fresh_tokens_s": fresh / seconds,
+        "requests_s": len(durations) / seconds,
+        "hit_pct": 100 * (1 - fresh / prompt),
         "p50_s": float(p50),
         "p95_s": float(p95),
     }
@@ -153,9 +186,10 @@ def paired(left, right):
     diff = differences(left, right)
     a, b = pool(left), pool(right)
     changes = {
-        k + "_pct": 100 * (b[k] / a[k] - 1) for k in ("fresh_tokens_s", "fresh", "seconds", "p95_s")
+        k + "_pct": 100 * (b[k] / a[k] - 1)
+        for k in ("fresh_tokens_s", "requests_s", "fresh", "seconds", "p95_s")
     }
-    return {**changes, **diff}
+    return {**changes, "hit_change_pp": b["hit_pct"] - a["hit_pct"], **diff}
 
 
 def shared_reference(baseline, eplb, candidate):
@@ -197,6 +231,8 @@ def summarize(arms, *, by_pass=False):
             "runs": [pool([r]) for r in group],
             "vs_first_start": [differences(group[:1], [r]) for r in group[1:]],
         }
+        if any(r.memory is not None for r in group):
+            result[name]["memory"] = {r.name: r.memory for r in group}
     pairs = {}
     for (a, left), (b, right) in combinations(arms.items(), 2):
         pairs[f"{a}_to_{b}"] = {

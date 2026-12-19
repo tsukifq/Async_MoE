@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from benchmarks import agent_sessions as client
-from experiments.compare_service import summarize
+from experiments.compare_service import read_run, summarize
 from experiments.record_service import record
 
 
@@ -146,6 +146,83 @@ def test_switch_workloads_without_resetting_the_server(tmp_path, service):
     c.then = a.then
     result = summarize({"baseline": [r], "candidate": [record(c)]}, by_pass=True)
     assert result["passes"]["3-single"]["arms"]["candidate"]["pooled"]["requests"] == 4
+
+
+def test_memory_limit_relaxes_only_the_kv_size(tmp_path, service, monkeypatch):
+    settings, _ = service
+    settings["max_total_tokens"] = 131072
+    sample = {f"private-{i}": ("H20", 97871, 52224 + i) for i in range(8)}
+    monkeypatch.setattr("experiments.gpu_memory.sample", lambda: sample.copy())
+    a = config(tmp_path, "a")
+    a.memory_limit_mib = 54784
+    first = record(a)
+    header = json.loads(a.output.read_text().splitlines()[0])
+    assert "private-" not in a.output.read_text()
+    assert "max_total_tokens" not in header["settings"]["server"]
+    assert header["memory"]["kv_tokens"] == 131072
+    assert header["memory"]["peak_mib"] == 52231 and header["memory"]["samples"] >= 2
+    settings["max_total_tokens"] = 98304
+    b = config(tmp_path, "b")
+    b.memory_limit_mib = 54784
+    second = record(b)
+    result = summarize({"a": [first], "b": [second]})
+    assert result["pairs"]["a_to_b"]["pooled"]["hit_change_pp"] == 0
+    assert result["arms"]["b"]["memory"][b.run]["kv_tokens"] == 98304
+    lines = a.output.read_text().splitlines()
+    for field, value in (("peak_mib", 54785), ("samples", 1), ("kv_tokens", 0)):
+        altered = json.loads(lines[0])
+        altered["memory"][field] = value
+        a.output.write_text("\n".join([json.dumps(altered), *lines[1:]]))
+        with pytest.raises(ValueError, match="memory"):
+            read_run(a.output)
+    altered["settings"]["memory_budget"]["limit_mib"] += 1
+    a.output.write_text("\n".join([json.dumps(altered), *lines[1:]]))
+    with pytest.raises(ValueError, match="protocol"):
+        read_run(a.output)
+    for arm, limit, context in (("c", 56000, 65536), ("d", None, 65536), ("e", 54784, 65535)):
+        settings["context_length"] = context
+        candidate = config(tmp_path, arm)
+        candidate.memory_limit_mib = limit
+        other = record(candidate)
+        with pytest.raises(ValueError, match="protocol"):
+            summarize({"a": [first], arm: [other]})
+
+
+def test_default_protocol_keeps_capacity_in_key(tmp_path, service):
+    settings, _ = service
+    settings["max_total_tokens"] = 131072
+    a = record(config(tmp_path, "a"))
+    settings["max_total_tokens"] = 98304
+    b = record(config(tmp_path, "b"))
+    assert a.protocol != b.protocol
+
+
+@pytest.mark.parametrize("failure", ["missing", "count", "peak", "changed", "end"])
+def test_reject_incomplete_budget_runs(tmp_path, service, monkeypatch, failure):
+    args = config(tmp_path, "limited")
+    args.memory_limit_mib = 54784
+    settings, _ = service
+    if failure != "missing":
+        settings["max_total_tokens"] = 131072
+    devices = {str(i): ("H20", 97871, 53000) for i in range(8)}
+    if failure == "count":
+        del devices["7"]
+    if failure == "peak":
+        devices["7"] = ("H20", 97871, 54785)
+    final = devices.copy()
+    if failure == "changed":
+        final["new"] = final.pop("0")
+    if failure == "end":
+        final["2"] = ("H20", 97871, 54785)
+    sequence = [devices]
+
+    def get():
+        return sequence.pop() if sequence else final
+
+    monkeypatch.setattr("experiments.gpu_memory.sample", get)
+    with pytest.raises(ValueError):
+        record(args)
+    assert not args.output.exists()
 
 
 def test_check_all_contexts_before_warmup(tmp_path, service):

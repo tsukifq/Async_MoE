@@ -64,6 +64,44 @@ across servers (117,760, 114,688 and 14,336 respectively). These 408
 requests check the client and comparison format. They are excluded from
 the [trace results](results.md).
 
+### Compare services at a common device budget
+
+The default pairing key includes KV capacity. To trade that capacity for
+replica weights or buffers, add `--memory-limit-mib` on a dedicated node
+for **every** arm. Set each server's `--kv-tokens` before startup. Use the
+same context, model, trace generator, arrival policy and budget. For
+example, record the first service with
+
+```bash
+python -m experiments.record_service --port 30000 \
+  --protocol flash-fp8-ep8-h20 --case mixed --seed 17 \
+  --warmup 2 --passes 2 --flush-cache --freeze-gc --memory-limit-mib 54784 \
+  --variant async --run base-1 --output build/base-1.jsonl
+```
+
+Repeat on a fresh service with the candidate KV size and change the last
+line to `--variant frozen1 --run one-1 --output build/one-1.jsonl`. Then run
+
+```bash
+python -m experiments.compare_service --baseline build/base-1.jsonl \
+  --candidate build/one-1.jsonl --by-pass
+```
+
+The [sampler](gpu_memory.py) runs `nvidia-smi` before and after replay
+and polls with a one-second wait during warmup and scoring. The recorder
+must see exactly the EP group's GPUs. It rejects missing samples and any
+observed overrun. It replaces only the KV capacity field in the pairing
+key with the common limit and device models and sizes. Each start records
+its actual KV capacity, largest sampled usage, sample count and maximum
+gap. The peak covers the entire replay and appears only in the full
+report. Startup before the client connects and short spikes between
+queries can be missed. Verify GPU ownership separately on a shared host.
+
+Compare `requests_s_pct` and `hit_change_pp` alongside `fresh_tokens_s_pct`.
+A smaller cache can increase work and reduce the number of completed
+requests per second even when fresh throughput rises. Do not extrapolate
+the [long-prefix results](memory.md) from the small generated sessions.
+
 ### Switch workloads within one process
 
 Keep the placement and routing history alive as the input distribution
