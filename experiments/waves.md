@@ -196,3 +196,9 @@ With two to four sources, most candidates waited nearly the full
 the wait collected more rows. Issuing earlier can shrink the first GEMM
 and leave more work for the drain. Use the uninstrumented services to
 judge the net effect.
+
+The [uninstrumented services](gate.md#paired-changes) provide the
+throughput comparison. In particular, `fresh-1` reduced empty second
+plans substantially in the observations but did not consistently beat
+`gate-1` in those services. The count of empty graphs alone cannot tell
+how much work finishes before the next dependent attention layer.

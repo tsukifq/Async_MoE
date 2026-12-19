@@ -210,6 +210,19 @@ Both paired changes reversed sign on restart. The online gains above
 include placement and routing together. We found no consistent net
 throughput gain from the attention estimator alone.
 
+## Changing the second FFN wait
+
+The [32-start scheduling block](gate.md#h20-service-comparison-on-the-neutral-table)
+kept a neutral 34-expert table fixed. Waiting for two more notices than
+the first threshold where capacity allowed it improved throughput in
+both start orders on both workloads. Against the all-arrived control,
+the pooled differences were +0.73% for AgentX with repeated roots and
++1.17% for OpenSWE, with P95 down 3.68% and 2.36%. Skipping compute
+nodes of empty slots in a separate arm improved rates by 0.23% and
+0.91%. Use the `neutral` block in the CSV for these comparisons.
+The control includes the experimental submitter. Adding these
+percentages to the online speedups would mix controls.
+
 ## Reading the aggregate file
 
 Recompute the throughput changes from a checkout using only the Python

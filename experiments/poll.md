@@ -86,3 +86,14 @@ check and an independent [same-route service check](verify.md). A second
 run of the command-line harness used six repetitions per case to validate
 recording and analysis on eight H20s. Its 540 additional calls are
 excluded from the table.
+
+## Whole-service checks
+
+In the [neutral table comparison](gate.md#h20-service-comparison-on-the-neutral-table)
+we held the second wait at eight and measured each local poll limit
+twice. Throughput changes relative to the original 3,072-row poll were
+−0.26% for no polling and −0.55% for 64 rows on AgentX. On OpenSWE the
+changes were +0.53% and +0.40%. Removing the poll increased pooled
+P95 by 4.40% and 1.03% respectively. OpenSWE throughput changed by
+−0.15% and +1.22% on the two no-poll starts. These runs also give no
+consistent reason to change the poll across workloads.

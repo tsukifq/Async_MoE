@@ -266,3 +266,72 @@ The time saved inside an empty graph overlaps other work. For group 3
 with delay, median planning time on nonempty slots rose from 8.32 to
 8.80 µs. Faster empty retirement did not reliably advance the last
 result. Keep this option separate from the arrival gate.
+
+## H20 service comparison on the neutral table
+
+We ran 32 services using the [online workload protocol](service.md)
+with repeated AgentX roots and OpenSWE. All started with the same
+neutral 32+2 layout, time-aware block routing and no placement updates.
+Each policy ran twice per workload, reversing order. The 33,280 scored
+requests exclude pilots, contended or interrupted starts, and the
+[planner observations](waves.md). The two sets of observation builds
+were run separately from these services.
+
+The `gate-0` control uses the same native submitter and host proof
+as `gate-1` and `gate-2`, with an all-arrived second wait. All three
+retain the first graph's local poll of up to 96 µs for 3,072 usable
+rows. `fresh-0` is the matched control for `fresh-1`. The freshness
+test counts source notices, including idle ranks. It cannot guarantee a
+new whole tile. `skip-empty` changes only the compute-node updates,
+and [poll-0 and poll-64](poll.md) change the first local poll.
+
+| Policy | AgentX fresh tok/s | vs gate-0 | P95 (s) | OpenSWE fresh tok/s | vs gate-0 | P95 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| gate-0 | 27,818 | — | 34.782 | 16,488 | — | 2.765 |
+| gate-1 | 28,066 | +0.89% | 33.993 | 16,583 | +0.58% | 2.759 |
+| gate-2 | 28,023 | +0.73% | 33.502 | 16,682 | +1.17% | 2.700 |
+| fresh-0 | 27,837 | +0.07% | 35.720 | 16,573 | +0.51% | 2.762 |
+| fresh-1 | 28,013 | +0.70% | 34.831 | 16,609 | +0.73% | 2.701 |
+| skip-empty | 27,882 | +0.23% | 33.472 | 16,639 | +0.91% | 2.723 |
+| poll-0 | 27,746 | −0.26% | 36.312 | 16,575 | +0.53% | 2.794 |
+| poll-64 | 27,666 | −0.55% | 34.437 | 16,554 | +0.40% | 2.764 |
+
+### Paired changes
+
+The first two numbers for each workload are throughput changes on the
+two individual starts. The P95 change uses pooled request latencies.
+
+| Comparison | AgentX A | B | P95 | OpenSWE A | B | P95 |
+|---|---:|---:|---:|---:|---:|---:|
+| gate-0 → gate-1 | +0.98% | +0.80% | −2.27% | +0.13% | +1.02% | −0.22% |
+| gate-0 → gate-2 | +0.47% | +1.00% | −3.68% | +0.96% | +1.39% | −2.36% |
+| fresh-0 → fresh-1 | +0.70% | +0.57% | −2.49% | +0.19% | +0.26% | −2.21% |
+| gate-1 → fresh-1 | −0.25% | −0.13% | +2.46% | +0.43% | −0.11% | −2.12% |
+| gate-0 → skip-empty | +0.03% | +0.43% | −3.77% | +0.87% | +0.95% | −1.52% |
+
+* Advancing the second graph by either policy helped throughput on both
+  starts of both workloads. With `gate-2` the scored interval fell
+  0.70% and 1.16%. Fresh work changed by +0.03% and 0%. The first AgentX
+  start had **higher** P95 by 0.69%, the second lower by 8.73%.
+  OpenSWE P95 fell 1.89% and 2.67%. The two starts support further
+  testing across expert counts. They do not give a precise estimate
+  of tail latency.
+* Waiting for a fresh notice brought pooled gains of 0.63% and 0.22%
+  over its all-arrived control. Compared to `gate-1`, the large
+  [drop in empty second plans](waves.md) did not translate to a
+  consistent improvement. Waiting for a new notice can reduce the
+  time left to overlap useful work.
+* Skipping empty compute improved both starts by small amounts. This
+  leaves graph planning and retirement on the device. It does not
+  reclaim the reserved slot or guarantee that a saved kernel lies on
+  the critical path. We did not combine the changes within this block.
+* Even with the same physical table, `gate-0` gave 161/768 different
+  greedy tokens on AgentX and 15/1,312 on OpenSWE on restart.
+  `gate-2` differed from `gate-0` in 315/1,536 and 169/2,624 paired
+  requests. The [same-route checks](verify.md) test FFN equivalence
+  separately. The [CSV](h20.csv) includes the equal-cache counts.
+
+```bash
+python -S -m experiments.compare_starts neutral agentx
+python -S -m experiments.compare_starts neutral openswe --reference fresh-0
+```

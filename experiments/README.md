@@ -19,6 +19,12 @@ using the replicas with volume routing changed rates by +4.71% on
 AgentX and −0.56% on OpenSWE. The attention correction changed those
 rates by −0.11% and −0.02% and reversed direction on restart.
 
+The [second FFN wait](gate.md#h20-service-comparison-on-the-neutral-table)
+increased throughput 0.73% on AgentX and 1.17% on OpenSWE at a fixed
+neutral placement with the first threshold plus two notices. See the
+[per-start reader](results.md#reading-the-aggregate-file) for the paired
+directions.
+
 ## Start on a CPU
 
 From this branch, with Python 3.10 or later, run
