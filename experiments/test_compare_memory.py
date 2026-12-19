@@ -82,6 +82,31 @@ def test_peer_staging_and_independent_warmup(budget, swaps):
         assert 0 <= overlap <= min(changed, same) and same + changed - overlap <= n == 768
 
 
+@pytest.mark.parametrize(
+    "budget,copies,fixed,online,vs_eplb,with_warmup",
+    [(54_784, 248, 8.29, 7.61, 6.88, 6.02), (68_608, 262, 13.44, 12.66, 6.91, 11.04)],
+)
+def test_single_replicas_in_both_launch_orders(budget, copies, fixed, online, vs_eplb, with_warmup):
+    blocks = []
+    for suffix in ("repeat", "reverse"):
+        with MEASUREMENTS.with_name(f"h20-memory-{suffix}.csv").open(newline="") as f:
+            blocks.append([r for r in csv.DictReader(f) if int(r["limit_mib"]) == budget])
+    second = {r["variant"]: r for r in blocks[-1]}
+    assert set(second) == {"direct", "eplb1", "async", "frozen1", "peer1", "neutral1"}
+    assert all(0 < float(r["gap_s"]) < 6 for r in blocks[-1])
+    assert second["eplb1"]["eplb_events"] == "3"
+    assert second["peer1"]["kv_tokens"] == second["neutral1"]["kv_tokens"]
+    assert second["peer1"]["warm_replacements"] == "0"
+    assert second["peer1"]["score_replacements"] == second["neutral1"]["score_replacements"] == "0"
+    assert int(second["neutral1"]["warm_replacements"]) == copies
+    results = compare_repeats(blocks, "direct", budget)
+    assert round(results["frozen1"]["req_s_pct"], 2) == fixed
+    assert round(results["peer1"]["req_s_pct"], 2) == online
+    assert round(results["frozen1"]["warm_inclusive_rate_pct"], 2) == with_warmup
+    assert round(compare_repeats(blocks, "eplb1", budget)["frozen1"]["req_s_pct"], 2) == vs_eplb
+    assert max(compare_repeats(blocks, "frozen1", budget)["peer1"]["per_start_pct"]) < 0
+
+
 def test_repeat_pools_elapsed_time_and_preserves_paired_directions():
     slow = {"first_s": "10", "second_s": "10", "seconds": "20"}
     a = [sample("async"), sample("one", **slow), sample("unique")]

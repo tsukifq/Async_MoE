@@ -273,6 +273,98 @@ changes were +1.16% and −0.04%. It costs another 1.008 GiB per GPU
 in weights. These timings give little reason to give up KV space for a
 second replica slot on a workload near the cache limit.
 
+## Single replicas in both launch orders
+
+We tested the six shared policies in [order A](h20-memory-repeat.csv)
+and [reverse order B](h20-memory-reverse.csv) at each budget, retaining
+each policy's KV pool. The extra two-slot arm appears only in A.
+Both starts of each policy scored the same two passes of 384 requests.
+Pooled rates divide 1,536 completions by summed client spans. The last
+column includes another 768 warmup completions and their time. All
+percentages in this table compare against direct at the same budget.
+P95 uses per-request latencies from both starts.
+
+| GiB | Policy | Requests/s | Rate change [A, B] | P95 (s) | With warmup |
+|---:|---|---:|---:|---:|---:|
+| 53.5 | direct | 2.619 | — | 37.07 | — |
+| 53.5 | eplb1 | 2.653 | +1.32% [+2.46, +0.17] | 34.22 | −1.43% |
+| 53.5 | async | 2.738 | +4.55% [+6.29, +2.83] | 33.38 | +3.65% |
+| 53.5 | frozen1 | 2.836 | +8.29% [+9.30, +7.27] | 31.80 | +6.02% |
+| 53.5 | peer1 | 2.818 | +7.61% [+9.11, +6.12] | 32.02 | +5.82% |
+| 53.5 | neutral1 | 2.809 | +7.28% [+8.58, +5.99] | 32.63 | +5.52% |
+| 67 | direct | 2.627 | — | 37.07 | — |
+| 67 | eplb1 | 2.788 | +6.12% [+6.56, +5.67] | 34.45 | +2.25% |
+| 67 | async | 2.882 | +9.70% [+9.94, +9.47] | 33.88 | +7.81% |
+| 67 | frozen1 | 2.980 | +13.44% [+13.71, +13.18] | 32.83 | +11.04% |
+| 67 | peer1 | 2.960 | +12.66% [+12.72, +12.59] | 34.38 | +10.21% |
+| 67 | neutral1 | 2.956 | +12.53% [+12.31, +12.76] | 34.20 | +10.04% |
+
+At 53.5 and 67 GiB respectively, the learned single replica with fixed
+weights gained **6.88% and 6.91% over EPLB with eight replicas**.
+The gains over `async` were **3.57% and 3.41%**. Including the
+earlier block as a third start gives +7.88% and +13.19% over direct.
+Only direct, async and frozen1 appear in all three blocks at both
+budgets. The two new starts give paired directions, with limited
+evidence about run-to-run variance.
+
+In order B, `neutral1` published 248 and 262 copies during warmup.
+Of 344 replica positions, 310 and 294 chose the same expert in the
+same layer as the snapshot. The destination also matched in 271 and
+241 cases. The two online policies published zero copies during
+scoring across all four pairs. Starting from the generic layout cost
+0.31% and 0.11% in pooled request rate relative to starting online
+from the snapshot. Both fixed and online services use the block router.
+These measurements reflect initial placement, routing and running
+the controller, with no scored weight transfers.
+
+### Latency on the same initial layout
+
+`peer1` trailed `frozen1` in request rate in all four starts.
+Their KV capacities also differ. At 53.5 GiB the pooled rate loss
+was 0.62% and P95 rose 0.71%. At 67 GiB the loss was 0.70% and P95
+rose 4.71% (+9.77% in A, +2.42% in B). On the 1,512 equal-cache
+pairs at 67 GiB, P95 rose 3.80%. Server-reported P95 for the full
+pair rose 4.69%, close to the client result.
+
+Most of the P95 gap at 67 GiB came from the second pass. Relative
+to frozen1 it rose 1.46% on pass one and 12.15% on pass two. At the
+frozen second-pass P95 of 32.79 seconds, the total count at or above
+that threshold went from 39 to 47. The count on DP rank 0 went from
+5 to 13. Across all ranks, requests with 4,096 or fewer fresh tokens
+accounted for 8 and 16 of those counts. Even a short turn can wait
+behind longer work. The mean second-pass latency increased by 0.17
+seconds. Scheduling and dependency release times can shift between
+services, even for the same inputs. These observations locate the
+tail in client traffic and do not isolate a kernel or an attention
+stall.
+
+### Greedy choices across starts
+
+The [three-service comparison](service.md) matches direct, EPLB and
+each candidate on the same pass, request, prompt length and DP rank.
+The first two result columns count requests with equal cache lengths
+among those three services in each start. The remaining columns first
+require a common cache length across **all six launches** and the
+same direct output in A and B. Each (pass, request) now counts once.
+The last column counts cases where a policy chose the same alternative
+token both times. The two policies can change different positions or
+choose different alternatives.
+
+| GiB | Candidate | Equal cache | Changes from direct, EPLB / candidate | Stable direct | Repeated alternative, EPLB / candidate |
+|---:|---|---:|---:|---:|---:|
+| 53.5 | async | 1,494 | 316 / 231 | 613 | 24 / 10 |
+| 53.5 | frozen1 | 1,499 | 315 / 330 | 613 | 24 / 35 |
+| 53.5 | peer1 | 1,496 | 315 / 340 | 613 | 24 / 45 |
+| 67 | async | 1,506 | 319 / 237 | 614 | 28 / 18 |
+| 67 | frozen1 | 1,501 | 319 / 332 | 612 | 28 / 23 |
+| 67 | peer1 | 1,496 | 317 / 341 | 614 | 28 / 32 |
+
+For context, direct disagreed with its own restart on 132 and 134
+of the 768 positions. A similar total change count to EPLB can hide
+more repeated alternatives. These token IDs are synthetic. Neither
+the observed differences nor the [same-route check](verify.md)
+establish model quality.
+
 ## Deciding how many slots to reserve
 
 For a similar service, measure prefix reuse and the busiest rank's
@@ -306,6 +398,10 @@ python -m experiments.compare_memory --limit-mib 54784 --reference async
 python -m experiments.compare_memory --csv experiments/h20-memory-repeat.csv --reference direct
 python -m experiments.compare_memory --limit-mib 68608 --reference frozen1 \
     --repeat experiments/h20-memory-repeat.csv
+python -S -m experiments.compare_memory --limit-mib 54784 --reference eplb1 \
+    --csv experiments/h20-memory-repeat.csv --repeat experiments/h20-memory-reverse.csv
+python -S -m experiments.compare_memory --limit-mib 68608 --reference direct \
+    --csv experiments/h20-memory-repeat.csv --repeat experiments/h20-memory-reverse.csv
 ```
 
 With a second CSV for independent starts, add `--repeat` followed by
