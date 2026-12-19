@@ -288,6 +288,15 @@ token. `all_different` counts three distinct choices. Compare with
 `vs_first_start` for the baseline itself. The JSON output contains only
 aggregate statistics. Keep the per-request inputs local.
 
+With at least two starts per policy, `tokens.across_starts` counts each
+(pass, request) once. `same_cache` requires one cached length across
+**every** arm and start. `stable_baseline` also requires the baseline to
+pick the same token on all starts. For that subset the report separates
+positions that always match the baseline, match on some starts, always
+select one other token, or always differ with varying alternatives.
+This helps distinguish recurring choices from restart variation. The
+subset selects for stability and cannot estimate task accuracy.
+
 For a workload switch, use a distinct pass label for each phase, even
 when replaying the same requests again. For example, use `start`,
 `switch` and `return` in a single process. Add `--by-pass` to include

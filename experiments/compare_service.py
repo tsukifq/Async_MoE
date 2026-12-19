@@ -316,6 +316,37 @@ def paired(left, right):
     }
 
 
+def _repeated_choices(baseline, eplb, candidate):
+    """Count each (pass, request) once, keeping a common prefix across all starts."""
+    runs = [*baseline, *eplb, *candidate]
+    columns = ("unchanged", "sometimes_changed", "same_alternative", "different_alternatives")
+    policies = {"eplb": eplb, "candidate": candidate}
+    choices = {name: dict.fromkeys(columns, 0) for name in policies}
+    same_cache = stable = 0
+    for key, token in baseline[0].outputs.items():
+        if len({r.cache[key] for r in runs}) != 1:
+            continue
+        same_cache += 1
+        if any(r.outputs[key] != token for r in baseline[1:]):
+            continue
+        stable += 1
+        for name, group in policies.items():
+            observed = {r.outputs[key] for r in group}
+            if token in observed:
+                column = "unchanged" if len(observed) == 1 else "sometimes_changed"
+            else:
+                column = "same_alternative" if len(observed) == 1 else "different_alternatives"
+            choices[name][column] += 1
+
+    return {
+        "starts_per_policy": len(baseline),
+        "positions": len(baseline[0].outputs),
+        "same_cache": same_cache,
+        "stable_baseline": stable,
+        **choices,
+    }
+
+
 def shared_reference(baseline, eplb, candidate):
     """Compare all three tokens on identical requests and on one common cache subset."""
     counts = dict.fromkeys(
@@ -336,7 +367,10 @@ def shared_reference(baseline, eplb, candidate):
             counts[key] += 1
             if ref.cache[k] == ep.cache[k] == alt.cache[k]:
                 same_cache[key] += 1
-    return {"all": counts, "same_cache": same_cache}
+    result = {"all": counts, "same_cache": same_cache}
+    if len(baseline) > 1:
+        result["across_starts"] = _repeated_choices(baseline, eplb, candidate)
+    return result
 
 
 def summarize(arms, *, by_pass=False):

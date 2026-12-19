@@ -260,6 +260,34 @@ def test_cli_has_separate_eplb_reference_and_only_aggregate_outputs(tmp_path, ca
     assert "12345" not in output and "baseline-run" not in output
 
 
+def test_repeated_alternatives_require_a_stable_reference_and_cache_across_starts(tmp_path):
+    arms = {
+        "baseline": [run(tmp_path, "r0"), run(tmp_path, "r1")],
+        "eplb": [run(tmp_path, "e0", update={"output": 5}), run(tmp_path, "e1")],
+        "candidate": [run(tmp_path, f"c{i}", update={"output": 7}) for i in range(2)],
+    }
+    result = summarize(arms, by_pass=True)
+    counts = result["tokens"]["across_starts"]
+    assert counts["positions"] == counts["same_cache"] == counts["stable_baseline"] == 3
+    assert counts["eplb"]["sometimes_changed"] == 1
+    assert counts["candidate"]["same_alternative"] == 1
+    assert result["passes"]["two"]["tokens"]["across_starts"]["candidate"]["unchanged"] == 1
+    arms["candidate"][1] = run(tmp_path, "c2", update={"output": 8})
+    assert summarize(arms)["tokens"]["across_starts"]["candidate"]["different_alternatives"] == 1
+    arms["baseline"][1] = run(tmp_path, "r2", update={"output": 5})
+    counts = summarize(arms)["tokens"]["across_starts"]
+    assert counts["same_cache"] == 3 and counts["stable_baseline"] == 2
+    assert counts["candidate"]["unchanged"] == sum(counts["candidate"].values()) == 2
+    arms["baseline"][1] = run(tmp_path, "r3", update={"cached": 21})
+    for name in ("eplb", "candidate"):
+        arms[name][1] = run(tmp_path, name, update={"cached": 21})
+    tokens = summarize(arms)["tokens"]
+    assert sum(tokens["same_cache"].values()) == 6
+    assert tokens["across_starts"]["same_cache"] == 2
+    single = summarize({name: group[:1] for name, group in arms.items()})
+    assert "across_starts" not in single["tokens"]
+
+
 def test_same_cache_intersection(tmp_path):
     trials = [(1, 12345), (12345, 2), (3, 3), (4, 5)]
     arms = {"baseline": [], "eplb": [], "candidate": []}
