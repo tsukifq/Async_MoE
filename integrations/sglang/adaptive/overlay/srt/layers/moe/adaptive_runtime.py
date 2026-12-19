@@ -70,7 +70,13 @@ class AdaptiveController:
             if hasattr(m, "_v2_replica_loads")
         }
         self.exchange = Staging(
-            weights, rank, self.gpu, self.cap, audit_group=self.cpu, audit=self.audit
+            weights,
+            rank,
+            self.gpu,
+            self.cap,
+            audit_group=self.cpu,
+            audit=self.audit,
+            peer_staging=os.getenv("ASYNC_MOE_PEER_STAGING") == "1",
         )
         self.moves = []
         self.follow = []
@@ -82,6 +88,8 @@ class AdaptiveController:
             period=self.w,
             policy=self.args,
             width=self.exchange.width,
+            peer_staging=self.exchange.peer is not None,
+            staging_bytes=self.exchange.rx.nbytes * (1 if self.exchange.peer is not None else 2),
             warm_ms=(time.perf_counter() - start) * 1000,
             min_tokens=self.policy.min_tokens,
             sizes=self.exchange.sizes,

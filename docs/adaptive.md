@@ -35,8 +35,7 @@ The width is fixed across all layers and ranks for the life of the service.
 A snapshot preserves that width. To free a weight slot, start a new service
 with a narrower layout. The primary partition and top-k stay the same.
 
-Omitting
-the diagnostic directory turns off per-decision file logging. Use a new path
+Omitting the diagnostic directory turns off per-decision file logging. Use a new path
 for each diagnostic run. Placement history lives in memory for one server
 lifetime. A request-cache flush does not reset that history.
 
@@ -77,8 +76,9 @@ lifetime. A request-cache flush does not reset that history.
    the same buffers. If the initial layout becomes useful again, the
    controller can selectively restore displaced replicas. This does not
    guarantee a complete return to the initial layout.
-6. A side stream packs both FP8 matrices and both scale tensors from immutable
-   primaries and exchanges them with variable-length NCCL all-to-all.
+6. A side stream reads both FP8 matrices and both scale tensors from immutable
+   primaries. By default it packs the tensors and uses a variable-length
+   NCCL all-to-all. [Peer staging](#optional-peer-staging) changes that transfer.
    At the next boundary the publication stream waits for the transfer and
    old FFN epoch events. It updates the destination weights and maps in place,
    then orders the next dispatch behind a cross-rank acknowledgement.
@@ -102,7 +102,7 @@ expert. Use the reference placement manager in a separate control service.
 
 Each transferred expert contains 24 MiB of FP8 weights plus 6 KiB of
 FP32 scales. A full transfer carries about 768.19 MiB across the eight ranks.
-Two four-expert staging buffers require about 192.05 MiB
+The default two four-expert staging buffers require about 192.05 MiB
 per GPU, in addition to the allocated replica weights, maps,
 runtime allocations and communication workspaces. The histogram is 43 KiB
 per rank. Counting, planning, transfer contention and publication can cost
@@ -115,6 +115,66 @@ the process group, elastic resizing, CPU offload, shared concurrent model
 owners, speculative decoding and recovery from a partial rank failure are
 outside this experiment. A communication failure requires a fresh process
 group and checkpoint reload. There is no rollback of partially written slots.
+
+### Optional peer staging
+
+Add `--peer-staging` to a model launch with `--adaptive-slots` to use
+[one peer-visible CUDA buffer](../integrations/sglang/adaptive/overlay/srt/layers/moe/adaptive_peer.py)
+per rank. This option needs the pinned PyTorch symmetric-memory API and
+peer access among all eight GPUs. Rebuild the adaptive adapter when
+upgrading. Keep the same setting on every rank.
+
+All ranks receive the same ordered list of moves. For a given destination,
+the index in its receive buffer is the number of earlier moves targeting
+that rank. Each sender writes its immutable primary weights and scales to
+these disjoint rows. A small collective orders the writes before any rank
+reads its new rows, including when some ranks send nothing. The existing
+FFN completion events protect the old weights. The post-publication
+collective protects the next reuse of the receive buffer.
+
+The four-row buffer holds about 96.02 MiB per rank. The `loaded` event
+reports `peer_staging` and `staging_bytes`. The latter counts only the
+explicit buffers. Recheck total memory on a fresh service, including
+communication workspaces, before increasing the KV allocation.
+
+#### Measure the two transports
+
+The [standalone benchmark](../tests/integration/bench_adaptive_transfer.py)
+uses an independent process group per run, the launcher's NCCL settings,
+model-size FP8 weights and non-contiguous FP32 scales. It needs eight GPUs
+and no model checkpoint. On an idle single-node EP8 host run
+
+```bash
+export GLOO_SOCKET_IFNAME=lo NCCL_SOCKET_IFNAME=lo OMP_NUM_THREADS=1
+python -m torch.distributed.run --standalone --nproc-per-node=8 \
+  tests/integration/bench_adaptive_transfer.py
+python -m torch.distributed.run --standalone --nproc-per-node=8 \
+  tests/integration/bench_adaptive_transfer.py --peer-staging
+```
+
+On H20 we ran both orders, using 64 timed waves per size per start,
+alternating moves and reversals. Each wave waits for publication, with
+no concurrent FFN. For each transaction take the maximum across ranks,
+then the median over transactions. Cells show the first and second
+independent starts in milliseconds. Stage uses CUDA events. Wall includes
+the host call, staging, publication and a stream wait. Do not add the
+reported per-phase medians to estimate wall time.
+
+| Experts across EP8 | Default stage | Peer stage | Default wall | Peer wall |
+|---:|---:|---:|---:|---:|
+| 1 | 0.276 / 0.275 | 0.350 / 0.202 | 0.744 / 0.742 | 1.277 / 0.836 |
+| 8 | 0.390 / 0.391 | 0.240 / 0.214 | 0.828 / 0.831 | 1.036 / 0.918 |
+| 16 | 0.636 / 0.640 | 0.321 / 0.489 | 0.927 / 0.934 | 1.090 / 1.602 |
+| 32 | 1.120 / 1.123 | 0.766 / 0.712 | 1.488 / 1.498 | 1.297 / 1.904 |
+
+The group already had a count reduction and an acknowledgement before
+the memory baseline. After transfer warmup the free-memory drop was
+776 MiB per GPU with all-to-all and 100 MiB with peer staging in both
+starts. Allocator reuse and communication buffers affect those numbers.
+Peer staging saves memory. Its end-to-end update latency was higher for
+small waves and changed direction between starts at 32 copies.
+Keep the full service [memory budget](../experiments/memory.md) and the
+observed update frequency in the comparison.
 
 ### Optional traffic-based transfer limit
 
@@ -150,8 +210,20 @@ Both commands need NumPy. The second needs PyTorch with Gloo and a
 local loopback interface. It exchanges synthetic FP8 weights and non-contiguous
 scales on eight processes, including ranks with zero traffic, and checks
 byte equality before and after publication, pointer stability and invalid
-updates. These tests do not establish GPU performance or cross-layout
-numerical identity. Run the [model validation](validation.md) separately.
+updates. On the target eight-GPU node, run both transfer paths at both
+physical widths with
+
+```bash
+GLOO_SOCKET_IFNAME=lo OMP_NUM_THREADS=1 python -m torch.distributed.run \
+  --standalone --nproc-per-node=8 tests/integration/check_adaptive_transfer.py
+```
+
+The GPU test also submits eight successive waves with an independent
+reader stream. Each reader must observe a complete previous generation.
+On eight H20s each transport passed 99 audited replacements and
+256 consecutive replacements at each of 33 and 34 local experts. The
+same physical routes were also [verified in a model](../experiments/verify.md).
+Run [model validation](validation.md) separately for other configurations.
 Changing physical destinations can change BF16 reduction groups and thus
 greedy output tokens. Preserve logical top-k IDs and gate weights and compare
 arithmetic using the same physical IDs.
@@ -177,8 +249,10 @@ python -m integrations.sglang.launch rawopt --runtime build/adaptive \
 ```
 
 The second command starts a new service with fixed weights and the same
-per-block routing options. Add `--adaptive-slots 2` to continue learning
-from that map. The new controller starts with empty history and uses the
+per-block routing options. To continue learning, add `--adaptive-slots 1`
+for a one-replica layout. With two replicas, choose `--adaptive-slots 1` to
+keep the first replica fixed or `--adaptive-slots 2` to allow either to move.
+The new controller starts with empty history and uses the
 saved map as its reference. The file contains only expert IDs. No weights,
 KV cache, counters or in-flight transfers are transferred between services.
 Use the same checkpoint, topology and expert numbering.

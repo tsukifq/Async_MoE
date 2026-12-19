@@ -70,7 +70,9 @@ def digest(row):
 
 
 class Staging:
-    def __init__(self, weights, rank, group, capacity, *, audit_group=None, audit=False):
+    def __init__(
+        self, weights, rank, group, capacity, *, audit_group=None, audit=False, peer_staging=False
+    ):
         self.rank, self.group, self.capacity = rank, group, capacity
         self.audit, self.audit_group = audit, audit_group
         self.weights = weights
@@ -90,8 +92,16 @@ class Staging:
                 or any(x.shape[0] != self.local_experts or x.device != self.device for x in w)
             ):
                 raise ValueError(f"Unexpected weight shape or device in layer {l}")
-        self.tx = torch.empty((capacity, self.width), dtype=torch.uint8, device=self.device)
-        self.rx = torch.empty_like(self.tx)
+        self.peer = None
+        if peer_staging:
+            from .adaptive_peer import PeerInbox
+
+            self.peer = PeerInbox((capacity, self.width), self.device, group, rank)
+            self.tx = None
+            self.rx = self.peer.local
+        else:
+            self.tx = torch.empty((capacity, self.width), dtype=torch.uint8, device=self.device)
+            self.rx = torch.empty_like(self.tx)
         self.pending = None
         self.pinned = {}
         self.reusable = None
@@ -100,29 +110,34 @@ class Staging:
         self.stream = torch.cuda.Stream(device=self.device) if self.device.type == "cuda" else None
 
     def warmup(self, meta, alt_tensor, p):
-        # Touch the same variable-size NCCL collective outside any user request.
         if self.stream is None:
             return
+        self.stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(self.stream):
+            if self.peer is not None:
+                self.peer.warmup(self.ack)
+            else:
+                self._warmup_collective()
+        self.stream.synchronize()
+        set_tables(meta, alt_tensor, p, False, self.pinned)
+        torch.cuda.current_stream().synchronize()
+
+    def _warmup_collective(self):
         splits = [1] * R
         splits[self.rank] = 0
         x = self.tx[0, : R - 1]
         y = self.rx[0, : R - 1]
         x.fill_(self.rank)
-        self.stream.wait_stream(torch.cuda.current_stream())
-        with torch.cuda.stream(self.stream):
-            dist.all_to_all_single(
-                y,
-                x,
-                output_split_sizes=splits,
-                input_split_sizes=splits,
-                group=self.group,
-                async_op=True,
-            ).wait()
-        self.stream.synchronize()
+        dist.all_to_all_single(
+            y,
+            x,
+            output_split_sizes=splits,
+            input_split_sizes=splits,
+            group=self.group,
+            async_op=True,
+        ).wait()
         if y.tolist() != [r for r in range(R) if r != self.rank]:
             raise RuntimeError("Unexpected EP8 peer order")
-        set_tables(meta, alt_tensor, p, False, self.pinned)
-        torch.cuda.current_stream().synchronize()
 
     def stage(self, p, moves):
         if self.pending is not None or not moves:
@@ -140,11 +155,18 @@ class Staging:
         received = [row for row in order if row[1] == self.rank]
 
         def exchange():
-            for row, (l, _, _, _, e) in zip(self.tx[: len(sent)], sent):
+            targets = (
+                self.peer.targets(order)
+                if self.peer is not None
+                else zip(self.tx[: len(sent)], sent, strict=True)
+            )
+            for row, (l, _, _, _, e) in targets:
                 off = 0
                 for size, w in zip(self.sizes, self.weights[l]):
                     row[off : off + size].copy_(raw(w[e % PRIMARY]))
                     off += size
+            if self.peer is not None:
+                return self.peer.complete(self.ack)
             return dist.all_to_all_single(
                 self.rx[: len(received)],
                 self.tx[: len(sent)],
@@ -194,14 +216,20 @@ class Staging:
 
         if self.audit:
             obj = [None] * R
-            for i, (l, _, _, _, e) in enumerate(sent):
-                detail(self.tx[i], l, e % PRIMARY)
+            hashes = {}
+            for i, m in enumerate(sent):
+                l, _, _, _, e = m
+                if self.tx is not None:
+                    detail(self.tx[i], l, e % PRIMARY)
+                    hashes[tuple(m)] = digest(self.tx[i])
+                else:
+                    # Peer sends never materialize a local packed expert.
+                    h = hashlib.sha256()
+                    for w in self.weights[l]:
+                        h.update(raw(w[e % PRIMARY]).cpu().numpy().tobytes())
+                    hashes[tuple(m)] = h.hexdigest()
             with torch.inference_mode(False):
-                dist.all_gather_object(
-                    obj,
-                    {tuple(m): digest(self.tx[i]) for i, m in enumerate(sent)},
-                    group=self.audit_group,
-                )
+                dist.all_gather_object(obj, hashes, group=self.audit_group)
             for i, m in enumerate(received):
                 if digest(self.rx[i]) != obj[m[4] // PRIMARY][tuple(m)]:
                     raise RuntimeError("payload hash mismatch")

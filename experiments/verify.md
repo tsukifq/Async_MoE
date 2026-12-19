@@ -42,7 +42,7 @@ To check the second gate, prepare a new audit tree with `--delta 1` or
 `--delta 0 --skip-empty`. To check [local polling](poll.md), use
 `--delta 0 --first-rows 0` or `--delta 0 --first-rows 64`. For a
 [bounded drain](drain.md) use `--drain short`, `--drain seven` or
-`--drain short-seven`. The drain modes work with 32 or 34 experts. Build
+`--drain short-seven`. The drain modes work with 32, 33 or 34 experts. Build
 each option in a separate directory. For asynchronous dispatch without replicas
 use the following commands.
 
@@ -123,3 +123,27 @@ exercise changed masks, incorrect expert IDs, changed weight bits and
 incomplete logs. Replaying a layer affects when the next layer starts.
 Use separate services to measure overlap, throughput or token differences
 between physical layouts.
+
+## One replica per GPU
+
+Repeat the procedure with `python -m async_moe.ep8 build/one.json --replicas 1`
+and use `--layout build/one.json --adaptive-slots 1 --adaptive-budget`.
+Prepare with just `--adaptive-slots` for the standard schedule. For
+[peer staging](../docs/adaptive.md#optional-peer-staging) add
+`--peer-staging` to the launch command. To check a second early FFN with
+empty compute disabled, add `--overlap both` when preparing the audit.
+
+We ran three additional services on the same 16 OpenSWE requests.
+The standard schedule with each exchange and the combined schedule with
+the default exchange chose the same seven weight updates, including
+six waves of 31 and one of 22. Each start checked 158,824,800 routes
+and 108,424,396,800 BF16 elements as above. All active logical IDs,
+weights and same-route outputs matched. Each start used a foreign
+replica 5,511,090 times, including 3,648,864 hits on replaced slots.
+The grouping of destinations changed for 3,812,114 token-layers.
+
+With the standard schedule, the highest sampled device usage over
+startup and replay fell from 52,542 to 51,844 MiB at 262,144 full KV
+tokens per rank. All eight devices showed the same 698 MiB reduction.
+These verification builds include additional workspace and checks.
+Use the [separate service comparison](memory.md) for performance.

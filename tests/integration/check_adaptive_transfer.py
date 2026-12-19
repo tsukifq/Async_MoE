@@ -19,6 +19,7 @@ from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_exchange impor
     raw,
     set_tables,
 )
+from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_peer import outgoing
 from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_policy import (
     E,
     L,
@@ -82,19 +83,80 @@ def check(p, rank, weights, ptr, alt):
                 assert p[l].flat[a] == e and a // p.shape[2] != e // 32
 
 
-def check_width(rank, group, dev, replicas):
+def balanced_wave(layout):
+    # The reverse of a capacity-limited plan can overload a different owner.
+    # Start from the neutral ring, then use four different owners per inbox.
+    return [
+        (l, d, 32, int(layout[l, d, 32]), (d + l + 2) % R * 32 + 16 + l)
+        for l in range(4)
+        for d in range(R)
+    ]
+
+
+def exercise_reuse(s, layout, meta, alt):
+    """Publish without audit synchronizations while a second stream reads the old slots."""
+    saved_audit, s.audit = s.audit, False
+    moves_out = balanced_wave(layout)
+    reader = torch.cuda.Stream(device=s.device)
+    here = torch.cuda.current_stream()
+    undo = [(l, dst, pos, new, old) for l, dst, pos, old, new in moves_out]
+    local = [(l, slot) for l, dst, slot, _, _ in moves_out if dst == s.rank]
+    p = layout
+    samples = []
+
+    def snapshot():
+        return [raw(w[slot]).clone() for l, slot in local for w in s.weights[l]]
+
+    for moves in (moves_out, undo) * 4:
+        s.stage(p, moves)
+        reader.wait_stream(here)
+        with torch.cuda.stream(reader):
+            copies = snapshot()
+            table = alt.clone()
+            done = reader.record_event()
+        samples.append((p, copies, table))
+        inflight = [SimpleNamespace(epoch_drained=done)]
+        p = s.publish(meta, alt, readers=[SimpleNamespace(inflight=inflight)])
+    here.wait_stream(reader)
+    np.testing.assert_array_equal(p, layout)
+    for expected, copies, table in samples:
+        target = [
+            raw(w[0])
+            for l, slot in local
+            for w in generate(l, [expected[l, s.rank, slot]], s.device)
+        ]
+        assert all(torch.equal(x, y) for x, y in zip(copies, target, strict=True))
+        for l, slot in local:
+            logical = int(expected[l, s.rank, slot])
+            primary = logical // 32 * p.shape[2] + logical % 32
+            assert table[l, primary].item() == s.rank * p.shape[2] + slot
+    s.audit = saved_audit
+    return len(samples) * len(moves_out)
+
+
+def check_width(rank, group, dev, replicas, *, peer=False):
     p = load(replicas)
     a = torch.empty((L, R * p.shape[2]), device=dev, dtype=torch.int32)
     meta = metadata(p, dev)
     weights = {l: generate(l, p[l, rank], dev) for l in range(L)}
     ptr = [x.data_ptr() for w in weights.values() for x in w] + [a.data_ptr()]
     set_tables(meta, a, p, True)
-    s = Staging(weights, rank, dist.group.WORLD, 4, audit_group=group, audit=True)
+    s = Staging(
+        weights, rank, dist.group.WORLD, 4, audit_group=group, audit=True, peer_staging=peer
+    )
+    assert (s.tx is None) == peer
+    assert tuple(s.rx.shape) == (4, s.width)
+    address = s.rx.data_ptr()
     rng = np.random.default_rng(431)
     pol = Policy(budget=32, both=True, per_rank=4, adaptive=False, margin=0.0)
     check(p, rank, weights, ptr, a)
     s.warmup(meta, a, p)
     initial = p.copy()
+    consecutive = 0
+    if dev == "cuda":
+        consecutive = exercise_reuse(s, p, meta, a)
+        assert consecutive == 256 and s.rx.data_ptr() == address
+        check(p, rank, weights, ptr, a)
     total = 0
     last = []
     for t in range(6):
@@ -115,7 +177,8 @@ def check_width(rank, group, dev, replicas):
             raise AssertionError("parallel transaction")
         except ValueError:
             pass
-        p = s.publish(meta, a)
+        p = s.publish(meta, a, readers=[] if t % 2 else None)
+        assert s.rx.data_ptr() == address
         check(p, rank, weights, ptr, a)
         np.testing.assert_array_equal(p, expected)
         if t == 1:
@@ -126,10 +189,12 @@ def check_width(rank, group, dev, replicas):
             json.dumps(
                 {
                     "backend": dev,
+                    "peer_staging": peer,
                     "ranks": 8,
                     "steps": 6,
                     "replicas": replicas,
                     "changes": total,
+                    "back_to_back_changes": consecutive,
                     "ok": True,
                 }
             )
@@ -152,8 +217,30 @@ def trial(rank, tmp, cuda=False):
     try:
         for replicas in (1, 2):
             check_width(rank, group, dev, replicas)
+            if cuda:
+                check_width(rank, group, dev, replicas, peer=True)
     finally:
         dist.destroy_process_group()
+
+
+def receive_offsets():
+    # Several senders share the same inbox. Include multiple writes by one
+    # peer, a destination with no inbound data and idle senders.
+    plan = [
+        (0, 2, 32, 0, 4),
+        (1, 2, 32, 0, 9),
+        (2, 3, 32, 0, 12),
+        (3, 2, 32, 0, 45),
+        (4, 3, 32, 0, 142),
+        (5, 2, 32, 0, 250),
+    ]
+    writes = [(m, n) for rank in range(R) for m, n in outgoing(plan, rank)]
+    assert [m for m, _ in writes] == plan
+    for rank in range(R):
+        received = [m for m in plan if m[1] == rank]
+        assert [(m, n) for m, n in writes if m[1] == rank] == [
+            (m, n) for n, m in enumerate(received)
+        ]
 
 
 def negatives(replicas):
@@ -166,6 +253,12 @@ def negatives(replicas):
             return
         raise AssertionError("invalid proposal accepted")
 
+    wave = balanced_wave(p)
+    undo = [(l, dst, pos, new, old) for l, dst, pos, old, new in wave]
+    for changes in (wave, undo):
+        assert (np.bincount([v[4] // 32 for v in changes], minlength=R) == 4).all()
+        assert (np.bincount([v[1] for v in changes], minlength=R) == 4).all()
+    np.testing.assert_array_equal(apply(apply(p, wave), undo), p)
     old = int(p[0, 0, 32])
     unused = next(e for e in range(32, 256) if e not in p[0, :, 32:])
     valid = (0, 0, 32, old, unused)
@@ -205,6 +298,7 @@ def negatives(replicas):
 
 
 if __name__ == "__main__":
+    receive_offsets()
     for replicas in (1, 2):
         negatives(replicas)
     if "LOCAL_RANK" in os.environ:

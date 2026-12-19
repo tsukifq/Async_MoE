@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import io
 import json
+import sys
 import tarfile
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 from async_moe.ep8 import replica_layout
 from benchmarks.agent_sessions import Sample, prompts, summarize
 from integrations.sglang.launch import MODES, command, environment
+from integrations.sglang.launch import main as launch
 from tools import prepare
 
 
@@ -69,6 +71,51 @@ def test_launch_derives_weight_count_from_the_layout(tmp_path, replicas):
     args.layout = None
     cmd = command(args)
     assert cmd[cmd.index("--ep-num-redundant-experts") + 1] == "0"
+
+
+def test_peer_staging_is_explicit_and_requires_a_movable_slot(tmp_path, monkeypatch, capsys):
+    runtime = tmp_path / "runtime"
+    moe = runtime / "sglang/srt/layers/moe"
+    (moe / "token_dispatcher").mkdir(parents=True)
+    for name in (
+        "token_dispatcher/deepep_v2_async.py",
+        "adaptive_runtime.py",
+        "librow_budget_ep8.so",
+    ):
+        (moe / name).touch()
+    (tmp_path / "config.json").write_text("{}")
+    path = tmp_path / "layout.json"
+    path.write_text(json.dumps(replica_layout(replicas=1)))
+    args = [
+        "launch",
+        "rawopt",
+        "--runtime",
+        str(runtime),
+        "--layout",
+        str(path),
+        "--model",
+        str(tmp_path),
+    ]
+    envs = []
+    monkeypatch.setattr("os.execve", lambda exe, cmd, env: envs.append(env))
+    monkeypatch.setenv("ASYNC_MOE_PEER_STAGING", "1")
+    for flags, reason in (
+        (["--peer-staging"], "needs --adaptive-slots"),
+        (["--adaptive-slots", "2"], "exceeds the physical slots"),
+        (["--adaptive-slots", "1", "--peer-staging"], "with peer staging support"),
+    ):
+        monkeypatch.setattr(sys, "argv", args + flags)
+        with pytest.raises(SystemExit) as exc:
+            launch()
+        assert exc.value.code == 2 and reason in capsys.readouterr().err
+    assert not envs
+    (moe / "adaptive_peer.py").touch()
+    for flags in ([], ["--peer-staging"]):
+        monkeypatch.setattr(sys, "argv", args + ["--adaptive-slots", "1"] + flags)
+        launch()
+    assert "ASYNC_MOE_PEER_STAGING" not in envs[0]
+    assert envs[1]["ASYNC_MOE_PEER_STAGING"] == "1"
+    assert all(env["ASYNC_MOE_BOTH"] == "0" for env in envs)
 
 
 def _archive(path, name, content):

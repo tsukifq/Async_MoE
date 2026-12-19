@@ -28,6 +28,7 @@ def environment(mode, runtime, parent, *, primary_only=False):
                 "ASYNC_MOE_REBALANCE",
                 "ASYNC_MOE_BOTH",
                 "ASYNC_MOE_ADAPTIVE_BUDGET",
+                "ASYNC_MOE_PEER_STAGING",
                 "ASYNC_MOE_PLAN_LOG",
                 "ASYNC_MOE_AUDIT",
                 "SGLANG_DEEPEP_",
@@ -183,6 +184,11 @@ def main():
         help="rawopt only, allow replacement of the last N slots allocated by the layout",
     )
     parser.add_argument(
+        "--peer-staging",
+        action="store_true",
+        help="use one peer-visible CUDA inbox per rank for weight replacement (experimental)",
+    )
+    parser.add_argument(
         "--adaptive-budget",
         action="store_true",
         help="scale each transfer to 16–32 copies and retain recently busy replicas",
@@ -196,6 +202,8 @@ def main():
     args = parser.parse_args()
     if args.adaptive_slots and (args.mode != "rawopt" or args.check or args.primary_only):
         parser.error("--adaptive-slots needs rawopt --model with replica routing enabled")
+    if args.peer_staging and not args.adaptive_slots:
+        parser.error("--peer-staging needs --adaptive-slots")
     if args.adaptive_budget and not args.adaptive_slots:
         parser.error("--adaptive-budget needs --adaptive-slots")
     if args.placement_log_dir and not args.adaptive_slots:
@@ -220,6 +228,8 @@ def main():
             parser.error("--adaptive-slots exceeds the physical slots in --layout")
     args.runtime = args.runtime.resolve()
     moe = args.runtime / "sglang/srt/layers/moe"
+    if args.peer_staging and not (moe / "adaptive_peer.py").is_file():
+        parser.error("Rebuild the SGLang tree with peer staging support")
     if args.adaptive_budget and not (moe / "adaptive_budget.py").is_file():
         parser.error("Rebuild the SGLang tree to include the adaptive budget")
     if args.adaptive_slots and not (moe / "adaptive_runtime.py").is_file():
@@ -236,6 +246,8 @@ def main():
         env["ASYNC_MOE_REBALANCE"] = "1"
         if args.adaptive_budget:
             env["ASYNC_MOE_ADAPTIVE_BUDGET"] = "1"
+        if args.peer_staging:
+            env["ASYNC_MOE_PEER_STAGING"] = "1"
         env["ASYNC_MOE_BOTH"] = "1" if args.adaptive_slots == 2 else "0"
         if args.placement_log_dir:
             dest = args.placement_log_dir.resolve()
@@ -252,6 +264,8 @@ def main():
                     parser.error(f"Cannot save initial placement ({exc})")
             env["ASYNC_MOE_PLAN_LOG"] = str(dest)
         print(f"Adaptive replica slots per rank and layer={args.adaptive_slots}", flush=True)
+        if args.peer_staging:
+            print("Adaptive transfer uses peer-visible CUDA staging", flush=True)
     print(f"Async MoE mode={args.mode} runtime={args.runtime}", flush=True)
     if args.mode == "rawopt":
         print("Replica policy", env["EP_STREAMING_R2_POLICY"], flush=True)
