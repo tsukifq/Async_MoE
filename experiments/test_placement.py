@@ -1,13 +1,15 @@
 """Test measured overlap, transaction economics and causal publication."""
 
+import json
 import shutil
+import sys
 
 import pytest
 
 np = pytest.importorskip("numpy")
 
 from experiments.placement import Observation, admit, observe, propose, window
-from experiments.policy_replay import logical_counts, simulate
+from experiments.policy_replay import logical_counts, main, simulate
 from experiments.replay import run
 from experiments.test_replay import example
 
@@ -81,6 +83,54 @@ def test_transaction_deadband_no_unsigned_underflow_or_double_credit():
         propose(Observation(value, loss, slots, 1))
 
 
+@pytest.mark.skipif(shutil.which("c++") is None, reason="C++17 required")
+def test_no_replicas_preserves_recorded_logical_work_without_publications():
+    data = example([[5, 7] + [0] * 6] * 6, layers=43)
+    initial = data["layout"][..., :32]
+    result = simulate(data, initial, policy="fixed")
+    assert result.copies.shape == (6, 43, 8, 0)
+    assert not result.publications
+    hits = logical_counts(result.result.experts, result.copies)
+    assert (hits[..., :6] == 12).all() and not hits[..., 6:].any()
+    with pytest.raises(ValueError, match="fixed"):
+        simulate(data, initial, policy="adaptive")
+
+
+@pytest.mark.skipif(shutil.which("c++") is None, reason="C++17 required")
+def test_replay_saved_layout_and_neutral_controls(tmp_path, monkeypatch, capsys):
+    data = example([[5, 7] + [0] * 6], layers=43)
+    archive = tmp_path / "recorded.npz"
+    layout = tmp_path / "one.json"
+    layout.write_text(
+        json.dumps({"physical_to_logical_map": data["layout"][..., :33].reshape(43, -1).tolist()})
+    )
+    routes = data.pop("routes")
+    np.savez(archive, **data, **{f"routes{i}": r for i, r in enumerate(routes)})
+
+    def replay(*options):
+        monkeypatch.setattr(sys, "argv", ["replay", str(archive), *options])
+        main()
+        return json.loads(capsys.readouterr().out)
+
+    assert replay("--layout", str(layout))["replicas_per_rank"] == 1
+    assert replay("--layout", str(layout), "--volume-only")["replicas_per_rank"] == 1
+    assert replay("--neutral", "--replicas", "1")["replicas_per_rank"] == 1
+    assert replay("--neutral")["replicas_per_rank"] == 2
+    control = replay("--policy", "fixed", "--neutral", "--replicas", "0")
+    assert control["replicas_per_rank"] == control["moves"] == control["multi"]["moved"] == 0
+    for args in [
+        ("--neutral", "--replicas", "0"),
+        ("--replicas", "1"),
+        ("--neutral", "--layout", str(layout)),
+        ("--replicas", "2", "--layout", str(layout)),
+    ]:
+        with pytest.raises(SystemExit):
+            replay(*args)
+    layout.write_text(json.dumps({"physical_to_logical_map": [[]] * 43}))
+    with pytest.raises(ValueError):
+        replay("--layout", str(layout))
+
+
 def test_reject_invalid_measurements_before_projection():
     x, slots = setup_experts()
     for sample in ([10, 11, 64], [65, 65, 64], [-1, 0, 0], [32769, 0, 0]):
@@ -91,17 +141,18 @@ def test_reject_invalid_measurements_before_projection():
 
 @pytest.mark.skipif(shutil.which("c++") is None, reason="C++17 required")
 @pytest.mark.parametrize("policy", ["adaptive", "guarded", "peak"])
-def test_publications_are_delayed_and_history_crosses_layout_updates(policy):
+@pytest.mark.parametrize("width", [33, 34])
+def test_publications_are_delayed_and_history_crosses_layout_updates(policy, width):
     data = example([[2048] * 8] * 4 + [[1] * 8] * 6, layers=43)
     data["masks"].fill(255)
     data["starts"] = [0, 9]
     for ids in data["routes"]:
         ids += 2  # six overloaded experts without existing replicas
-    trial = simulate(data, data["layout"], policy=policy, gain=32, lag=2)
+    trial = simulate(data, data["layout"][..., :width], policy=policy, gain=32, lag=2)
     first, moves = trial.publications[0]
     assert first == 6 and len(moves) == 4  # only one primary sender
     assert all(t in (6, 8) for t, _ in trial.publications)
-    seed = data["layout"][..., 32:]
+    seed = data["layout"][..., 32:width]
     assert (trial.copies[:6] == seed).all() and (trial.copies[9] == seed).all()
     assert not (trial.copies[6] == seed).all()
     hits = logical_counts(trial.result.experts, trial.copies)

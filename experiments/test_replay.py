@@ -77,7 +77,8 @@ def test_direct_step_produces_no_backlog():
 
 
 def oracle(rows, src, layout, pressure, *, downhill=False, local_price=48):
-    alt = {layout[d, j]: d * 34 + j for d in range(8) for j in (32, 33)}
+    width = layout.shape[1]
+    alt = {layout[d, j]: d * width + j for d in range(8) for j in range(32, width)}
     result = np.empty_like(rows)
     for start in range(0, len(rows), 128):
         block = rows[start : start + 128]
@@ -85,19 +86,19 @@ def oracle(rows, src, layout, pressure, *, downhill=False, local_price=48):
         eligible = [x for x in block.flat if x in alt]
         score = np.bincount(dest.ravel(), minlength=8) + pressure
         if downhill:
-            eligible = [x for x in eligible if score[x // 32] > score[alt[x] // 34] + 4]
+            eligible = [x for x in eligible if score[x // 32] > score[alt[x] // width] + 4]
         for j, token in enumerate(block):
             for k, x in enumerate(token):
                 i = start + j
                 a = x // 32
-                result[i, k] = x + 2 * a
+                result[i, k] = a * width + x % 32
                 if x not in alt:
                     continue
-                b = alt[x] // 34
+                b = alt[x] // width
                 diff = score[a] - score[b] - 4
                 charge = (local_price if b == src else 48) * int(b not in dest[j])
                 charge -= (local_price if a == src else 48) * int((dest[j] == a).sum() == 1)
-                competition = sum(int(y // 32 == a) + int(alt[y] // 34 == b) for y in eligible)
+                competition = sum(int(y // 32 == a) + int(alt[y] // width == b) for y in eligible)
                 stripe = (37 * i + 13 * k + 23 * src) % 128
                 if diff > 0 and (stripe + charge) * competition < 160 * diff:
                     result[i, k] = alt[x]
@@ -160,16 +161,61 @@ def test_competition_and_visit_price_match_independent_reference(price):
         run(**data, local_price=49)
 
 
-def test_waterfill_caps_a_hot_rank_and_preserves_all_rows():
+@pytest.mark.parametrize("recorded", [32, 33, 34])
+@pytest.mark.parametrize("target", [32, 33, 34])
+def test_physical_widths_decode_recorded_choices_before_rerouting(recorded, target):
+    data = example([[129, 63] + [0] * 6])
+    original = data["layout"]
+    data["layout"] = original[..., :recorded]
+    data["copies"] = original[None, ..., 32:target]
+    expected = np.zeros(target * 8, dtype=int)
+    changed = 0
+    for src in (0, 1):
+        n = data["counts"][0, src]
+        ids = np.tile([0, 1, 2, 32, 35, 255], (n, 1))
+        pressure = data["pressure"][0, 0, src]
+        old = oracle(ids, src, data["layout"][0], pressure)
+        data["routes"][src][:] = old
+        new = oracle(ids, src, original[0, :, :target], pressure)
+        changed += ((old // recorded != new // target) | (old % recorded != new % target)).sum()
+        expected += np.bincount(new.ravel(), minlength=target * 8)
+    result = run(**data)
+    actual = result.experts[0, 0, ..., 0]
+    np.testing.assert_array_equal(actual.ravel(), expected)
+    assert result.metrics[0, 0, 1] == changed
+    # Compact scheduling can move visits but cannot change the logical counts.
+    compact = run(**data, compact=True)
+    logical = original[0, :, :target].ravel()
+    np.testing.assert_array_equal(
+        np.bincount(logical, weights=compact.experts[..., 0].ravel(), minlength=256),
+        np.bincount(logical, weights=expected, minlength=256),
+    )
+    data["routes"][0][0, 0] = recorded * 8
+    with pytest.raises(ValueError, match="Invalid route IDs"):
+        run(**data)
+
+
+def test_invalid_target_widths_do_not_reach_native_replay():
+    data = example([[1] * 8])
+    for shape in [(1, 1, 8, 3), (1, 1, 7, 1), (1, 1, 8), ()]:
+        with pytest.raises(ValueError):
+            run(**data, copies=np.zeros(shape, dtype=int))
+    with pytest.raises(ValueError, match="three-way"):
+        run(**data, copies=data["layout"][None, ..., 32:33], third=True)
+
+
+@pytest.mark.parametrize("width", [32, 33, 34])
+def test_waterfill_caps_a_hot_rank_and_preserves_all_rows(width):
     data = example([[4096] * 8])
+    data["layout"] = data["layout"][..., :width]
     for routes in data["routes"]:
         routes += 2
     data["masks"].fill(255)
     res = run(**data)
     waves = res.waves[0, 0, 0]
     assert waves[:, 0].sum() == 4096 * 6 * 8
-    assert (waves[:6, 1] == 28288).all()
-    assert (waves[:, 1] <= 28288).all()
+    assert (waves[:6, 1] == 832 * width).all()
+    assert (waves[:, 1] <= 832 * width).all()
     data["masks"][..., :7] = 0
     with pytest.raises(ValueError, match="incomplete drain"):
         run(**data)
@@ -236,6 +282,8 @@ def test_streaming_exceptions_do_not_advance_history():
         run(**data, state=ReplayState())
     with pytest.raises(ValueError):
         run(**data, state=history, lag=1, gain=16)
+    with pytest.raises(ValueError, match="width"):
+        run(**data, copies=data["layout"][None, ..., 32:33], state=history, lag=2, gain=16)
     data["routes"][0][0, 0] = 272
     with pytest.raises(ValueError):
         run(**data, state=history, lag=2, gain=16)

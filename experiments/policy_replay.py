@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from async_moe.ep8 import replica_layout
+from async_moe.ep8 import replica_layout, validate_layout
 from experiments.placement import admit, propose, window
-from experiments.replay import ReplayState, Result, _array, recording, run
+from experiments.replay import ReplayState, Result, _array, recording, run, volume_pressure
 from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_confirm import ConfirmedWindow
 from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_policy import apply, validate
 
@@ -27,6 +27,7 @@ class Trial:
         selected = np.count_nonzero(counts, axis=1) > 1
         moves = sum(len(x) for _, x in self.publications)
         return {
+            "replicas_per_rank": self.copies.shape[-1],
             "multi": self.result.totals(selected),
             "direct": self.result.totals(~selected),
             "publications": len(self.publications),
@@ -82,8 +83,14 @@ def simulate(
     if any(type(v) is not int or not 0 <= v < 2**31 for v in (transfer, publication)):
         raise ValueError("Expected nonnegative integer tile prices")
     initial = np.asarray(initial)
-    validate(initial)
-    if np.shape(data["layout"]) != (43, 8, 34):
+    if initial.shape == (43, 8, 32):
+        primaries = np.arange(256).reshape(8, 32)
+        if policy != "fixed" or initial.dtype.kind not in "iu" or (initial != primaries).any():
+            raise ValueError("Use the fixed policy and contiguous primaries for zero replicas")
+    else:
+        validate(initial)
+    replicas = initial.shape[-1] - 32
+    if np.shape(data["layout"]) not in ((43, 8, 32), (43, 8, 33), (43, 8, 34)):
         raise ValueError("The live placement controller expects 43 EP8 layers")
     steps = len(data["counts"])
     counts = _array(data["counts"], (steps, 8), 0, 4096, "DP counts")
@@ -97,20 +104,21 @@ def simulate(
     fields = ("pressure", "masks", "retired") + (("ready",) if "ready" in data else ())
     if any(len(data[k]) != steps for k in fields):
         raise ValueError("Incomplete per-forward observations")
-    snapshots = np.empty((steps, 43, 8, 2), np.int32)
+    snapshots = np.empty((steps, 43, 8, replicas), np.int32)
     ledger = []
     combined = None
     for begin, end in zip(starts.tolist(), [*starts.tolist()[1:], steps]):
-        controller = ConfirmedWindow(
-            initial,
-            budget=32,
-            per_rank=4,
-            both=True,
-            adaptive_budget=True,
-            adaptive=True,
-            ema=0.5,
-            margin=1.0,
-        )
+        if policy != "fixed":
+            controller = ConfirmedWindow(
+                initial,
+                budget=32,
+                per_rank=4,
+                both=replicas == 2,
+                adaptive_budget=True,
+                adaptive=True,
+                ema=0.5,
+                margin=1.0,
+            )
         layout = initial.copy()
         history = ReplayState()
         first = second = ()
@@ -174,7 +182,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
     parser.add_argument("--policy", choices=POLICIES, default="adaptive")
-    parser.add_argument("--neutral", action="store_true", help="Start with the public seed layout")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--neutral", action="store_true", help="Start with the public seed layout")
+    source.add_argument("--layout", type=Path, help="Start from a saved one- or two-replica layout")
+    parser.add_argument(
+        "--replicas",
+        choices=(0, 1, 2),
+        type=int,
+        help="Override physical replicas per GPU with --neutral (zero requires --policy fixed)",
+    )
+    parser.add_argument(
+        "--volume-only", action="store_true", help="Omit the recorded attention correction"
+    )
     parser.add_argument("--gain", type=int, default=0)
     parser.add_argument("--lag", type=int, default=2)
     parser.add_argument("--eligible", action="store_true", help="Count only downhill competitors")
@@ -184,8 +203,26 @@ def main():
     args = vars(parser.parse_args())
     data = recording(args.pop("observations"))
     initial = data["layout"]
+    if args.pop("volume_only"):
+        data["pressure"] = volume_pressure(data["counts"], len(initial))
+    layout = args.pop("layout")
+    replicas = args.pop("replicas")
     if args.pop("neutral"):
-        initial = np.array(replica_layout()["physical_to_logical_map"]).reshape(43, 8, 34)
+        if replicas is None:
+            replicas = initial.shape[-1] - 32
+        if replicas == 0:
+            if args["policy"] != "fixed":
+                parser.error("--replicas 0 requires --policy fixed")
+            initial = np.broadcast_to(np.arange(256).reshape(8, 32), (43, 8, 32))
+        else:
+            raw = replica_layout(replicas=replicas)["physical_to_logical_map"]
+            initial = np.array(raw).reshape(43, 8, 32 + replicas)
+    elif replicas is not None:
+        parser.error("--replicas requires --neutral")
+    elif layout is not None:
+        raw = json.loads(layout.read_text())["physical_to_logical_map"]
+        validate_layout(raw, 8)
+        initial = np.array(raw).reshape(43, 8, -1)
     trial = simulate(data, initial, **args)
     print(json.dumps(trial.summary(data["counts"]), indent=2))
 

@@ -37,12 +37,12 @@ def observe(experts, copies):
     The runner-up limits possible savings, even for a very hot expert.
     """
     x = np.asarray(experts)
-    if x.ndim != 5 or x.shape[2:] != (8, 34, 3) or x.dtype.kind not in "iu":
+    if x.ndim != 5 or x.shape[2:] not in ((8, 33, 3), (8, 34, 3)) or x.dtype.kind not in "iu":
         raise ValueError("Expected step/layer/rank/expert observations from replay")
     steps, layers = x.shape[:2]
     if not steps or not layers or (x < 0).any() or (x > 32768).any():
         raise ValueError("Invalid EP8 observation range")
-    slots = _copies(copies, (layers, 8, 2))
+    slots = _copies(copies, (layers, 8, x.shape[3] - 32))
     routed, pending, padded = np.moveaxis(x.astype(np.int64), -1, 0)
     if (pending > routed).any() or (padded != _tiles(pending) * 64).any():
         raise ValueError("Expected consistent real and BM64-aligned unfinished rows")
@@ -104,7 +104,10 @@ def propose(observation, *, horizon=1, transfer=0, publication=0, per_rank=4, bu
     if value.ndim != 3 or not value.shape[0]:
         raise ValueError("Expected nonempty layer scores")
     layers = len(value)
-    slots = _copies(observation.copies, (layers, 8, 2))
+    sizes = np.shape(observation.copies)
+    if len(sizes) != 3 or sizes[-1] not in (1, 2):
+        raise ValueError("Expected one or two slots per receiver")
+    slots = _copies(observation.copies, (layers, 8, sizes[-1]))
     costs = np.asarray(observation.eviction)
     if value.shape != (layers, 8, 256) or costs.shape != slots.shape:
         raise ValueError("Invalid benefit or eviction table")
@@ -152,11 +155,12 @@ def window(experts, copies, current):
     if x.ndim != 5 or not len(x):
         raise ValueError("Expected a nonempty replay window")
     steps, layers = x.shape[:2]
-    series = _copies(copies, (steps, layers, 8, 2))
-    current = _copies(current, (layers, 8, 2))
+    replicas = x.shape[3] - 32
+    series = _copies(copies, (steps, layers, 8, replicas))
+    current = _copies(current, (layers, 8, replicas))
     changes = np.where((series[1:] != series[:-1]).any(axis=(1, 2, 3)))[0] + 1
     totals = np.zeros((layers, 8, 256), np.int64)
-    eviction = np.zeros((layers, 8, 2), np.int64)
+    eviction = np.zeros(current.shape, np.int64)
     start = 0
     for stop in [*changes, steps]:
         item = observe(x[start:stop], series[start])
@@ -184,7 +188,7 @@ def admit(observation, moves, *, transfer, publication):
         if (
             not 0 <= layer < len(observation.copies)
             or not 0 <= rank < 8
-            or slot not in (32, 33)
+            or not 32 <= slot < 32 + observation.copies.shape[2]
             or not 0 <= new < 256
             or observation.copies[layer, rank, slot - 32] != old
             or new // 32 == rank

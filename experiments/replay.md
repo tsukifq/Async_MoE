@@ -3,7 +3,7 @@
 The [Python driver](replay.py) calls a [C++17 CPU reference](replay.cpp) for the
 EP8 block router, tile allocator and return-time accounting. Run it on Linux
 with NumPy, a compiler with OpenMP support and the repository root on the
-Python path. The first call builds a temporary shared library. Check the CPU
+Python path. The first call for each target width builds a temporary shared library. Check the CPU
 oracle with `OMP_NUM_THREADS=2 python -m pytest -q experiments/test_replay.py`.
 
 ## Inputs
@@ -16,14 +16,14 @@ Python. No prompt text, token IDs or gate weights are needed.
 | Key | Shape | Definition |
 |---|---|---|
 | `counts` | steps × 8 | Real tokens per source from 0 to 4,096. Exclude all-idle steps. |
-| `layout` | layers × 8 × 34 | Recorded physical-to-logical IDs, 32 consecutive primaries and two foreign copies per rank. Split recordings across physical layout changes. |
+| `layout` | layers × 8 × (32 + R) | Recorded physical-to-logical IDs with 32 consecutive primaries and R foreign copies per rank. R can be 0, 1 or 2. Split recordings across physical layout changes. |
 | `routes0` through `routes7` | tokens on that source × layers, 6 | One signed int16 array per source. Concatenate all token rows in forward, layer, token order. Each row holds six recorded physical slots for distinct logical experts. |
 | `pressure` | steps × layers × sources × receivers | Additive block scores in rows. For the time-aware path use twice the sum of the DP volume bin and attention correction. |
 | `masks` | steps × layers × receivers × 8 | Cumulative source bit masks at planning. Zero for omitted slots. The last slot sees 255. Use all zeros for direct single-source steps. |
 | `retired` | same as masks | One if that slot completed before the last active callback on its own receiver. Set skipped entries to zero. |
 | `starts` | passes | Increasing step indices beginning at zero. Histories reset at these steps. |
 | `ready` (optional) | steps × layers | At dispatch, is the observation from exactly `lag` forwards ago available? Defaults to true. |
-| `copies` (optional) | steps × layers × 8 × 2 | Proposed logical occupants of the two foreign slots on each receiver. Defaults to the recorded layout. |
+| `copies` (optional) | steps × layers × 8 × S | Proposed occupants of S foreign slots per receiver. S can be 0, 1 or 2 and defaults to R. |
 
 The unmodified time-aware router should produce zero `changed` IDs. Check
 `Result.waves` against actual records before interpreting alternatives.
@@ -32,6 +32,14 @@ slot. `Result.experts` attributes routed, unfinished and padded unfinished
 rows to individual physical experts. Only nonempty slots contribute work.
 A slot crossing the cutoff counts in full. Sum the last column on a receiver
 to get its backlog. The direct path has no such cutoff.
+
+When comparing physical widths the reader decodes each recorded ID using
+the original rank stride. The router uses the target stride for the new
+physical slots. `changed` compares the pair (rank, local slot), so a
+stride change alone cannot count as a move. Each FFN graph can drain
+832 × (32 + S) padded rows. The recording must contain enough graph
+submissions to drain the new workload. The reader rejects any residual
+rows. A new width requires a new `ReplayState`.
 
 ## Candidate decisions
 
@@ -90,12 +98,20 @@ change both in service. No throughput or latency is inferred from this table.
 Use the same input archive with 43 layers and omit the optional `copies`
 array. The [driver](policy_replay.py) reconstructs one logical histogram
 per layer from the actual replica hits. It imports the CPU controller from
-the [adaptive integration](../docs/adaptive.md). The public seed layout is
-available through `--neutral`. Without that flag the run starts at the
-recorded layout. Start both ways to separate convergence from refinement.
+the [adaptive integration](../docs/adaptive.md). By default replay starts at
+the recorded layout. Use `--layout` with a [snapshot](../docs/adaptive.md)
+to compare a learned layout with and without subsequent changes.
+`--neutral` generates the public seed for the recorded width.
+`--replicas` overrides the width of that seed. Zero replicas require
+`--policy fixed`. The output reports the target `replicas_per_rank`.
 
 ```bash
 export OMP_NUM_THREADS=4
+python -m experiments.policy_replay recording.npz --neutral --replicas 0 --policy fixed
+python -m experiments.policy_replay recording.npz --neutral --replicas 1 --policy adaptive
+python -m experiments.policy_replay recording.npz --layout build/one.json --policy fixed
+python -m experiments.policy_replay recording.npz --layout build/one.json --policy fixed --volume-only
+python -m experiments.policy_replay recording.npz --layout build/one.json --policy adaptive
 python -m experiments.policy_replay recording.npz --neutral --policy fixed
 python -m experiments.policy_replay recording.npz --neutral --policy adaptive
 python -m experiments.policy_replay recording.npz --neutral --policy adaptive --gain 32 --lag 2
@@ -168,6 +184,49 @@ per-expert completion counts. The optional serving feedback transports
 only per-layer rank totals. The replay holds logical routes, arrival masks
 and retirement windows fixed. End-to-end throughput needs a separate
 measurement.
+
+### How many physical slots help the same requests?
+
+We replayed the two recordings above at three target widths. The 34-expert
+control reproduced all 3,307,908,816 recorded physical choices and every
+recorded FFN wave. The alternatives preserved every logical count per
+forward, layer and expert. Each width used its own graph capacity. The
+visibility and retirement masks are still those of the original
+34-expert execution.
+
+We used the [AgentX layouts](memory.md#one-physical-replica-per-gpu) learned
+in separate warmups for the one- and two-replica controls. To run a new
+comparison, learn and export one snapshot at each width. `fixed` keeps the block router, and
+`adaptive` enables updates from the same starting table. The no-replica
+row sends each logical expert to its primary. Over the 286 AgentX and
+520 OpenSWE multi-source steps we take the largest unfinished BM64 row
+count across receivers at each layer, then sum those peaks. The last
+two columns compare that sum and the number of deduplicated remote
+visits with the no-replica control. Movement counts include all steps.
+
+| Recording | Layout | Published copies | Sum of remaining peaks | vs 32 | Remote visits vs 32 |
+|---|---|---:|---:|---:|---:|
+| AgentX | 32 | 0 | 308,067,008 | — | — |
+| AgentX | 33 fixed | 0 | 262,712,832 | −14.72% | −1.32% |
+| AgentX | 33 adaptive | 0 | 262,712,832 | −14.72% | −1.32% |
+| AgentX | 34 fixed | 0 | 259,357,248 | −15.81% | −2.69% |
+| AgentX | 34 adaptive | 0 | 259,357,248 | −15.81% | −2.69% |
+| OpenSWE | 32 | 0 | 221,898,688 | — | — |
+| OpenSWE | 33 fixed | 0 | 215,739,648 | −2.78% | +0.03% |
+| OpenSWE | 33 adaptive | 207 | 205,556,480 | −7.36% | −0.27% |
+| OpenSWE | 34 fixed | 0 | 212,782,848 | −4.11% | −0.14% |
+| OpenSWE | 34 adaptive | 347 | 202,803,200 | −8.61% | −0.91% |
+
+On OpenSWE, updates reduced the remaining peak by 4.72% at width 33
+and 4.69% at width 34 relative to each frozen table. The controller
+selected 13 and 21 waves respectively. Directly choosing placements from
+the remaining peak at width 33 reduced that sum by only a further 0.04%
+while requiring 929 replacements. The same policy on AgentX moved 1,098
+copies for a 0.56% reduction compared with the frozen layout.
+
+The replay fixes the offered tokens even when a wider service would
+evict a prefix. It cannot capture the [cost of losing KV capacity](memory.md),
+time a transfer or predict a change in request throughput.
 
 ### Which rows compete for the same receiver?
 

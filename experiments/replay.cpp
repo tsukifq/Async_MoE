@@ -5,9 +5,14 @@
 #include <cmath>
 #include <cstdint>
 
+#ifndef ASYNC_MOE_REPLAY_EXPERTS
+#define ASYNC_MOE_REPLAY_EXPERTS 34
+#endif
+
 namespace {
-constexpr int R = 8, E = 34, P = 32, K = 6, N = R * E, Block = 128;
-constexpr int Capacity = 28288, MaxTokens = 4096;
+constexpr int R = 8, E = ASYNC_MOE_REPLAY_EXPERTS, P = 32, K = 6, N = R * E, Block = 128;
+static_assert(E >= P && E <= P + 2);
+constexpr int Replicas = E - P, Capacity = 832 * E, MaxTokens = 4096;
 using Histogram = std::array<int, N>;
 using Sources = std::array<Histogram, R>;
 
@@ -132,7 +137,7 @@ struct Batch {
     }
     void compact(int src, int budget, const int* alternatives, Histogram& hist, Metrics& m) {
         for (int i = 0; i < P * R; ++i) {
-            int a = i + 2 * (i / P), b = alternatives[i];
+            int a = i + Replicas * (i / P), b = alternatives[i];
             if (b < 0) continue;
             int x = hist[a] % 64, y = hist[b] % 64;
             if (!x || !y || x + y > 64) continue;
@@ -174,9 +179,15 @@ struct Third {
 
 // Histograms and visit prices use primaries. The received layout can differ
 // from the historical one, so always decode recorded choices first.
-bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third third,
+bool route(const int16_t* ids, const int32_t* recorded, int recorded_width,
+           const int* alt, Third third,
            const int32_t* pressure, const int32_t* bias, int n, int src, int budget,
            int local_price, bool eligible, Histogram& hist, Metrics& m, Batch& batch) {
+    // The same rank and local slot can have different global IDs across widths.
+    auto changed = [recorded_width](int slot, int original) {
+        if (recorded_width == E) return slot != original;
+        return slot / E != original / recorded_width || slot % E != original % recorded_width;
+    };
     if (budget) batch.begin();
     for (int start = 0; start < n; start += Block) {
         int length = std::min(n - start, Block);
@@ -186,7 +197,7 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
         for (int j = 0; j < length; ++j) {
             for (int k = 0; k < K; ++k) {
                 int id = ids[(start + j) * K + k];
-                if (id < 0 || id >= N) return false;
+                if (id < 0 || id >= R * recorded_width) return false;
                 int x = logical[j * K + k] = recorded[id], a = x / P;
                 if (budget && alt[x] >= 0) {
                     for (int earlier = 0; earlier < k; ++earlier)
@@ -221,7 +232,7 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
             int i = start + j, mask = 0;
             uint32_t visits = 0;
             for (int k = 0; k < K; ++k) {
-                int x = logical[j * K + k], a = x / P, slot = x + 2 * a;
+                int x = logical[j * K + k], a = x / P, slot = x + Replicas * a;
                 if (alt[x] >= 0) {
                     int dest = x == third.expert ? preferred[j * K + k] : alt[x];
                     int b = dest / E, diff = scores[a] - scores[b] - 4;
@@ -238,7 +249,7 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
                     batch.choice[i * K + k] = slot;
                 } else {
                     m.moved += slot % E >= P;
-                    m.changed += slot != ids[i * K + k];
+                    m.changed += changed(slot, ids[i * K + k]);
                     mask |= 1 << (slot / E);
                 }
             }
@@ -257,7 +268,7 @@ bool route(const int16_t* ids, const int32_t* recorded, const int* alt, Third th
                 int t = i * K + k, slot = batch.choice[t];
                 mask |= 1 << (slot / E);
                 m.moved += slot % E >= P;
-                m.changed += slot != ids[t];
+                m.changed += changed(slot, ids[t]);
             }
             m.visits += __builtin_popcount(static_cast<unsigned>(mask));
             m.remote += __builtin_popcount(static_cast<unsigned>(mask & ~(1 << src)));
@@ -276,11 +287,12 @@ static_assert(sizeof(Expert) == 3 * sizeof(int32_t));
 // current unfinished count or arrival mask before routing.
 extern "C" int replay(
     int steps, int layers, int lag, int gain, int compact, int local_price, int eligible,
-    const int16_t* const* routes, const int64_t* offsets, const int32_t* lengths,
+    int recorded_width, const int16_t* const* routes, const int64_t* offsets, const int32_t* lengths,
     const int32_t* layout, const int32_t* copies, const int32_t* pressure,
     const uint8_t* masks, const uint8_t* retired, const uint8_t* resets,
     const uint8_t* ready, Expert* experts, Wave* waves, Metrics* metrics, int32_t* bias,
     const int32_t* previous, double* stats) {
+    if (recorded_width < P || recorded_width > P + 2) return 1;
     int errors = 0;
 #pragma omp parallel for schedule(static) reduction(+ : errors)
     for (int l = 0; l < layers; ++l) {
@@ -328,12 +340,14 @@ extern "C" int replay(
             int alt[P * R];
             std::fill_n(alt, P * R, -1);
             Third third;
-            for (int j = 0; j < R * 2; ++j) {
-                int x = copies[f * R * 2 + j], slot = (j / 2) * E + P + j % 2;
-                if (alt[x] < 0) alt[x] = slot;
-                else if (third.expert < 0 && !compact && alt[x] / E != slot / E)
-                    third = {x, slot};
-                else ++errors;
+            for (int rank = 0; rank < R; ++rank) {
+                for (int j = 0; j < Replicas; ++j) {
+                    int x = copies[(f * R + rank) * Replicas + j], slot = rank * E + P + j;
+                    if (alt[x] < 0) alt[x] = slot;
+                    else if (third.expert < 0 && !compact && alt[x] / E != rank)
+                        third = {x, slot};
+                    else ++errors;
+                }
             }
             Sources by_source{};
             auto* frame = experts + f * N;
@@ -346,7 +360,8 @@ extern "C" int replay(
                     limit = 64 * (prefix + q[src]) / total - 64 * prefix / total;
                     prefix += q[src];
                 }
-                if (!route(ids, layout + l * N, alt, third, pressure + (f * R + src) * R, adj,
+                if (!route(ids, layout + l * R * recorded_width, recorded_width,
+                           alt, third, pressure + (f * R + src) * R, adj,
                            q[src], src, limit, local_price, eligible, by_source[src], metrics[f], batch)) {
                     ++errors;
                     break;

@@ -15,14 +15,17 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 
-@lru_cache(maxsize=1)
-def _engine():
+@lru_cache(maxsize=3)
+def _engine(width):
+    if type(width) is not int or width not in (32, 33, 34):
+        raise ValueError("Expected 32, 33 or 34 local experts")
     with TemporaryDirectory() as tmp:
         library = Path(tmp) / "replay.so"
         subprocess.run(
             [
                 os.environ.get("CXX", "c++"),
                 "-std=c++17",
+                f"-DASYNC_MOE_REPLAY_EXPERTS={width}",
                 "-O3",
                 "-fPIC",
                 "-shared",
@@ -34,7 +37,7 @@ def _engine():
             check=True,
         )
         replay = ct.CDLL(str(library)).replay
-        replay.argtypes = [ct.c_int] * 7 + [ct.c_void_p] * 16
+        replay.argtypes = [ct.c_int] * 8 + [ct.c_void_p] * 16
         replay.restype = ct.c_int
         return replay
 
@@ -47,10 +50,12 @@ def _array(values, shape, low, high, name, dtype=np.int32):
 
 
 def _copies(values, shape, *, third=False):
+    if shape[-1] not in (0, 1, 2) or (third and shape[-1] != 2):
+        raise ValueError("Expected zero to two replicas per GPU, two for the three-way trial")
     copies = _array(values, shape, 0, 255, "replica IDs")
     if (copies // 32 == np.arange(8)[:, None]).any():
         raise ValueError("Replica on its primary rank")
-    ordered = np.sort(copies.reshape(*shape[:-2], 16), axis=-1)
+    ordered = np.sort(copies.reshape(*shape[:-2], 8 * shape[-1]), axis=-1)
     repeated = (np.diff(ordered, axis=-1) == 0).sum(-1)
     if third:
         if (repeated > 1).any() or (copies[..., 0] == copies[..., 1]).any():
@@ -102,13 +107,13 @@ class ReplayState:
         self._key = self._previous = self._stats = None
 
     def _read(self, key):
-        layers, lag, _ = key
+        layers, lag, _, _ = key
         if not 1 <= lag <= 4:
             raise ValueError("Streaming replay supports a lag of one to four forwards")
         if self._key is None:
             return np.zeros((lag, layers, 8), np.int32), np.zeros((layers, 9))
         if self._key != key:
-            raise ValueError("Use a new history when changing layers, lag or gain")
+            raise ValueError("Use a new history when changing layers, lag, gain or width")
         return self._previous, self._stats.copy()
 
     def _commit(self, key, previous, stats, starts, result):
@@ -147,7 +152,9 @@ def run(
 
     'ready[t,l]' means that the sample from t-lag has already arrived. A
     missed sample has no effect. No waiting, carry-over or future lookup.
-    'copies' optionally replaces the replica slots at each dispatch.
+    'copies' optionally replaces the replica slots at each dispatch. Its
+    last dimension (0, 1 or 2) controls the replay width. Decode physical IDs
+    using the recording's own width. Visibility and retirement remain fixed.
     'third' permits a second foreign receiver for one expert per layer in
     the proposed layout. Recorded layouts retain the usual constraint.
     'eligible' counts only candidates above the usual score margin.
@@ -171,15 +178,21 @@ def run(
     if not q.any(-1).all() or len(routes) != 8:
         raise ValueError("Need eight source arrays and some work each step")
     shape = (steps, layers)
-    table = _array(layout, (layers, 8, 34), 0, 255, "physical layout")
+    recorded = np.shape(layout)
+    if len(recorded) != 3 or recorded[-1] not in (32, 33, 34):
+        raise ValueError("Expected a recording with 32, 33 or 34 experts per GPU")
+    stride = recorded[-1]
+    table = _array(layout, (layers, 8, stride), 0, 255, "physical layout")
     if (table[..., :32] != np.arange(256).reshape(8, 32)).any():
         raise ValueError("Expected 32 contiguous primaries per rank")
-    baseline = _copies(table[..., 32:], (layers, 8, 2))
-    target = _copies(
-        np.broadcast_to(baseline, (*shape, 8, 2)) if copies is None else copies,
-        (*shape, 8, 2),
-        third=third,
-    )
+    baseline = _copies(table[..., 32:], (layers, 8, stride - 32))
+    if copies is None:
+        copies = np.broadcast_to(baseline, (steps, *baseline.shape))
+    if np.ndim(copies) != 4:
+        raise ValueError("Expected replicas by step, layer, rank and slot")
+    replicas = np.shape(copies)[-1]
+    target = _copies(copies, (*shape, 8, replicas), third=third)
+    width = 32 + replicas
     load = _array(pressure, (*shape, 8, 8), 0, 62, "block pressure")
     seen = _array(masks, (*shape, 8, 8), 0, 255, "visibility masks", np.uint8)
     done = _array(retired, seen.shape, 0, 1, "slot retirement", np.uint8)
@@ -218,7 +231,7 @@ def run(
     offsets = np.broadcast_to(q[:, None], (*shape, 8)).reshape(-1, 8)
     offsets = np.ascontiguousarray(offsets.cumsum(0, dtype=np.int64) - offsets)
     result = Result(
-        np.zeros((*shape, 8, 34, 3), np.int32),
+        np.zeros((*shape, 8, width, 3), np.int32),
         np.zeros((*shape, 8, 8, 4), np.int32),
         np.zeros((*shape, 6), np.int32),
         np.zeros((*shape, 8), np.int32),
@@ -228,7 +241,7 @@ def run(
         previous, stats = np.empty(0, np.int32), np.zeros((layers, 9))
         lag = min(lag, steps)
     else:
-        previous, stats = state._read((layers, lag, gain))
+        previous, stats = state._read((layers, lag, gain, width))
         previous = np.require(previous, dtype=np.int32, requirements=["C", "A"])
         stats = np.require(stats, dtype=np.float64, requirements=["C", "A", "W"])
         if previous.shape != (lag, layers, 8) or stats.shape != (layers, 9):
@@ -251,7 +264,7 @@ def run(
         previous,
         stats,
     )
-    errors = _engine()(
+    errors = _engine(width)(
         steps,
         layers,
         lag,
@@ -259,12 +272,13 @@ def run(
         compact,
         local_price,
         eligible,
+        stride,
         *(a.ctypes.data for a in arrays),
     )
     if errors:
         raise ValueError("Invalid route IDs, duplicate compactable choices or incomplete drain")
     if state is not None:
-        state._commit((layers, lag, gain), previous, stats, starts, result)
+        state._commit((layers, lag, gain, width), previous, stats, starts, result)
     return result
 
 
