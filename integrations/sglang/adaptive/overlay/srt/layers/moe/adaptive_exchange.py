@@ -177,6 +177,11 @@ class Staging:
             )
 
         if self.stream is not None:
+            # The next stage may be submitted on a different stream. Wait
+            # for the previous publication acknowledgement before reusing
+            # the inbox, including writes by a peer with no local readers.
+            if self.times is not None:
+                self.stream.wait_event(self.times[3])
             # Only immutable primaries are read. No old replica is overwritten here.
             self.stream.wait_stream(torch.cuda.current_stream())
             with torch.cuda.stream(self.stream):

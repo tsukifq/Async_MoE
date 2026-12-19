@@ -218,8 +218,12 @@ GLOO_SOCKET_IFNAME=lo OMP_NUM_THREADS=1 python -m torch.distributed.run \
   --standalone --nproc-per-node=8 tests/integration/check_adaptive_transfer.py
 ```
 
-The GPU test also submits eight successive waves with an independent
-reader stream. Each reader must observe a complete previous generation.
+The GPU test also submits eight successive waves. It uses separate
+streams for staging requests, reading the old generation and publishing
+new weights. The transfer stream waits on the previous publication event
+before reusing any receive row. Each reader must see a complete previous
+generation. An attempted fifth send or receive on a rank must fail before
+the transaction becomes pending.
 On eight H20s each transport passed 99 audited replacements and
 256 consecutive replacements at each of 33 and 34 local experts. The
 same physical routes were also [verified in a model](../experiments/verify.md).

@@ -99,6 +99,8 @@ def exercise_reuse(s, layout, meta, alt):
     moves_out = balanced_wave(layout)
     reader = torch.cuda.Stream(device=s.device)
     here = torch.cuda.current_stream()
+    producer = torch.cuda.Stream(device=s.device)
+    producer.wait_stream(here)
     undo = [(l, dst, pos, new, old) for l, dst, pos, old, new in moves_out]
     local = [(l, slot) for l, dst, slot, _, _ in moves_out if dst == s.rank]
     p = layout
@@ -108,7 +110,10 @@ def exercise_reuse(s, layout, meta, alt):
         return [raw(w[slot]).clone() for l, slot in local for w in s.weights[l]]
 
     for moves in (moves_out, undo) * 4:
-        s.stage(p, moves)
+        # No producer-side wait on the last publication. Staging must
+        # protect both local and peer writes to the shared receive buffer.
+        with torch.cuda.stream(producer):
+            s.stage(p, moves)
         reader.wait_stream(here)
         with torch.cuda.stream(reader):
             copies = snapshot()
@@ -151,6 +156,18 @@ def check_width(rank, group, dev, replicas, *, peer=False):
     pol = Policy(budget=32, both=True, per_rank=4, adaptive=False, margin=0.0)
     check(p, rank, weights, ptr, a)
     s.warmup(meta, a, p)
+    # Reject a fifth send or receive without leaving a partial transaction.
+    for same_sender in (False, True):
+        excess = []
+        for l in range(5):
+            dst, src = (l, 7) if same_sender else (7, l)
+            excess.append((l, dst, 32, int(p[l, dst, 32]), src * 32 + 30))
+        apply(p, excess)
+        try:
+            s.stage(p, excess)
+            raise AssertionError("oversized transfer")
+        except ValueError as exc:
+            assert "over budget" in str(exc) and s.pending is None
     initial = p.copy()
     consecutive = 0
     if dev == "cuda":
