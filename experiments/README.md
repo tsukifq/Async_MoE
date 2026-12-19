@@ -44,7 +44,10 @@ In a [separate cohort of 24 starts](replicas.md#holding-the-starting-placement-f
 keeping the same router and replacing the generic table with one learned
 in warmup changed throughput by +4.09% on AgentX with disjoint roots,
 +1.07% on OpenSWE and −0.65% on SWE-rebench. Continuing to update the
-learned layout gave small, mixed results.
+learned layout gave small, mixed results. In a separate [SWE-rebench
+comparison](replicas.md#short-requests-on-swe-rebench), using only the
+primaries with 34 slots cost 2.80% relative to 32 experts. None of the
+replica policies recovered the full gap in either service order.
 
 ## Start on a CPU
 

@@ -75,6 +75,27 @@ python -S -m experiments.compare_starts matched agentx-heldout --reference gener
 python -S -m experiments.compare_starts matched openswe --reference frozen
 ```
 
+### 短请求上哪里损失了吞吐
+
+[SWE-rebench 额外 10 次正反序启动](replicas.md#short-requests-on-swe-rebench)中，所有请求的命中长度都一致，每次新增 2,793,294 个 token。每种配置的对照都是这组新跑的 32 专家异步版。平均每个请求只有约 1,068 个新增 token。
+
+| 配置 | 新增 token/s | 相对 32 专家 | 合并 P95 | 采样峰值每卡 |
+|---|---:|---:|---:|---:|
+| 32 专家异步 | 11,123 | — | 1.243 s | 49.51 GiB |
+| 34 槽只走主专家 | 10,812 | −2.80% | 1.259 s | 51.67 GiB |
+| 冻结布局，按量分流 | 10,921 | −1.81% | 1.236 s | 51.68 GiB |
+| 冻结布局，加入估时 | 10,814 | −2.78% | 1.237 s | 51.68 GiB |
+| 估时并持续更新 | 10,894 | −2.06% | 1.247 s | 52.42 GiB |
+
+只走主专家时直接返回主专家 ID，跳过选副本的计算。这个对照已包含更宽的执行器、物理映射与运行配置的差异，平均每次多花 7.22 秒，5,230 个首 token 全部一致。要抵消这段开销，相对只走主专家需要提升 2.88%。按量分流实测为 +1.01%，且两遍方向相反。
+
+计分开始时，两个动态服务都复现了固定表。计分中各发布 227 和 204 份权重。第二次退出时还有 17 份计划未发布，未计入换权数。持续更新相对估时冻结版吞吐变化为 −0.33% 和 +1.84%。所有 34 槽配置在两个顺序下的吞吐都低于 32 专家版。这里可以复核各对照。
+
+```bash
+python -S -m experiments.compare_starts breakdown swe-rebench --reference primary
+python -S -m experiments.compare_starts breakdown swe-rebench --reference fixed
+```
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。

@@ -159,6 +159,13 @@ averaged 4,131 and AgentX about 9,650. Smaller requests can leave
 less work to offset the routing and placement overhead. The timing
 comparison alone cannot attribute the difference to a single cause.
 
+In [ten more SWE-rebench starts](replicas.md#short-requests-on-swe-rebench)
+the 34-slot primary-only path lost 2.80% to the 32-expert asynchronous
+path. All 5,230 greedy tokens matched across that comparison. Allowing
+volume routing reduced the gap to 1.81%. The full adaptive path was
+2.06% slower than the 32-expert path. Use the `breakdown` block to
+compare this set of services separately.
+
 ## Greedy first tokens
 
 These counts compare the same request IDs in paired starts. The

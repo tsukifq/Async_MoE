@@ -106,3 +106,15 @@ def test_matched_placement_cohort(workload, learned, online):
     assert len(compare(block, include_warmup=True)) == 4
     with pytest.raises(ValueError):
         compare(block + read_block("online", workload))
+
+
+def test_swe_breakdown_compares_the_same_fresh_work():
+    block = read_block("breakdown", "swe-rebench")
+    assert len(block) == 10
+    assert {row["fresh"] for row in block} == {"2793294"}
+    assert all(row["requests"] == row["equal_cache"] == "2615" for row in block)
+    primary = [row for row in block if row["variant"] == "primary"]
+    assert len(primary) == 2 and all(row["changed"] == "0" for row in primary)
+    rates = {row[0]: row[3:] for row in compare(block)}
+    assert round(rates["primary"][0], 2) == -2.80
+    assert round(rates["time"][0], 2) == -2.06

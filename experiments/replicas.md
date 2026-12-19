@@ -117,3 +117,59 @@ estimates relative attention cost. Actual remaining attention time is
 unobserved. Placement updates use historical logical demand, coverage
 and projected load gaps. These measurements do not establish a service
 speedup from a time signal alone.
+
+## Short requests on SWE-rebench
+
+We repeated the comparison in a separate block of ten fresh services.
+Each used 377 requests in eight warmup sessions and scored 2,615 requests
+from 56 other sessions. The [cache check](service.md#swe-rebench-cache-accounting)
+matched across all starts, down to the individual request. Each service
+processed 2,793,294 fresh tokens. That is about 1,068 per request.
+
+All three fixed controls loaded the snapshot taken immediately after
+warmup of the first SWE-rebench `time` service in the online block. Both
+new `time` services started from the generic table. Each published 283
+copies in nine updates during warmup, reaching the same 11,696 entries
+with no pending update. Order A follows the table and order B reverses it.
+
+| Policy | Fresh tokens/s | vs async [A, B] | Pooled P95 (s) | Peak GiB | Changed vs async / 5,230 |
+|---|---:|---:|---:|---:|---:|
+| async, 32 experts | 11,123 | — | 1.243 | 49.51 | 0 |
+| primary, 34 slots | 10,812 | −2.80% [−2.04, −3.54] | 1.259 | 51.67 | 0 |
+| volume, frozen | 10,921 | −1.81% [−2.94, −0.66] | 1.236 | 51.68 | 282 |
+| fixed, frozen with time estimate | 10,814 | −2.78% [−2.91, −2.64] | 1.237 | 51.68 | 276 |
+| time, estimate and updates | 10,894 | −2.06% [−3.24, −0.85] | 1.247 | 52.42 | 294 |
+
+The primary-only control returns the primary IDs before launching the
+replica selection kernel. We checked the expert count and policy logs on
+all eight ranks. The 34-slot path already took 7.22 seconds longer per
+start on average. This comparison includes the wider executor, physical
+mapping and runtime configuration. It cannot identify an individual
+kernel as the cause. Breaking even with 32 experts required +2.88%
+throughput over `primary`.
+
+| Change | Rate [A, B] | Pooled P95 |
+|---|---:|---:|
+| primary → volume | +1.01% [−0.92, +2.98] | −1.82% |
+| volume → fixed | −0.98% [+0.03, −2.00] | +0.08% |
+| fixed → time | +0.74% [−0.33, +1.84] | +0.80% |
+| volume → time | −0.25% [−0.30, −0.19] | +0.89% |
+
+The online services published 227 and 204 copies during scoring. The
+second ended with a further 17 planned copies still unpublished. We
+excluded those from the replacement count. Every 34-slot variant lost
+throughput to `async` in both orders. Including the warmup work and time,
+`time` lost 2.68%. The [original online block](results.md#swe-rebench-with-held-out-sessions)
+also favored `async`, by a different margin. The P95 differences are
+less consistent across the blocks.
+
+Changed greedy tokens compare independently executed services. The
+[fixed-route BF16 check](verify.md) holds the physical choices fixed.
+Changing which ranks contribute to a token can change the groups of
+partial sums even with identical logical experts and gate weights.
+
+```bash
+python -S -m experiments.compare_starts breakdown swe-rebench
+python -S -m experiments.compare_starts breakdown swe-rebench --reference volume
+python -S -m experiments.compare_starts breakdown swe-rebench --reference fixed
+```
