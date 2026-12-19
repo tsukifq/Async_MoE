@@ -108,8 +108,16 @@ all three cached lengths agreed, the counts were 533 and 530. The two
 policies changed different requests. Matching these counts cannot
 establish equal model quality. See the [same-route numerical check](verify.md).
 
+Use `--requests` to compare completed requests per second on the same
+offered work. The two pooled rates both improve by 0.59% here. They
+can diverge when a smaller KV pool causes [additional computation](memory.md).
+For a different set of phase measurements, specify `--csv` and select
+two variant names with `--reference` and `--candidate`. Match the
+start identifiers and all three phases within that file.
+
 ```bash
 python -S -m experiments.compare_switch
+python -S -m experiments.compare_switch --requests
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference async
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --include-warmup

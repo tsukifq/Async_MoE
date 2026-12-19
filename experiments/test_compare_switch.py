@@ -6,7 +6,7 @@ from collections import defaultdict
 import pytest
 
 from experiments.compare_starts import read_block
-from experiments.compare_switch import MEASUREMENTS, PHASES, compare, matched_phases
+from experiments.compare_switch import MEASUREMENTS, PHASES, compare, main, matched_phases
 
 
 def rows():
@@ -40,6 +40,72 @@ def test_first_two_pairs_match_the_whole_services():
     assert [round(x, 2) for x in changes] == [0.60, 0.59]
     assert round(saved, 2) == 3.43
     assert round(compare(trials, "ab", PHASES[1:])[0], 2) == 0.64
+
+
+def test_transport_comparison_selects_explicit_arms_and_order():
+    items = rows()
+    changed = [
+        {**row, "variant": "peer" if row["variant"] == "adaptive" else row["variant"]}
+        for row in items
+    ]
+    pair = ("frozen", "peer")
+    trials = matched_phases(changed, pair)
+    before = compare(trials, "ab", PHASES, pair)
+    assert before == compare(matched_phases(items), "ab", PHASES)
+    after = compare(trials, "ab", PHASES, pair[::-1])
+    assert (1 + before[0] / 100) * (1 + after[0] / 100) == pytest.approx(1)
+    assert after[2] == -before[2]
+    for invalid in (("peer", "peer"), ("peer", "unknown"), ("peer",)):
+        with pytest.raises(ValueError):
+            matched_phases(changed, invalid)
+        with pytest.raises(ValueError):
+            compare(trials, "ab", PHASES, invalid)
+
+
+def test_more_fresh_tokens_can_mask_longer_service_time(monkeypatch, tmp_path, capsys):
+    items = [
+        {
+            "variant": variant,
+            "start": "a",
+            "phase": phase,
+            "requests": 10,
+            "prompt": 2000,
+            "fresh": fresh,
+            "seconds": seconds,
+            "fresh_tokens_s": fresh / seconds,
+        }
+        for phase in PHASES
+        for variant, fresh, seconds in [("fixed", 1000, 10), ("peer", 1500, 12)]
+    ]
+    policies = ("fixed", "peer")
+    trials = matched_phases(items, policies)
+    assert compare(trials, "a", PHASES, policies)[0] == pytest.approx(25)
+    rate, pairs, saved = compare(trials, "a", PHASES, policies, requests=True)
+    assert rate == pytest.approx(-100 / 6)
+    assert pairs == [rate]
+    assert saved == -6
+    path = tmp_path / "trial.csv"
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=items[0])
+        writer.writeheader()
+        writer.writerows(items)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "compare",
+            "--csv",
+            str(path),
+            "--reference",
+            "fixed",
+            "--candidate",
+            "peer",
+            "--requests",
+        ],
+    )
+    main()
+    output = capsys.readouterr().out
+    assert "peer compared with fixed in requests/s" in output
+    assert "-16.67%" in output
 
 
 def test_reject_invalid_or_mixed_start_data():
