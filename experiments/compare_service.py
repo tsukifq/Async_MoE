@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import json
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from itertools import combinations
 from pathlib import Path
@@ -27,6 +27,7 @@ class Run:
     seconds: float
     pass_seconds: dict[str, float] = field(default_factory=dict)
     memory: dict | None = None
+    activity: dict[str, dict] = field(default_factory=dict)
 
     def split(self):
         """Keep each pass's client interval and the original request pairing."""
@@ -51,6 +52,7 @@ class Run:
                 [dt for _, dt in rows],
                 self.pass_seconds[part],
                 {part: self.pass_seconds[part]},
+                activity={part: self.activity[part]} if self.activity else {},
             )
         return parts
 
@@ -81,6 +83,58 @@ def _memory(header):
     ):
         raise ValueError("Incomplete memory samples or exceeded budget")
     return {"limit_mib": limit, **{k: observed[k] for k in keys}, "gap_s": gap}
+
+
+def _pass_activity(intervals):
+    """Count outstanding DP ranks on half-open client intervals in one pass."""
+    events = [(a, r, 1) for a, _, r in intervals]
+    events.extend((b, r, -1) for _, b, r in intervals)
+    events.sort()
+    live, seconds, solo, longest = Counter(), Counter(), Counter(), Counter()
+    previous = events[0][0]
+    last = None
+    streak = 0.0
+    for now, rank, delta in events:
+        if now > previous:
+            duration = now - previous
+            seconds[len(live)] += duration
+            current = next(iter(live)) if len(live) == 1 else None
+            if current is None or current != last:
+                streak = 0.0
+            if current is not None:
+                solo[current] += duration
+                streak += duration
+                longest[current] = max(longest[current], streak)
+            last = current
+        live[rank] += delta
+        if not live[rank]:
+            del live[rank]
+        previous = now
+    return {
+        "ranks_s": dict(sorted(seconds.items())),
+        "solo_s": dict(sorted(solo.items())),
+        "longest_s": dict(sorted(longest.items())),
+        "final_s": streak,
+    }
+
+
+def _pooled_activity(runs):
+    """Sum durations, keeping the longest unbroken interval inside a single pass."""
+    counts, solo, longest = Counter(), Counter(), Counter()
+    final = 0.0
+    for run in runs:
+        for part in run.activity.values():
+            counts.update(part["ranks_s"])
+            solo.update(part["solo_s"])
+            for rank, duration in part["longest_s"].items():
+                longest[rank] = max(longest[rank], duration)
+            final += part["final_s"]
+    return {
+        "ranks_s": dict(sorted(counts.items())),
+        "solo_s": dict(sorted(solo.items())),
+        "longest_s": dict(sorted(longest.items())),
+        "final_s": final,
+    }
 
 
 def read_run(path: Path) -> Run:
@@ -122,9 +176,10 @@ def read_run(path: Path) -> Run:
             requests[key] = row["prompt"], row["rank"]
             cache[key], outputs[key] = row["cached"], row["output"]
             latency.append(b - a)
-            spans[key[0]].append((a, b))
+            spans[key[0]].append((a, b, row["rank"]))
     intervals = {
-        key: max(b for _, b in times) - min(a for a, _ in times) for key, times in spans.items()
+        key: max(b for _, b, _ in times) - min(a for a, _, _ in times)
+        for key, times in spans.items()
     }
     seconds = sum(intervals.values())
     if not requests or not math.isfinite(seconds):
@@ -142,6 +197,7 @@ def read_run(path: Path) -> Run:
         seconds,
         intervals,
         _memory(header),
+        {label: _pass_activity(times) for label, times in spans.items()},
     )
 
 
@@ -264,6 +320,11 @@ def summarize(arms, *, by_pass=False):
             "runs": [pool([r]) for r in group],
             "vs_first_start": [differences(group[:1], [r]) for r in group[1:]],
         }
+        if all(r.activity for r in group):
+            result[name]["client_activity"] = {
+                "pooled": _pooled_activity(group),
+                "runs": [_pooled_activity([r]) for r in group],
+            }
         if any(r.memory is not None for r in group):
             result[name]["memory"] = {r.name: r.memory for r in group}
     pairs = {}

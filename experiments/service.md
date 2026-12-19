@@ -111,6 +111,17 @@ gained. A net change near zero can hide large losses on one rank.
 These totals describe input work. They cannot determine GPU idle time
 or the duration of an attention kernel.
 
+Each arm also reports `client_activity` from the request send and finish
+times. Multiple concurrent requests on the same DP rank count as one
+active rank. `ranks_s` gives seconds by number of ranks with outstanding
+requests, including zero for gaps. `solo_s` groups single-rank time by
+rank. `longest_s` is the longest continuous stretch for each such rank.
+`final_s` sums the trailing single-rank stretches, one per pass. If the
+last two ranks finish together that pass contributes zero. Intervals
+never continue across passes or restarts. These are client-side measures.
+A request may be queued, executing or awaiting a reply. No GPU activity
+or kernel timing is inferred from outstanding requests.
+
 ### Switch workloads within one process
 
 Keep the placement and routing history alive as the input distribution

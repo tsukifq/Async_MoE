@@ -6,7 +6,7 @@ import sys
 import pytest
 
 pytest.importorskip("numpy")
-from experiments.compare_service import main, read_run, summarize
+from experiments.compare_service import _pass_activity, main, read_run, summarize
 
 
 def write(tmp_path, name, *, protocol="p", scale=1, update=None, variant="a", repeat=False):
@@ -84,6 +84,38 @@ def test_workload_switch_keeps_intervals_and_token_subsets(tmp_path):
     assert last["tokens"]["all"]["all_equal"] == 2
     assert last["pairs"]["baseline_to_candidate"]["pooled"]["changed"] == 0
     assert "passes" not in first
+
+
+def test_client_activity_respects_same_rank_intervals_idle_gaps_and_ties():
+    # Back-to-back requests on rank 4 stay continuous. At t=4 the single
+    # outstanding rank changes. The final two requests end simultaneously.
+    times = [(4, 5, 2), (7, 10, 5), (0, 2, 4), (8, 10, 2), (1, 3, 4), (3, 4, 4)]
+    result = _pass_activity(times)
+    assert result == {
+        "ranks_s": {0: 2, 1: 6, 2: 2},
+        "solo_s": {2: 1, 4: 4, 5: 1},
+        "longest_s": {2: 1, 4: 4, 5: 1},
+        "final_s": 0,
+    }
+
+
+def test_single_rank_streaks_never_cross_pass_or_start_boundaries(tmp_path):
+    runs = {
+        "a": [run(tmp_path, "a1"), run(tmp_path, "a2", scale=2)],
+        "b": [run(tmp_path, "b1"), run(tmp_path, "b2")],
+    }
+    report = summarize(runs, by_pass=True)
+    activity = report["arms"]["a"]["client_activity"]
+    assert activity["pooled"] == {
+        "ranks_s": {1: 15, 2: 6},
+        "solo_s": {0: 9, 1: 6},
+        "longest_s": {0: 4, 1: 4},
+        "final_s": 12,
+    }
+    assert activity["runs"][0]["final_s"] == 4
+    second = report["passes"]["two"]["arms"]["a"]["client_activity"]["pooled"]
+    assert second["ranks_s"] == {1: 6}
+    assert second["longest_s"] == {0: 4}
 
 
 def test_rank_work_preserves_offsetting_cache_hits(tmp_path):

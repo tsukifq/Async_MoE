@@ -176,6 +176,33 @@ That concentration explains why a four-point change in the aggregate hit
 rate warrants a closer look at the slowest rank. When including warmup,
 `frozen1` gained 4.34% over direct in this tight group.
 
+### Where the long intervals occur
+
+A client's outstanding requests can be concentrated on one DP rank
+well before a pass ends. We measured the union of the send-to-finish
+intervals on each rank. The [comparison tool](service.md#compare-services-at-a-common-device-budget)
+counts seconds with requests on only one rank, even if that rank
+has several in flight. Each row below covers both 53.5 GiB passes.
+The longest stretch is within one pass and stays on the same rank.
+The final column sums just the single-rank suffix of each pass.
+
+| Policy | One rank (s) | Rank 4 alone (s) | Longest stretch (s) | Final suffixes (s) |
+|---|---:|---:|---:|---:|
+| direct | 33.42 | 17.43 | 9.23 | 11.04 |
+| eplb | 53.28 | 35.53 | 18.21 | 12.76 |
+| async | 41.04 | 27.45 | 15.50 | 10.83 |
+| frozen1 | 44.78 | 30.89 | 16.17 | 13.89 |
+| adaptive1 | 217.71 | 217.71 | 109.46 | 2.95 |
+| frozen | 222.19 | 222.18 | 110.10 | 2.09 |
+| adaptive | 384.51 | 376.64 | 192.38 | 7.87 |
+
+For `adaptive1` the last single-rank intervals together lasted less
+than three seconds. Most of the exposed time came **within** the
+request chains. As a cross-check, 223 of 491 complete wall-clock
+seconds in those passes had a positive prefill batch log on just
+one rank. All 223 were on rank 4. Both measurements include effects
+of the client and batching. Neither measures GPU idle time.
+
 ## Deciding how many slots to reserve
 
 For a similar service, measure prefix reuse and the busiest rank's
