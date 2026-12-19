@@ -261,6 +261,15 @@ saved map as its reference. The file contains only expert IDs. No weights,
 KV cache, counters or in-flight transfers are transferred between services.
 Use the same checkpoint, topology and expert numbering.
 
+To compare a new warmup against an earlier snapshot, add
+`--compare-layout build/earlier.json` when exporting. The extra JSON
+line reports the size of each table and three nested counts. `same_expert`
+requires the same logical expert in the same layer. `same_rank` also
+requires the same receiving GPU. `same_slot` additionally requires the
+same slot index within that GPU. Both 32+1 and 32+2 layouts are supported.
+Primaries are excluded. Comparing tables at two points cannot count moves
+that were later reversed. Use the publication log to count those transfers.
+
 For a repeatable warmup-only comparison, record the last published
 `generation` before scoring. Pass `--through-generation N` to the snapshot
 command to stop after publication N even if a longer log is available.

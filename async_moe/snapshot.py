@@ -19,6 +19,36 @@ class Snapshot:
     pending: int
 
 
+def replica_overlap(layout, reference):
+    """Count shared (layer, logical expert) replicas, destinations and local slots.
+
+    The primary map is fixed. A move between two slots on the same GPU
+    preserves the destination, but changes the physical weight location.
+    """
+    left = validate_layout(layout, 8)
+    right = validate_layout(reference, 8)
+    width, other = replica_width(layout), replica_width(reference)
+    shared = same_rank = same_slot = 0
+    for a, b in zip(left, right, strict=True):
+        # Each inverse map uses a one-based physical ID, or zero for no replica.
+        for i, j in zip(a, b, strict=True):
+            if not i or not j:
+                continue
+            shared += 1
+            rank, slot = divmod(i - 1, width)
+            ref_rank, ref_slot = divmod(j - 1, other)
+            if rank == ref_rank:
+                same_rank += 1
+                same_slot += slot == ref_slot
+    return {
+        "replicas": len(left) * 8 * (width - 32),
+        "reference_replicas": len(right) * 8 * (other - 32),
+        "same_expert": shared,
+        "same_rank": same_rank,
+        "same_slot": same_slot,
+    }
+
+
 def _move(layout, changes, both):
     """Validate the entire candidate before accepting a publication."""
     width = replica_width(layout)
@@ -107,6 +137,9 @@ def main(argv=None):
     parser.add_argument("directory", type=Path, help="placement log directory from the launcher")
     parser.add_argument("output", type=Path, help="new layout file for --layout")
     parser.add_argument("--through-generation", type=int, help="stop at this publication number")
+    parser.add_argument(
+        "--compare-layout", type=Path, help="compare the export with another EP8 map"
+    )
     args = parser.parse_args(argv)
     try:
         initial = json.loads((args.directory / "initial.json").read_text())
@@ -116,12 +149,18 @@ def main(argv=None):
                 _events(stream),
                 through_generation=args.through_generation,
             )
+        overlap = None
+        if args.compare_layout:
+            reference = json.loads(args.compare_layout.read_text())["physical_to_logical_map"]
+            overlap = replica_overlap(result.layout, reference)
         with args.output.open("x") as f:
             json.dump({"physical_to_logical_map": result.layout}, f)
             f.write("\n")
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Saved generation {result.generation}, {result.copies} published copies")
+    if overlap is not None:
+        print(json.dumps(overlap))
     if result.pending:
         print(f"Skipped {result.pending} copies awaiting publication")
 
