@@ -15,9 +15,8 @@ HERE = Path(__file__).resolve().parent
 MODES = ("async", "rawopt")
 
 
-def environment(mode, runtime, parent, *, primary_only=False):
-    if mode not in MODES:
-        raise ValueError(f"Unknown Async MoE mode {mode!r}")
+def prefill_environment(runtime, parent):
+    """Settings shared by EP8 model services before choosing the transport."""
     # SGLang and CUDA read settings at import. Use a fresh process and
     # avoid inheriting research switches from an earlier run.
     env = {
@@ -39,11 +38,6 @@ def environment(mode, runtime, parent, *, primary_only=False):
             )
         )
     }
-    env.update(json.loads((HERE / "ep8.json").read_text()))
-    if primary_only:
-        if mode != "rawopt":
-            raise ValueError("Only rawopt has physical replica slots")
-        env["EP_STREAMING_R2_POLICY"] = "primary"
     env.update(
         PYTHONPATH=os.pathsep.join(filter(None, [str(runtime), env.get("PYTHONPATH")])),
         PYTHONSAFEPATH="1",
@@ -61,11 +55,25 @@ def environment(mode, runtime, parent, *, primary_only=False):
         SGLANG_DSV4_FP4_EXPERTS="0",
         SGLANG_DEEPEP_V2_NUM_MAX_DISPATCH_TOKENS_PER_RANK="4096",
         SGLANG_DEEPEP_V2_WEIGHT_AFTER_W2="0",
-        SGLANG_DEEPEP_V2_ASYNC_FFN="1",
-        SGLANG_DEEPEP_V2_REPLICA_MODE="rawopt" if mode == "rawopt" else "off",
     )
     env.setdefault("OMP_NUM_THREADS", "4")
     env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    return env
+
+
+def environment(mode, runtime, parent, *, primary_only=False):
+    if mode not in MODES:
+        raise ValueError(f"Unknown Async MoE mode {mode!r}")
+    env = prefill_environment(runtime, parent)
+    env.update(json.loads((HERE / "ep8.json").read_text()))
+    if primary_only:
+        if mode != "rawopt":
+            raise ValueError("Only rawopt has physical replica slots")
+        env["EP_STREAMING_R2_POLICY"] = "primary"
+    env.update(
+        SGLANG_DEEPEP_V2_ASYNC_FFN="1",
+        SGLANG_DEEPEP_V2_REPLICA_MODE="rawopt" if mode == "rawopt" else "off",
+    )
     return env
 
 
@@ -100,6 +108,11 @@ def command(args, *, layout=None):
             "--ep-dispatch-algorithm",
             "static",
         ]
+    return model_command(args, replica)
+
+
+def model_command(args, replica):
+    """Use the same attention, precision, batching and cache options in all arms."""
     # SGLang divides the global chunk by attention DP size.
     return [
         sys.executable,
@@ -154,6 +167,22 @@ def command(args, *, layout=None):
     ]
 
 
+def add_service_options(parser):
+    parser.add_argument("--port", type=int, default=30080)
+    parser.add_argument("--context", type=int, default=16384)
+    parser.add_argument("--kv-tokens", type=int, default=131072)
+    parser.add_argument("--max-requests", type=int, default=64)
+
+
+def validate_service_options(parser, args):
+    if (
+        not 1 <= args.port <= 65535
+        or not 0 < args.context <= args.kv_tokens
+        or args.max_requests < 1
+    ):
+        parser.error("Invalid port, context, KV or request limit")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=MODES)
@@ -168,10 +197,7 @@ def main():
         action="store_true",
         help="model-free FP8 FFN validation on eight GPUs",
     )
-    parser.add_argument("--port", type=int, default=30080)
-    parser.add_argument("--context", type=int, default=16384)
-    parser.add_argument("--kv-tokens", type=int, default=131072)
-    parser.add_argument("--max-requests", type=int, default=64)
+    add_service_options(parser)
     parser.add_argument(
         "--primary-only",
         action="store_true",
@@ -212,12 +238,7 @@ def main():
         parser.error("--primary-only is for rawopt --model")
     if (args.mode == "rawopt") != bool(args.layout):
         parser.error("Only rawopt takes a layout and it requires one")
-    if (
-        not 1 <= args.port <= 65535
-        or not 0 < args.context <= args.kv_tokens
-        or args.max_requests < 1
-    ):
-        parser.error("Invalid port, context, KV or request limit")
+    validate_service_options(parser, args)
     layout = None
     if args.layout:
         try:

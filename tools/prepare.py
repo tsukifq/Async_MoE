@@ -165,7 +165,8 @@ def prepare(args: argparse.Namespace) -> None:
                 build_submit(pkg)
         else:
             upstream(tree, args.archives)
-            apply_hooks(ROOT / "native", tree)
+            if not getattr(args, "upstream", False):
+                apply_hooks(ROOT / "native", tree)
         tree.rename(dest)
     print(f"Prepared {args.component} in {dest}")
 
@@ -175,6 +176,11 @@ def main() -> None:
     sub = parser.add_subparsers(dest="component", required=True)
     native = sub.add_parser("native", help="DeepEP 2.6 with the Async MoE runtime")
     native.add_argument("dest", type=Path)
+    native.add_argument(
+        "--upstream",
+        action="store_true",
+        help="prepare unmodified DeepEP for a separate direct or EPLB reference service",
+    )
     native.add_argument(
         "--archives",
         type=Path,
@@ -188,7 +194,9 @@ def main() -> None:
         help="original sglang package directory (default: installed)",
     )
     sgl.add_argument(
-        "--adaptive-slots", action="store_true", help="include the experimental EP8 placement controller"
+        "--adaptive-slots",
+        action="store_true",
+        help="include the experimental EP8 placement controller",
     )
     sgl.add_argument("--time-aware", action="store_true", help="add the optional DP timing fields")
     sgl.add_argument(

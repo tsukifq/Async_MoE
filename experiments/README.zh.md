@@ -4,6 +4,8 @@
 
 `dev/async-scheduling` 从公开的 DeepEP 2.6 direct 版本分出。默认启动器不会加载这里的代码。不同实验各自构建 SGLang 目录，默认服务行为保持不变。
 
+[公版复跑方法](service.md#run-the-upstream-controls)使用同一版本的 SGLang 和独立安装的 DeepEP 2.6。`python -m experiments.reference` 默认运行 direct，加 `--eplb-replicas 1` 或 `2` 对应全机每层 8 或 16 个冗余专家。比较不同副本数时需要区分固定 KV 容量和[固定总显存](memory.md)。
+
 ## 三个核心设计的完成情况
 
 | 设计 | 整模路径已经实现 | 还有什么要验证 |

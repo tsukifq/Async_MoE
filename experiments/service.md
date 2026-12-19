@@ -20,6 +20,47 @@ Use three measurements to distinguish these effects.
    without the observer. To separate routing from placement, hold every
    physical slot fixed across the services.
 
+## Run the upstream controls
+
+Use the [H20 build environment](../docs/build.md#gpu-reference-environment)
+and the same prepared SGLang tree for all services. The controls load
+the original DeepEP 2.6 package with asynchronous FFN and custom replica
+routing disabled. Both extensions import as `deep_ep`. Use separate
+directories and start fresh processes.
+
+```bash
+source tools/h20.sh
+python tools/prepare.py native build/upstream-src --upstream
+python -m pip install --no-build-isolation --no-deps --target build/upstream ./build/upstream-src
+
+common=(--runtime build/runtime --model /path/to/checkpoint --port 30000 \
+        --context 245760 --max-requests 256)
+python -m experiments.reference "${common[@]}" --native build/upstream --kv-tokens 1097728
+```
+
+The examples use Bash. Run the client below and stop that service before
+launching each additional arm. The following commands use the same
+[53.5 GiB target](memory.md) with different KV capacities, in full tokens
+per rank. For a fixed-KV comparison, give each service the same capacity
+and check that the largest configuration fits.
+
+```bash
+python -m experiments.reference "${common[@]}" --native build/upstream \
+    --eplb-replicas 1 --kv-tokens 819200
+python -m integrations.sglang.launch async "${common[@]}" --kv-tokens 712704
+```
+
+`--eplb-replicas 1` or `2` requests eight or sixteen extra experts per
+layer across the group. Both use a rebalance interval of 128 forwards.
+Omit this option for direct. The [reference launcher](reference.py)
+places the separate native directory first on the Python search path,
+checks the upstream `buffers/ep.py` digest and looks for a compiled
+extension. This catches common directory mix-ups. It cannot certify a
+binary copied into a different tree. Build in a fresh target directory.
+With `--dry-run` the original source directory suffices for `--native`.
+Only the reference service takes this option. For Async MoE, use the
+extended package installed by the [regular build](../docs/build.md#prepare-deepep).
+
 ## Start with generated sessions
 
 Use the [recorder](record_service.py) from this branch with a **dedicated
@@ -227,8 +268,9 @@ transport and cache effects.
 
 * The external controls use the common SGLang 0.5.23 model and prefill
   setup with [DeepEP 2.6 direct](https://github.com/deepseek-ai/DeepEP/tree/091d508330867de3e77c00c2c1afda14bb6e1219)
-  and asynchronous FFN disabled. The EPLB control enables 16 extra expert
+  and asynchronous FFN disabled. The standard EPLB control enables 16 extra expert
   slots per layer, static dispatch and a 128-iteration rebalance interval.
+  Single-replica comparisons also run EPLB with eight extra slots.
 * `async` uses the project's dispatch, FFN and combine with 32 primary
   experts per rank. Adaptive `rawopt` adds two foreign slots per rank,
   attention time estimation and bounded online replacement from a neutral

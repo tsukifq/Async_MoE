@@ -143,6 +143,12 @@ def test_offline_source_preparation(tmp_path, monkeypatch):
     assert (args.dest / "third-party/deep_jit/LICENSE").read_text() == "license\n"
     with pytest.raises(FileExistsError):
         prepare.prepare(args)
+    args.dest = tmp_path / "reference"
+    args.upstream = True
+    prepare.prepare(args)
+    assert (args.dest / "setup.py").read_text() == "pass\n"
+    assert (args.dest / "third-party/deep_jit/LICENSE").read_text() == "license\n"
+    assert not (args.dest / "extension.py").exists()
     (tmp_path / "b.tar.gz").write_bytes(b"corrupt")
     args.dest = tmp_path / "corrupt"
     with pytest.raises(ValueError, match="SHA256"):

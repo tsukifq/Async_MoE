@@ -77,7 +77,9 @@ Check the reported extension path and the loaded NCCL version. The torch
 build in the reference image reports 2.30.7 while the runtime loads 2.32.3.
 The extended wheel reports `deep_ep.__version__` as 2.6.0. Confirm that
 `tools/doctor.py` reports `prefill_lanes_version` equal to `1`.
-For standalone callbacks continue to [the API guide](api.md).
+For standalone callbacks continue to [the API guide](api.md). To run a
+[direct or EPLB comparison](../experiments/service.md#run-the-upstream-controls),
+prepare another tree with `native --upstream` and install it to a separate target.
 
 ## Prepare the SGLang integration
 
