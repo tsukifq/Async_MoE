@@ -65,18 +65,49 @@ def rates(pair, include_warmup, *, requests=False):
     return (sum(work) / sum(spans), *(n / s for n, s in zip(work, spans)))
 
 
+def _change(values, name, ref):
+    current = values[name]
+    delta = [100 * (v / u - 1) for v, u in zip(current, values[ref], strict=True)]
+    return name, ref, current[0], *delta
+
+
 def compare(rows, reference=None, *, include_warmup=False, requests=False):
     """Return pooled rates and the pooled, first and second start changes in percent."""
     runs = paired_rows(rows)
     if reference is not None and reference not in runs:
         raise ValueError(f"Unknown reference {reference!r} for this selection")
     values = {name: rates(pair, include_warmup, requests=requests) for name, pair in runs.items()}
-    summary = []
-    for name, current in values.items():
-        ref = reference or runs[name]["a"]["reference"]
-        delta = [100 * (v / u - 1) for v, u in zip(current, values[ref])]
-        summary.append((name, ref, current[0], *delta))
-    return summary
+    return [_change(values, name, reference or runs[name]["a"]["reference"]) for name in runs]
+
+
+def factorial(rows, policies, *, include_warmup=False, requests=False):
+    """Report each change with the other factor off and on, then both together.
+
+    Extra seconds saved = savings together minus the two individual savings.
+    Percentages use different references, so do the subtraction on time.
+    """
+    runs = paired_rows(rows)
+    if len(policies) != 4 or len(set(policies)) != 4 or not set(policies) <= runs.keys():
+        raise ValueError("Select four distinct policies from one experiment")
+    off, first, second, both = policies
+    values = {k: rates(runs[k], include_warmup, requests=requests) for k in policies}
+    changes = [
+        _change(values, first, off),
+        _change(values, both, second),
+        _change(values, second, off),
+        _change(values, both, first),
+        _change(values, both, off),
+    ]
+
+    def seconds(policy, start):
+        row = runs[policy][start]
+        return float(row["seconds"]) + (float(row["warm_s"]) if include_warmup else 0.0)
+
+    extra = []
+    for start in STARTS:
+        a, b, c, d = (seconds(k, start) for k in policies)
+        extra.append(math.fsum([b, c, -a, -d]))
+    return changes, (math.fsum(extra) / len(extra), *extra)
 
 
 def read_block(experiment, workload):
@@ -94,7 +125,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", help="Experiment column, e.g. online")
     parser.add_argument("workload", help="Workload column, e.g. agentx-heldout")
-    parser.add_argument("--reference", help="Override the control within the selected block")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reference", help="Override the control within the selected block")
+    group.add_argument(
+        "--factors",
+        nargs=4,
+        metavar=("OFF", "FIRST", "SECOND", "BOTH"),
+        help="compare two changes alone and in combination, in the specified order",
+    )
     parser.add_argument(
         "--include-warmup", action="store_true", help="Count client warmup work and time"
     )
@@ -104,9 +142,11 @@ def main():
     args = parser.parse_args()
     try:
         rows = read_block(args.experiment, args.workload)
-        results = compare(
-            rows, args.reference, include_warmup=args.include_warmup, requests=args.requests
-        )
+        options = {"include_warmup": args.include_warmup, "requests": args.requests}
+        if args.factors:
+            results, extra = factorial(rows, args.factors, **options)
+        else:
+            results = compare(rows, args.reference, **options)
     except ValueError as error:
         parser.error(str(error))
     unit = "requests/s" if args.requests else "fresh tok/s"
@@ -114,6 +154,11 @@ def main():
     for name, control, rate, pooled, first, second in results:
         print(
             f"{name:20} {control:16} {rate:12,.2f} {pooled:+8.2f}% {first:+8.2f}% {second:+8.2f}%"
+        )
+    if args.factors:
+        print(
+            f"Extra seconds saved together per start {extra[0]:+.3f} "
+            f"(a {extra[1]:+.3f}, b {extra[2]:+.3f})"
         )
 
 

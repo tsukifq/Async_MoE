@@ -47,6 +47,12 @@ for themselves when one server moves from AgentX to OpenSWE and back.
 The fixed and adaptive services start from one previously learned table.
 Both keep the per-block routing policy enabled.
 
+The [arrival and return controls](arrival.md) keep the multi-source
+graph count and delay the first FFN or the return of completed
+sources independently. The [per-start reader](compare_starts.py)
+can compare all four combinations with `--factors OFF FIRST SECOND BOTH`.
+It calculates the interaction on elapsed seconds.
+
 The [combined schedule](overlap.md) tests the same proof on the 32-,
 33- and 34-expert paths. It keeps graph count fixed and independently
 controls whether an empty graph executes its six compute nodes.

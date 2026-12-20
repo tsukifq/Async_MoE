@@ -1,0 +1,40 @@
+--- a/sglang/srt/layers/moe/deepep_row_submit_ep8.py
++++ b/sglang/srt/layers/moe/deepep_row_submit_ep8.py
+@@ -2,4 +2,6 @@
+ import ctypes as ct
+ from pathlib import Path
++
++from .ep8_arrival import DELAY_FFN
+ 
+ 
+@@ -38,5 +40,5 @@
+             raise ValueError("The full EP8 schedule needs two final drain slots")
+         error = _submit(
+-            self.slots, self.arrivals, self.seq, first_gate,
++            self.slots, self.arrivals, self.seq, 8 if DELAY_FFN else first_gate,
+             initialized.cuda_event, reset.cuda_event,
+             generation_gate.cuda_event if generation_gate is not None else None,
+--- a/sglang/srt/layers/moe/deepep_row_token_loop.py
++++ b/sglang/srt/layers/moe/deepep_row_token_loop.py
+@@ -11,4 +11,14 @@
+ from .deepep_source_retire_kernels import _snapshot_metadata, _certify_source
+ from . import deepep_local_copy_wait
++from .ep8_arrival import DELAY_RETURN
++
++
++def _order_returns(streams, reset, completed):
++    # Every local W2 already depends on reset. Keep the event submissions
++    # identical in both controls and retain each source's native done wait.
++    event = completed if DELAY_RETURN else reset
++    for stream in streams:
++        stream.wait_event(event)
++    return event
+ 
+ 
+@@ -273,4 +283,6 @@
+                     streams[slot.source].wait_event(run.completed)
+                     row_map, done = dispatch.route_to_token, dispatch.pack_done_seq
++                else:
++                    _order_returns(streams, row_workspace.reset_done, run.completed)
+                 returns = dispatch.buffer.runtime.streaming_submit_mapped_returns(
+                     row_workspace.stable_slot_output, row_map,

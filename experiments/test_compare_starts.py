@@ -5,7 +5,7 @@ from collections import defaultdict
 
 import pytest
 
-from experiments.compare_starts import MEASUREMENTS, compare, read_block
+from experiments.compare_starts import MEASUREMENTS, compare, factorial, read_block
 
 
 def rows():
@@ -43,6 +43,38 @@ def test_score_by_matching_starts_and_summed_intervals():
     both = compare(data, include_warmup=True)[1]
     assert both[:3] == ("test", "base", 28)
     assert both[3] == pytest.approx(50)
+
+
+def test_two_changes_report_conditional_rates_and_interaction_in_seconds():
+    data = rows()
+    # (off, first, second, both) times are (1, 2, 2, 1) and (9, 3, 6, 1).
+    # Extra savings are +2 and -1 seconds. Only both gets a longer warmup.
+    for i, row in enumerate(data[:2]):
+        for name, span in [("other", (2, 6)[i]), ("both", 1)]:
+            data.append(
+                {
+                    **row,
+                    "variant": name,
+                    "seconds": str(span),
+                    "fresh_tokens_s": str(100 / span),
+                    "warm_s": "3.5" if name == "both" else "2.5",
+                }
+            )
+    policies = ("base", "test", "other", "both")
+    rates, extra = factorial(data, policies, requests=True)
+    assert [(a, b) for a, b, *_ in rates] == [
+        ("test", "base"),
+        ("both", "other"),
+        ("other", "base"),
+        ("both", "test"),
+        ("both", "base"),
+    ]
+    assert [r[3] for r in rates] == pytest.approx([100, 300, 25, 150, 400])
+    assert extra == pytest.approx((0.5, 2, -1))
+    assert factorial(data, policies, include_warmup=True)[1] == pytest.approx((-0.5, 1, -2))
+    for invalid in (policies[:3], (*policies[:3], "base"), (*policies[:3], "absent")):
+        with pytest.raises(ValueError, match="distinct"):
+            factorial(data, invalid)
 
 
 def test_request_mode_counts_warmup_and_exposes_extra_prefill_work():

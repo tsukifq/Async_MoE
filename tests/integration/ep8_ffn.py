@@ -220,6 +220,24 @@ def run(ep, rank, layout):
     parallel = SimpleNamespace(attn_dp_size=8, attn_dp_rank=rank)
     # No server process: supply just the same topology and scoped DP counts.
     submitted_waits = []
+    return_checks = []
+    return_audit = nullcontext()
+    arrival = None
+    if find_spec("sglang.srt.layers.moe.ep8_arrival") is not None:
+        from sglang.srt.layers.moe import deepep_row_token_loop as loop
+        from sglang.srt.layers.moe import ep8_arrival as arrival
+
+        order_returns = loop._order_returns
+
+        def capture_return(streams, reset, completed):
+            event = order_returns(streams, reset, completed)
+            if len(streams) != 8 or event is not (completed if arrival.DELAY_RETURN else reset):
+                raise AssertionError("Unexpected multi-source return dependency")
+            return_checks.append(event is completed)
+            return event
+
+        return_audit = patch.object(loop, "_order_returns", capture_return)
+
     delta = getattr(rows, "NOTICE_DELTA", None) if layout else None
     drain_mode = getattr(rows, "DRAIN_MODE", None)
     overlap_mode = getattr(rows, "OVERLAP_MODE", None)
@@ -267,7 +285,7 @@ def run(ep, rank, layout):
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture)
-    elif drain_mode or overlap_mode:
+    elif drain_mode or overlap_mode or arrival:
         from sglang.srt.layers.moe import deepep_row_submit_ep8 as submitter
 
         original = submitter._submit
@@ -277,7 +295,7 @@ def run(ep, rank, layout):
             return original(*args)
 
         audit = patch.object(submitter, "_submit", capture_drain)
-    with audit, patch.object(runtime_context, "get_parallel", return_value=parallel):
+    with audit, return_audit, patch.object(runtime_context, "get_parallel", return_value=parallel):
         for step, counts in enumerate(cases):
             if feedback and step % 43 == 0 and step >= (feedback.LAG + 1) * 43:
                 bias = gather_feedback_for_test(feedback, counts, step)
@@ -337,6 +355,13 @@ def run(ep, rank, layout):
             totals.tolist(),
         )
     )
+    if arrival:
+        multi = sum(counts.count(0) < 7 for counts in cases)
+        if len(submitted_waits) < multi or len(return_checks) != multi:
+            raise AssertionError("Expected both arrival controls on every multi-source forward")
+        if any((gate == 8) != arrival.DELAY_FFN for gate, _, _ in submitted_waits[-multi:]):
+            raise AssertionError(f"Unexpected first waits {submitted_waits}")
+        report.update(arrival_mode=arrival.MODE, waits=submitted_waits, return_waits=return_checks)
     if delta is not None:
         expected = [
             (5, 4, 1, 5 + delta if delta else 0),
