@@ -167,3 +167,50 @@ run matched their same-route reference. The seven and eight updates
 respectively completed with no pending copies. The 33-expert run
 also matched the route counts above. Independent services can still
 produce different greedy tokens when batching or physical routing changes.
+
+## Two waves during replica recovery
+
+The [recovery experiment](replay.md#two-recovery-waves) can stage a
+second wave if the first still leaves a large gap to the loaded
+layout. To audit it, build a fresh verification tree. Apply the patch
+before starting the service and enable placement logging.
+
+```bash
+python -m experiments.prepare_audit build/verify-restore --adaptive-slots
+patch --batch --fuzz=0 -p1 -d build/verify-restore < experiments/patches/burst-restore.patch
+```
+
+Use the launch command in the [procedure](#procedure) with
+`--runtime build/verify-restore`, the chosen snapshot,
+`--adaptive-budget`, and `--adaptive-slots 1` or `2` according to
+its replica width. Add `--peer-staging` for the peer transport.
+For the two audits below the input to `--tokens` was 2,977,635.
+
+Begin with a snapshot learned on one distribution. Drive the service
+with another distribution long enough for it to replace useful
+replicas. Flush prefixes, keep the controller alive and resume the
+original traffic. We ran 384 OpenSWE requests (1,929,059 fresh tokens)
+and 16 synthetic prompts of 65,536 tokens each from distinct held-out
+AgentX warmup roots. A shorter trial with 16 OpenSWE requests did
+not trigger a second recovery wave. Check that the log records a
+`restoring` decision followed by a `follow` decision two forwards
+later, with a publication in between. A second wave on the initial
+outbound shift exercises a different condition.
+
+| Experts/GPU | Transport | Outbound copies | Return copies | Two-wave recoveries | Remaining slot differences |
+|---:|---|---:|---:|---:|---:|
+| 33 | Peer | 176 | 112 | 2 | 58 |
+| 34 | NCCL | 300 | 160 | 3 | 136 |
+
+Each two-wave recovery published 16 then 16 copies to separate slots
+using the same staging space. Every first and second wave respected
+the four-send and four-receive limits per rank. All restores matched
+the original slot assignments. No updates were pending at the phase
+boundary or shutdown.
+
+On each path we checked 226 forwards, 77,744 layer and rank calls,
+768,229,830 active routes and 524,444,897,280 BF16 output elements.
+All logical and same-route numerical checks passed. The 33- and
+34-expert services used newly replaced copies in 17,222,557 and
+18,283,246 route positions, respectively. Timings from this audit
+include reference work and are excluded from performance results.
