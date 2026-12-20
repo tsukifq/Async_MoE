@@ -212,14 +212,14 @@ reassigns one slot per selected layer, keeping the same total weight budget.
 Use it to separate the benefit of a third receiver from a better two-way
 split. It requires no change to service layout validation.
 
-## Reproduce the two placement prototypes separately
+## Reproduce the placement prototypes separately
 
 Follow the [build instructions](../docs/build.md) for the pinned SGLang
 0.5.23 environment. Use a fresh directory per patch. For a CPU-only source
 check add `--sources-only` to the preparation command.
 
 ```bash
-for name in defer-counts learn-anchor; do
+for name in defer-counts learn-anchor burst-restore; do
   out="build/$name"
   python tools/prepare.py sglang "$out" --time-aware --adaptive-slots || exit 1
   patch --batch --fuzz=0 -p1 -d "$out" < "experiments/patches/$name.patch" || exit 1
@@ -241,6 +241,11 @@ adaptive configuration with the same initial layout and migration budget.
   layout once per service after two qualifying samples. It discards pending
   proposals at that boundary. In four single-pair comparisons fewer weights
   moved, while throughput changes ranged from −2.42% to +0.26%.
+- [Two recovery waves](patches/burst-restore.patch) estimates the
+  initial table's coverage advantage after the first recovery proposal.
+  When the advantage still exceeds five percentage points, the controller
+  can stage a second bounded wave using the same buffer. The
+  [replay](replay.md#two-recovery-waves) checks the publication order.
 
 ## Feed retired work back into the next dispatch
 

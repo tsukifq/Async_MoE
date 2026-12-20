@@ -112,6 +112,7 @@ python -m experiments.policy_replay recording.npz --neutral --replicas 1 --polic
 python -m experiments.policy_replay recording.npz --layout build/one.json --policy fixed
 python -m experiments.policy_replay recording.npz --layout build/one.json --policy fixed --volume-only
 python -m experiments.policy_replay recording.npz --layout build/one.json --policy adaptive
+python -m experiments.policy_replay recording.npz --layout build/one.json --policy burst-restore
 python -m experiments.policy_replay recording.npz --neutral --policy fixed
 python -m experiments.policy_replay recording.npz --neutral --policy adaptive
 python -m experiments.policy_replay recording.npz --neutral --policy adaptive --gain 32 --lag 2
@@ -122,7 +123,7 @@ python -m experiments.policy_replay recording.npz --neutral --policy guarded
 The controller reviews traffic every four forwards after at least 65,536
 tokens. Model a transfer as visible two forwards after the decision and a
 second wave as visible four forwards after it. Each wave replaces up to 32
-of the 688 physical replica slots, with at most four transmissions and four
+of the 344 or 688 physical replica slots, with at most four transmissions and four
 receives per rank. An expert costs 25,171,968 bytes for the three FP8
 matrices and their FP32 scales. The driver counts only published changes
 observed by a later forward. It does not time a weight transfer.
@@ -137,6 +138,8 @@ the published layouts by replaying them again in one uninterrupted pass.
 - **Adaptive** uses the existing coverage and two-window confirmation
   policy. It counts logical hits, so enabling a different physical route
   preserves its decisions on an identical logical stream.
+- **Burst restore** permits a second bounded wave during a strong
+  return to the initial layout. Select `--policy burst-restore`.
 - **Peak** attributes outstanding work to the physical experts on the
   busiest receiver. Estimate the cost of sending half the traffic to a peer
   using that peer's observed fraction of late tiles. An unseen receiver
@@ -299,6 +302,40 @@ Treating local visits as free increased the unfinished peak on OpenSWE
 despite reducing both remote visits and the all-work peak. Local
 destinations still stage rows and return contributions. These choices
 remain CPU experiments. Neither workload has a custom policy.
+
+## Two recovery waves
+
+A service can switch away from its initial traffic and later return.
+The [standard controller](../integrations/sglang/adaptive/overlay/srt/layers/moe/adaptive_restore.py)
+allows one recovery wave per observation. The opt-in
+[second wave](../integrations/sglang/adaptive/overlay/srt/layers/moe/adaptive_window.py)
+checks the **projected** mapping after that first wave. It scores the
+initial and projected replicas using the same smoothed demand. A second
+wave requires the initial table to retain more than a five-point
+coverage advantage. The existing per-wave and per-rank limits apply.
+The second plan reads the updated incumbents and remains subject to the
+ordinary uniqueness and pinning checks. The first wave publishes before
+the second uses the same receive buffer.
+
+For a switch replay, keep the whole sequence in one observation stream
+with `starts=[0]`. An extra start would reset the controller. We joined
+177 AgentX forwards, 636 OpenSWE forwards and 176 AgentX forwards from
+existing recordings, keeping the same physical width for all three
+phases. The initial table came from independent AgentX warmup. For
+the last phase we replayed the same routes, arrival masks and
+completion windows in both policies. The last column gives the change
+in the sum of peak unfinished padded rows across its 144 multi-source
+forwards. The first return forward is indexed from zero.
+
+| Local experts | Standard last publication | Two waves, last publication | Copies restored in either case | Remaining peak change |
+|---:|---:|---:|---:|---:|
+| 33 | 33 | 25 | 112 | −0.23% |
+| 34 | 45 | 33 | 160 | −0.21% |
+
+Earlier placement reduced the remaining work only slightly. The replay
+holds arrivals fixed and omits transfer times. Use the
+[isolated patch](README.md#reproduce-the-placement-prototypes-separately)
+for service measurements. The default adapter keeps one recovery wave.
 
 ## A third physical copy with the same sixteen slots
 

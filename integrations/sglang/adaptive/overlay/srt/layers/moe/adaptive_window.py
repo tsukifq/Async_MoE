@@ -3,17 +3,18 @@
 import numpy as np
 
 from .adaptive_policy import E, L, apply, coverage, propose, validate
-from .adaptive_restore import Resume
+from .adaptive_restore import RECOVERY_GAP, Resume
 
 
 class Window:
     """Select one or two bounded waves, retaining history across small batches."""
 
-    def __init__(self, initial, *, min_tokens=65536, burst=True, **settings):
+    def __init__(self, initial, *, min_tokens=65536, burst=True, burst_restore=False, **settings):
         validate(initial)
         self.solver = Resume(initial, **settings)
         self.min_tokens = min_tokens
         self.burst = burst
+        self.burst_restore = burst_restore
         self.pending = np.zeros((L, E), np.int64)
 
     def plan(self, layout, counts):
@@ -27,12 +28,20 @@ class Window:
         diag.update(observed_tokens=tokens, waiting=False)
         self.pending.fill(0)
         second = []
-        if first and self.burst and not diag.get("restoring"):
+        restoring = diag.get("restoring", False)
+        if first and self.burst and (not restoring or self.burst_restore):
             interim = apply(layout, first)
-            # Escalate only while the post-change mapping still fails the
-            # *entry* threshold. Never allocate a second staging area.
+            # Score the mapping the next wave will actually see. Keep the
+            # same counts, update budget and staging area for both waves.
             w = self.solver.prior
-            if coverage(w, interim[:, :, 32:]) < self.solver.gate[0]:
+            after = coverage(w, interim[:, :, 32:])
+            if restoring:
+                # Require the stronger entry threshold again. Close calls
+                # wait for a new observation before committing more weights.
+                if diag["base"] - after > RECOVERY_GAP:
+                    second = self.solver.restorations(interim)
+            elif after < self.solver.gate[0]:
                 second = propose(interim, w, **self.solver.args)
+            if second:
                 apply(interim, second)
         return first, second, diag

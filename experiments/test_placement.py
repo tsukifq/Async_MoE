@@ -140,7 +140,7 @@ def test_reject_invalid_measurements_before_projection():
 
 
 @pytest.mark.skipif(shutil.which("c++") is None, reason="C++17 required")
-@pytest.mark.parametrize("policy", ["adaptive", "guarded", "peak"])
+@pytest.mark.parametrize("policy", ["adaptive", "guarded", "peak", "burst-restore"])
 @pytest.mark.parametrize("width", [33, 34])
 def test_publications_are_delayed_and_history_crosses_layout_updates(policy, width):
     data = example([[2048] * 8] * 4 + [[1] * 8] * 6, layers=43)

@@ -1,0 +1,10 @@
+--- a/sglang/srt/layers/moe/adaptive_runtime.py
++++ b/sglang/srt/layers/moe/adaptive_runtime.py
+@@ -44,6 +44,7 @@
+         self.args = {
+             "budget": self.budget,
+             "adaptive_budget": os.getenv("ASYNC_MOE_ADAPTIVE_BUDGET") == "1",
++            "burst_restore": True,
+             "per_rank": self.cap,
+             "adaptive": True,
+             "both": os.getenv("ASYNC_MOE_BOTH", "1") == "1",

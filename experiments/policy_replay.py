@@ -13,7 +13,7 @@ from experiments.replay import ReplayState, Result, _array, recording, run, volu
 from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_confirm import ConfirmedWindow
 from integrations.sglang.adaptive.overlay.srt.layers.moe.adaptive_policy import apply, validate
 
-POLICIES = ("fixed", "adaptive", "peak", "guarded")
+POLICIES = ("fixed", "adaptive", "peak", "guarded", "burst-restore")
 
 
 @dataclass
@@ -115,6 +115,7 @@ def simulate(
                 per_rank=4,
                 both=replicas == 2,
                 adaptive_budget=True,
+                burst_restore=policy == "burst-restore",
                 adaptive=True,
                 ema=0.5,
                 margin=1.0,
