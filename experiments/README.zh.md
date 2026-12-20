@@ -184,6 +184,27 @@ python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference
 
 可在同一台机器上给自适应服务和 `experiments.record_service` 指定同一个新目录 `--placement-log-dir build/profile1`。[分阶段统计](service.md#check-which-phases-moved-weights)按实际发布时刻计数，同时列出待发布数量、恢复原位的写入次数和阶段结束时仍与初始表不同的位置。上面 4 次在线启动回切阶段的 30 批更新都拿到了计时，rank 0 每次启动的 CUDA 传输时间合计 3.18–5.79 ms，提交时间合计 1.41–1.78 ms。这些计时不覆盖等待旧 FFN 完成的全部开销，也不能用来推算请求延迟。
 
+### 同为每卡 53.5 GiB，切换负载还剩多少收益
+
+[10 次独立启动](switch.md#one-replica-under-a-common-per-gpu-limit)按下表顺序及逆序各跑一轮。每轮预热 384 条，计分 2,080 条，上下文上限统一为 245,760。固定单槽与在线单槽使用相同的初始布局和 KV 容量。公版 EPLB 每层也有 8 个副本。显存峰值取两次服务、所有卡的最大采样值，包含预热。负载执行时最大采样间隔 1.606 秒，可能漏掉瞬时峰值。
+
+| 策略 | 每卡 KV token | 每卡峰值 MiB | 条/秒 | 相对 direct | 计入预热后 | 合并请求 P95 |
+|---|---:|---:|---:|---:|---:|---:|
+| direct | 1,097,728 | 54,450 | 3.245 | — | — | 22.511 s |
+| EPLB | 819,200 | 54,216 | 3.241 | −0.12% | −1.73% | 20.972 s |
+| 无副本异步 | 712,704 | 54,522 | 3.420 | +5.39% | +4.67% | 20.373 s |
+| 固定单槽 | 552,960 | 54,522 | 3.484 | +7.37% | +6.36% | 18.933 s |
+| 在线单槽，peer 暂存 | 552,960 | 54,600 | 3.471 | +6.97% | +6.02% | 19.362 s |
+
+固定单槽相对公版 EPLB **+7.50%**，相对无副本异步 **+1.88%**。相对无副本分阶段看，前后两段 AgentX 提升 3.71% 和 3.88%，中间 OpenSWE 提升 0.29%，后者两次方向相反。固定单槽的新增 token 吞吐比 direct 高 8.36%，其中包含前缀重算增加的工作量。计入预热只包含各次服务自己的客户端请求，快照来自之前独立的学习过程。
+
+在线单槽在 OpenSWE 分别发布 218、232 份权重，回到 AgentX 都恢复 128 份。相对固定单槽，首段未换权时低 0.89%，切换后高 0.23%，回切时低 1.31%。全程变化为 +0.32%、−1.07%，合并 **−0.38%**，P95 上升 2.26%。缓存长度一致的 4,127 条 direct、EPLB 和在线单槽配对请求中，后两者相对 direct 各有 522 和 527 个首 token 不同，只有 230 条改成了相同的替代 token。
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-budget.csv --requests
+python -S -m experiments.compare_starts limitmix agentx-openswe-agentx --reference direct --requests
+```
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。

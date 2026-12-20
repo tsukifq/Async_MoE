@@ -72,6 +72,47 @@ def test_one_replica_transports_at_fixed_kv():
                 assert 0 < int(row["changed_from_loaded"]) <= 344
 
 
+def test_one_replica_switch_under_a_common_memory_limit():
+    data = load_phases("limitmix", "h20-switch-budget.csv")
+    assert len(data) == 30
+    capacities = {
+        "direct": 1097728,
+        "eplb1": 819200,
+        "async": 712704,
+        "frozen": 552960,
+        "adaptive": 552960,
+    }
+    for row in data:
+        assert row["limit_mib"] == "54784" and row["context"] == "245760"
+        assert int(row["kv_tokens"]) == capacities[row["variant"]]
+        assert 0 < float(row["gap_s"]) < 2
+        if row["phase"] == "switch":
+            assert row["fresh"] == "5420430"
+    assert round(max(float(r["peak_service_gib"]) * 1024 for r in data)) == 54600
+    online = [r for r in data if r["variant"] == "adaptive"]
+    assert all(row["warm_replacements"] == "0" for row in online)
+    assert [int(row["phase_replacements"]) for row in online] == [0, 218, 128, 0, 232, 128]
+    assert [int(row["changed_from_loaded"]) for row in online] == [0, 201, 73, 0, 200, 72]
+    for ref, candidate, expected in [
+        ("direct", "async", 5.39),
+        ("direct", "frozen", 7.37),
+        ("direct", "adaptive", 6.97),
+        ("eplb1", "frozen", 7.50),
+        ("async", "frozen", 1.88),
+        ("frozen", "adaptive", -0.38),
+    ]:
+        names = (ref, candidate)
+        trials = matched_phases(data, names)
+        assert round(compare(trials, "ab", PHASES, names, requests=True)[0], 2) == expected
+    trials = matched_phases(data)
+    assert round(compare(trials, "ab", ("return",), requests=True)[0], 2) == -1.31
+    # EPLB processes more fresh tokens per second but finishes fewer requests.
+    names = ("direct", "eplb1")
+    comparison = matched_phases(data, names)
+    assert compare(comparison, "ab", PHASES, names, requests=True)[0] < 0
+    assert compare(comparison, "ab", PHASES, names)[0] > 0
+
+
 def test_transport_comparison_selects_explicit_arms_and_order():
     items = rows()
     changed = [

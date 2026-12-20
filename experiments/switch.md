@@ -197,3 +197,78 @@ python -S -m experiments.compare_switch --csv experiments/h20-switch-one.csv \
     --candidate collective --requests
 python -S -m experiments.compare_starts singlemix agentx-openswe-agentx --requests --include-warmup
 ```
+
+## One replica under a common per-GPU limit
+
+Repeat the same three phases with **53.5 GiB per GPU** (54,784 MiB)
+and a 245,760-token context limit. Give each policy its own KV pool
+within the budget. The two single-replica async policies share both
+a KV allocation and an initial AgentX snapshot. Each starts with
+one foreign expert per rank and layer. The online arm uses peer
+staging. The EPLB arm also has eight redundant experts per layer and
+completed eight scored rebalances per start.
+
+Each policy served 384 warmup and 2,080 scored requests per start,
+in the order below and then the reverse. The score pools 4,160 requests
+per arm. P95 pools the original latencies. Peak is the maximum sampled
+device usage across both services, including warmup. The largest gap
+between device samples during the workload was 1.606 s. This is a
+sampled limit. A higher transient peak is possible.
+
+| Policy | KV tokens/rank | Peak MiB | Requests/s | vs direct [A, B] | vs direct with warmup | P95 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| direct | 1,097,728 | 54,450 | 3.245 | — | — | 22.511 |
+| eplb1 | 819,200 | 54,216 | 3.241 | −0.12% [+0.91, −1.13] | −1.73% | 20.972 |
+| async | 712,704 | 54,522 | 3.420 | +5.39% [+5.45, +5.33] | +4.67% | 20.373 |
+| frozen | 552,960 | 54,522 | 3.484 | +7.37% [+7.39, +7.35] | +6.36% | 18.933 |
+| adaptive | 552,960 | 54,600 | 3.471 | +6.97% [+7.74, +6.20] | +6.02% | 19.362 |
+
+The fixed layout completed 7.50% more requests per second than EPLB
+and 1.88% more than async. Relative to async, the changes were +3.71%,
++0.29% and +3.88% in phase order. The middle phase reversed direction
+on restart. Pooled P95 for the full service fell 15.89% vs direct,
+9.72% vs EPLB and 7.07% vs async. Warmup-inclusive rates count each
+start's own client warmup. These services reuse a snapshot learned in
+a prior run.
+
+**Cache accounting matters.** Each OpenSWE phase scored exactly
+5,420,430 fresh tokens. Across the AgentX phases the fixed layout
+processed 236,544 more fresh tokens than direct, including both
+starts. The fresh token rate therefore increased 8.36% while the
+request rate increased 7.37%. With EPLB, even the sign differed
+(+0.58% fresh tokens/s, −0.12% requests/s).
+
+### Online versus fixed at the same KV allocation
+
+All 344 positions still matched at the switch, with no transfers
+pending. Across 15 publications on OpenSWE, the controller changed
+201 and 200 distinct positions from the initial map in the two starts.
+It published 218 and 232 copies respectively. Each start restored
+128 positions in eight waves on return, finishing 29.56 and 29.26 s
+into that phase. Neither service ended with unpublished changes.
+
+| Interval | Requests/s vs fixed [A, B] | Mean seconds saved per start |
+|---|---:|---:|
+| Initial AgentX | −0.89% [−0.19, −1.58] | −1.216 |
+| OpenSWE | +0.23% [+1.04, −0.56] | +0.759 |
+| Return to AgentX | −1.31% [−0.87, −1.76] | −1.798 |
+| All scored requests | −0.38% [+0.32, −1.07] | −2.254 |
+
+Pooled P95 rose 2.26% vs fixed. Counting warmup, the request rate fell
+0.32%. The online controller already trailed on the first phase with
+unchanged placements. A comparison of whole-service times includes
+measurement, routing, publication and variation across restarts.
+
+On the 4,127 scored pairs with identical cached lengths across direct,
+EPLB and online, EPLB and online differed from direct on 522 and 527
+greedy tokens. Only 230 positions had the same changed token in both
+policies. The corresponding fixed comparison covers 4,122 positions,
+with 522 and 542 differences and 236 common changes. Similar counts
+alone cannot establish equivalent output quality.
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-budget.csv --requests
+python -S -m experiments.compare_starts limitmix agentx-openswe-agentx --reference direct --requests
+python -S -m experiments.compare_starts limitmix agentx-openswe-agentx \
+    --reference eplb1 --requests --include-warmup
+```
