@@ -97,6 +97,60 @@ python -S -m experiments.compare_starts matched openswe --reference frozen
 python -S -m experiments.compare_starts matched swe-rebench --reference async
 ```
 
+## OpenSWE with one replica per rank
+
+The [`oneroute` block](h20.csv) fixes KV capacity at 262,144 tokens
+per attention rank, with a 245,760-token context limit. Each start
+warmed on 16 requests and scored 1,312. The first order was direct,
+EPLB, generic online, snapshot online, frozen. The second reversed
+that order. We added the 32-expert async pair in a later block.
+The async and frozen starts also serve as controls for the
+[FFN scheduling study](overlap.md#service-results-against-the-default-schedule).
+These comparisons use the same KV settings with different sampled
+peaks. See the [memory study](memory.md) for a common per-GPU limit.
+
+Reported cache lengths matched on every request. Each start scored
+exactly 5,420,430 fresh tokens, so request and fresh token throughput
+give the same relative changes. P95 pools both starts. Peak MiB
+is the highest sampled usage on any device across both services.
+
+| Policy | Fresh tokens/s | vs direct [A, B] | P95 (s) | Peak MiB | Token changes from direct |
+|---|---:|---:|---:|---:|---:|
+| direct | 15,392 | — | 2.984 | 48,672 | 0 |
+| eplb1 | 15,353 | −0.25% [−1.28, +0.79] | 3.146 | 50,582 | 210 |
+| async | 16,542 | +7.47% [+7.69, +7.25] | 2.806 | 51,246 | 0 |
+| frozen1 | 16,613 | +7.93% [+8.31, +7.56] | 2.757 | 52,368 | 211 |
+| peer1 | 16,602 | +7.86% [+7.89, +7.83] | 2.742 | 52,386 | 203 |
+| neutral1 | 16,529 | +7.39% [+6.82, +7.96] | 2.793 | 52,506 | 199 |
+
+EPLB uses eight replicas per layer, static dispatch and a 128-forward
+rebalance interval. It completed five rebalances per scored run.
+The fixed and online snapshot policies loaded the same single-replica
+table from independent AgentX warmup. Both online variants used peer
+staging. The snapshot controller published 96 copies on each warmup
+and 136 and 137 more during scoring. The generic controller published
+208 copies per warmup and 118 and 111 more during scoring. There
+were no pending copies at those boundaries.
+
+Against `async`, fixed and online snapshot policies gained 0.43%
+and 0.37%. Including warmup the changes were −0.15% and −0.05%.
+The snapshot controller trailed the fixed layout by 0.07% overall
+(−0.38% and +0.25%). This includes the effects of moving weights
+during warmup. The [switch experiment](switch.md#one-replica-per-gpu-with-equal-kv-capacity)
+keeps the physical layouts matched through the start of OpenSWE.
+
+Direct agreed with its own restart on all 1,312 positions.
+EPLB chose the same alternative to direct twice on 81 positions,
+compared with 47 for frozen1 and 75 for peer1. Across the two starts
+there were 2,624 token comparisons per arm. They measure changes in
+greedy output. Use the independent [FFN audits](verify.md) to check
+logical IDs and numerical agreement on identical physical routes.
+
+```bash
+python -S -m experiments.compare_starts oneroute openswe --reference eplb1
+python -S -m experiments.compare_starts oneroute openswe --reference async --requests --include-warmup
+```
+
 ## A changing workload
 
 In a [three-phase service](switch.md), we ran AgentX, the full OpenSWE

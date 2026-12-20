@@ -148,6 +148,12 @@ python -S -m experiments.compare_memory --limit-mib 68608 --reference direct \
     --csv experiments/h20-memory-repeat.csv --repeat experiments/h20-memory-reverse.csv
 ```
 
+### OpenSWE 单槽对照
+
+[单独回放 OpenSWE](replicas.md#openswe-with-one-replica-per-rank)时，每卡 KV 都是 262,144 个 token，每次 16 个预热请求、1,312 个计分请求，所有请求的缓存长度相同。每个策略独立重启两次，无副本异步对照是随后补跑的。相对 direct，公版单槽 EPLB 吞吐变化 −0.25%，无副本异步 **+7.47%**，固定单槽 **+7.93%**，加载快照的在线单槽 **+7.86%**，从通用布局学习的在线单槽 **+7.39%**。
+
+和无副本异步比，固定单槽和加载快照的在线版分别提高 0.43% 和 0.37%。把预热也算上，变为 −0.15% 和 −0.05%。在线版两次都在预热期间换入 96 份权重，计分时又换入 136 和 137 份。2,624 个首 token 相对 direct 的差异数分别是无副本 0、固定单槽 211、加载快照在线单槽 203、公版 EPLB 210。所有策略的实际峰值显存不同。
+
 ### 负载切换和选择性恢复
 
 [最初的六组策略对照](switch.md)共 12 次整模启动。每次在同一服务内依次跑 384 条 AgentX、1,312 条 OpenSWE、原来的 384 条 AgentX。只清理前缀缓存，保持路由器、专家位置和统计历史。所有阶段都用同一份大上下文配置。控制器不接收切换通知。

@@ -144,6 +144,23 @@ def test_combined_schedule_against_stock(workload, experiment, rate, requests, w
         assert round(next(r[3] for r in values if r[0] == "both"), 2) == expected
 
 
+def test_openswe_single_replica_starts_match_cache_and_fresh_work():
+    data = read_block("oneroute", "openswe")
+    assert len(data) == 12
+    assert all(r["requests"] == r["equal_cache"] == "1312" for r in data)
+    assert all(r["fresh"] == "5420430" and r["warm_requests"] == "16" for r in data)
+    assert all(r["changed"] == "0" for r in data if r["variant"] == "async")
+    assert all(r["eplb_rebalances"] == "5" for r in data if r["variant"] == "eplb1")
+    assert {r["score_replacements"] for r in data if r["variant"] == "peer1"} == {"136", "137"}
+    scores = {r[0]: round(r[3], 2) for r in compare(data)}
+    assert scores["async"] == 7.47 and scores["frozen1"] == 7.93 and scores["peer1"] == 7.86
+    requests = {r[0]: round(r[3], 2) for r in compare(data, requests=True)}
+    assert scores == requests
+    warm = {r[0]: r[3] for r in compare(data, "async", include_warmup=True, requests=True)}
+    assert round(warm["frozen1"], 2) == -0.15
+    assert round(warm["peer1"], 2) == -0.05
+
+
 def test_swe_breakdown_compares_the_same_fresh_work():
     block = read_block("breakdown", "swe-rebench")
     assert len(block) == 10
