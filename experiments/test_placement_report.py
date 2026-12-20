@@ -81,6 +81,39 @@ def test_timeline_keeps_pending_distinct_from_publications(replicas):
     assert states[2][1].layout[0][31 + replicas] == 44
 
 
+def test_second_recovery_wave_counts_on_publication():
+    initial, events = trace()
+    # Move two experts out, then restore them in two waves separated by two steps.
+    events[1]["changes"].append([1, 0, 32, initial[1][32], 44])
+    events[2]["n"] = 2
+    events[5]["restoring"] = True
+    events.extend(
+        [
+            {
+                **events[5],
+                "generation": 2,
+                "step": 15,
+                "clock": 11.5,
+                "restoring": False,
+                "follow": True,
+                "changes": [[1, 0, 32, 44, initial[1][32]]],
+            },
+            {**events[6], "generation": 3, "step": 16, "clock": 13},
+        ]
+    )
+    phases = {**PHASES, "last": (12, 15)}
+    data = summarize(initial, events, phases)
+    assert data["return"]["pending_after"] == 1
+    assert data["return"]["recovery_followups"] == 0
+    assert data["last"]["restored"] == data["last"]["recovery_followups"] == 1
+    assert data["last"]["changed_from_loaded"] == 0
+    events[5]["restoring"] = False
+    assert summarize(initial, events, phases)["last"]["recovery_followups"] == 0
+    events[7]["step"] = 16
+    with pytest.raises(ValueError, match="first wave"):
+        summarize(initial, events, phases)
+
+
 def test_round_trip_moves_do_not_disappear():
     initial, events = trace()
     whole = summarize(initial, events, {"all": (2, 20)})["all"]
@@ -99,6 +132,8 @@ def test_round_trip_moves_do_not_disappear():
         (1, {"clock": 5.5}),
         (1, {"clock": float("nan")}),
         (1, {"control_ms": -1}),
+        (1, {"follow": True}),
+        (1, {"restoring": 1}),
         (2, {"clock": 0}),
         (2, {"n": 2}),
         (3, {"clock": 8}),

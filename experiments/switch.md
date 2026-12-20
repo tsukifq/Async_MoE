@@ -272,3 +272,61 @@ python -S -m experiments.compare_starts limitmix agentx-openswe-agentx --referen
 python -S -m experiments.compare_starts limitmix agentx-openswe-agentx \
     --reference eplb1 --requests --include-warmup
 ```
+
+## Can a second recovery wave pay for itself?
+
+In a separate block we tested the [two-wave recovery rule](replay.md#two-recovery-waves)
+on the original three phases with 3,125,504 KV tokens per rank. The rule
+uses the projected placement after the first wave. A second wave needs
+more than a five-percentage-point coverage lead for the loaded table.
+Neither online controller sees the phase boundaries. The next wave
+uses the same staging area.
+
+Each block starts fresh services in the order frozen, standard online
+(`adaptive`), two-wave online (`burst`), then repeats in reverse.
+Compare policies within a block. All start with the same learned
+layout for that width. The standard and experimental controllers have
+the same planning and routing logic until a second recovery wave is
+admitted. In the [phase records](service.md#check-which-phases-moved-weights),
+`recovery_followups` counts completed second waves. The **return**
+phase is the first interval in which this change could affect work.
+
+### Single replica with peer staging
+
+[Six measured starts](h20-switch-recovery33.csv) kept all 344 replicas
+unchanged through the initial AgentX phase. We excluded an interrupted
+recording with incomplete GPU monitoring and repeated that arm before
+starting the reverse order. The four online starts ended each phase
+with no staged copies awaiting publication.
+
+| Online policy | Return copies [A, B] | Second waves | Last publication (s) | Still changed | Return duration (s) |
+|---|---:|---:|---:|---:|---:|
+| Standard | 128, 112 | 0, 0 | 30.05, 25.52 | 68, 87 | 132.26, 129.97 |
+| Two waves | 112, 112 | 2, 2 | 19.97, 21.36 | 87, 81 | 131.28, 131.36 |
+
+Each follow-up restored 16 slots after an initial 16. In A the two
+runs restored different total counts. In B they both restored 112,
+and the last publication came 4.16 s earlier with two waves. The two
+services had already diverged on OpenSWE, changing 199 and 193
+positions respectively before the return.
+
+| Two waves vs standard | Requests/s [A, B] | Mean seconds saved per start |
+|---|---:|---:|
+| Before | −1.15% [+0.69, −2.93] | −1.504 |
+| OpenSWE | +1.14% [+1.38, +0.90] | +3.710 |
+| Return | −0.15% [+0.75, −1.06] | −0.201 |
+| Whole service | +0.34% [+1.09, −0.40] | +2.005 |
+
+The positive contribution to the whole-service difference came
+before the first paired recovery. On return, the last weight change
+came earlier in both orders but request rate changed direction. Pooled
+return P95 rose 0.20% relative to standard. Relative to frozen, the
+full request rate fell 0.78% for standard and 0.44% for two waves.
+Including warmup those changes were −0.91% and −0.57%.
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-recovery33.csv \
+    --reference adaptive --candidate burst --requests
+python -S -m experiments.compare_starts recovery33 agentx-openswe-agentx \
+    --reference frozen --requests --include-warmup
+```

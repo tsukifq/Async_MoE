@@ -273,7 +273,9 @@ The phase contains its start time and excludes its end time.
 * `restored` counts writes that return a physical slot to its initial
   expert. `changed_from_loaded` counts positions still different at the
   end of the pass. A round trip can contribute two copies and leave no
-  changed positions.
+  changed positions. `recovery_followups` counts published second waves
+  paired with a recovery decision two forward steps earlier. The two
+  waves may land in different client phases.
 * `first_publication_s` and `last_publication_s` measure elapsed time
   within the phase. `control_ms` sums rank-zero host announcement times.
   CUDA transfer and commit durations sum the **timed** waves on rank

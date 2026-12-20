@@ -44,6 +44,7 @@ def _phase(initial, before, after, start, decisions, publications, timings):
         "waiting": sum(bool(x.get("waiting")) for x in decisions),
         "control_ms": sum(_number(x["control_ms"]) for x in decisions),
         "waves": len(publications),
+        "recovery_followups": sum(d["recovery_followup"] for _, d in publications),
         "copies": after.copies - before.copies,
         "restored": restored,
         "changed_from_loaded": overlap["replicas"] - overlap["same_slot"],
@@ -69,7 +70,7 @@ def summarize(initial, events, phases):
     final = [None] * len(phases)
     timings = {}
     last = 0
-    loaded = staged = None
+    loaded = staged = previous = None
     for row, state in iter_snapshots(initial, events):
         now = _number(row["clock"])
         if now < last:
@@ -90,8 +91,21 @@ def summarize(initial, events, phases):
                 raise ValueError("Decision or publication outside recorded phases")
             final[index] = state
             if row["kind"] == "decision":
+                follow = row.get("follow", False)
+                if type(follow) is not bool or type(row.get("restoring", False)) is not bool:
+                    raise ValueError("Invalid placement flags")
+                if follow and (
+                    previous is None
+                    or previous.get("follow")
+                    or not previous["changes"]
+                    or not row["changes"]
+                    or row["step"] != previous["step"] + 2
+                    or row["generation"] != previous["generation"] + 1
+                ):
+                    raise ValueError("No matching first wave for follow-up")
                 decisions[index].append(row)
-                staged = row
+                staged = {**row, "recovery_followup": follow and previous.get("restoring", False)}
+                previous = row
             else:
                 publications[index].append((row, staged))
                 staged = None

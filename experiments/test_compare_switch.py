@@ -113,6 +113,54 @@ def test_one_replica_switch_under_a_common_memory_limit():
     assert compare(comparison, "ab", PHASES, names)[0] > 0
 
 
+@pytest.mark.parametrize(
+    "width,ordinary,burst,relative,warmup,seconds,followups",
+    [
+        (33, -0.78, -0.44, -0.15, -0.57, [30.05, 25.52, 19.97, 21.36], [2, 2]),
+    ],
+)
+def test_recovery_follows_the_original_table(
+    width, ordinary, burst, relative, warmup, seconds, followups
+):
+    from experiments.compare_starts import compare as rates
+
+    experiment = f"recovery{width}"
+    data = load_phases(experiment, f"h20-switch-{experiment}.csv")
+    assert len(data) == 18
+    last = []
+    second_waves = []
+    for label, gain in (("adaptive", ordinary), ("burst", burst)):
+        names = ("frozen", label)
+        trials = matched_phases(data, names)
+        assert round(compare(trials, "ab", PHASES, names, requests=True)[0], 2) == gain
+        for order in ("a", "b"):
+            before, switch, back = [
+                row for row in data if row["variant"] == label and row["start"] == order
+            ]
+            assert before["changed_from_loaded"] == before["phase_replacements"] == "0"
+            for row in (before, switch, back):
+                assert row["pending_after"] == row["warm_replacements"] == "0"
+                assert int(row["timed_waves"]) <= int(row["waves"])
+                assert 0 <= int(row["restored"]) <= int(row["phase_replacements"])
+            for row in (switch, back):
+                assert 0 < float(row["first_publication_s"]) <= float(row["last_publication_s"])
+                assert float(row["last_publication_s"]) < float(row["seconds"])
+            assert int(back["restored"]) > 0 and back["restored"] == back["phase_replacements"]
+            assert int(back["changed_from_loaded"]) + int(back["restored"]) == int(
+                switch["changed_from_loaded"]
+            )
+            assert before["recovery_followups"] == switch["recovery_followups"] == "0"
+            last.append(round(float(back["last_publication_s"]), 2))
+            second_waves.append(int(back["recovery_followups"]))
+    assert last == seconds and second_waves == [0, 0, *followups]
+    names = ("adaptive", "burst")
+    val, _, _ = compare(matched_phases(data, names), "ab", ("return",), names, requests=True)
+    assert round(val, 2) == relative
+    whole = read_block(experiment, "agentx-openswe-agentx")
+    both = rates(whole, "frozen", requests=True, include_warmup=True)
+    assert round(next(r[3] for r in both if r[0] == "burst"), 2) == warmup
+
+
 def test_transport_comparison_selects_explicit_arms_and_order():
     items = rows()
     changed = [

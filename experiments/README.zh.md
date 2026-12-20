@@ -205,6 +205,12 @@ python -S -m experiments.compare_switch --csv experiments/h20-switch-budget.csv 
 python -S -m experiments.compare_starts limitmix agentx-openswe-agentx --reference direct --requests
 ```
 
+### 回切时能否更快恢复副本
+
+[第二批恢复实验](switch.md#can-a-second-recovery-wave-pay-for-itself)重新固定每卡 3,125,504 个 KV token。第一批更新后，用同一份统计数据预测覆盖率。如果原始表仍领先超过 5 个百分点，就在下一次统计前追加一批，复用已有暂存区。服务看不到阶段边界。对照只在是否允许追加恢复上有区别。
+
+[单槽、peer 暂存](h20-switch-recovery33.csv)两次回切都追加了两批，每批 16 个位置。最后一批发布时间从 30.05 和 25.52 秒提前到 19.97 和 21.36 秒。第一对分别恢复 128 和 112 份，第二对都恢复 112 份。回切阶段请求吞吐相对常规恢复变化为 +0.75%、−1.06%，合并 **−0.15%**。全程合并高 0.34%，但时间节省来自追加恢复尚未触发的 OpenSWE 阶段。和冻结同一张表相比，常规恢复与两批恢复全程分别低 0.78% 和 0.44%。
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。
