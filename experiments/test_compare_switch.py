@@ -117,6 +117,7 @@ def test_one_replica_switch_under_a_common_memory_limit():
     "width,ordinary,burst,relative,warmup,seconds,followups",
     [
         (33, -0.78, -0.44, -0.15, -0.57, [30.05, 25.52, 19.97, 21.36], [2, 2]),
+        (34, -0.51, 0.03, 1.18, -0.13, [36.42, 33.47, 27.53, 28.26], [3, 2]),
     ],
 )
 def test_recovery_follows_the_original_table(
@@ -138,17 +139,33 @@ def test_recovery_follows_the_original_table(
                 row for row in data if row["variant"] == label and row["start"] == order
             ]
             assert before["changed_from_loaded"] == before["phase_replacements"] == "0"
+            changed = 0
             for row in (before, switch, back):
                 assert row["pending_after"] == row["warm_replacements"] == "0"
                 assert int(row["timed_waves"]) <= int(row["waves"])
-                assert 0 <= int(row["restored"]) <= int(row["phase_replacements"])
+                restored, displaced = int(row["restored"]), int(row["displaced"])
+                assert restored >= 0 and displaced >= 0
+                assert restored + displaced <= int(row["phase_replacements"])
+                changed += displaced - restored
+                assert changed == int(row["changed_from_loaded"])
+                if restored:
+                    assert float(row["first_publication_s"]) <= float(row["first_restoration_s"])
+                    assert float(row["first_restoration_s"]) <= float(row["last_publication_s"])
+                else:
+                    assert not row["first_restoration_s"]
             for row in (switch, back):
                 assert 0 < float(row["first_publication_s"]) <= float(row["last_publication_s"])
                 assert float(row["last_publication_s"]) < float(row["seconds"])
-            assert int(back["restored"]) > 0 and back["restored"] == back["phase_replacements"]
-            assert int(back["changed_from_loaded"]) + int(back["restored"]) == int(
-                switch["changed_from_loaded"]
-            )
+            assert int(back["restored"]) > 0
+            if width == 34 and label == "adaptive" and order == "b":
+                assert (back["phase_replacements"], back["restored"], back["displaced"]) == (
+                    "160",
+                    "144",
+                    "9",
+                )
+                assert float(back["first_publication_s"]) < float(back["first_restoration_s"])
+            else:
+                assert back["restored"] == back["phase_replacements"]
             assert before["recovery_followups"] == switch["recovery_followups"] == "0"
             last.append(round(float(back["last_publication_s"]), 2))
             second_waves.append(int(back["recovery_followups"]))

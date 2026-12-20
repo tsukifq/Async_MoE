@@ -330,3 +330,56 @@ python -S -m experiments.compare_switch --csv experiments/h20-switch-recovery33.
 python -S -m experiments.compare_starts recovery33 agentx-openswe-agentx \
     --reference frozen --requests --include-warmup
 ```
+
+### Two replicas with NCCL staging
+
+[Six more services](h20-switch-recovery34.csv) used the same KV
+capacity, 688 loaded replicas and collective weight transfer. Both
+policies preserved the initial mapping through the first AgentX
+phase. The two-wave policy published three follow-ups in A and two
+in B. All four online runs finished each phase with zero pending
+copies. Each return phase had ten timed publications of 16 copies.
+
+| Online policy | First restoration (s) | Last publication (s) | Copies restored | Still changed | Return duration (s) |
+|---|---:|---:|---:|---:|---:|
+| Standard A | 7.38 | 36.42 | 160 | 177 | 130.88 |
+| Two waves A | 8.00 | 27.53 | 160 | 183 | 129.30 |
+| Standard B | 7.05 | 33.47 | 144 | 188 | 130.21 |
+| Two waves B | 6.50 | 28.26 | 160 | 178 | 128.75 |
+
+**Why are there only 144 restorations in standard B?** The first
+publication 4.06 s into the return was a 16-copy refinement. The
+controller still estimated coverage of 84.25% for the live layout
+and 66.08% for the initial one. It displaced nine original weights
+and changed seven other slots that already differed from the initial
+table. The next observation reversed the coverage ranking. The first
+restoration came at 7.05 s. The end count reconciles as 323 positions
+changed before return plus nine displaced minus 144 restored, leaving
+188. The [phase reporter](placement_report.py) separates these events.
+
+| Comparison in requests/s | Return [A, B] | Full [A, B] | Full with warmup | Full P95 |
+|---|---:|---:|---:|---:|
+| Standard vs frozen | −1.71% [−1.51, −1.91] | −0.51% [−0.33, −0.69] | −0.56% | +3.37% |
+| Two waves vs frozen | −0.55% [−0.30, −0.81] | +0.03% [+0.92, −0.85] | −0.13% | +1.60% |
+| Two waves vs standard | +1.18% [+1.23, +1.13] | +0.54% [+1.25, −0.16] | +0.44% | −1.71% |
+
+Relative to standard, two waves saved 1.52 s on average on return.
+Return P95 increased 1.60%. The two policies entered the return
+with different positions already changed after OpenSWE. The first
+publication in standard B illustrates how decisions can differ even
+before the new rule takes effect. Whole-service performance against
+frozen changed direction across the two starts. The apparent edge
+over the fixed layout averaged 0.18 s per start over about 584 s.
+
+The width-33 and width-34 blocks use different transfer mechanisms,
+so these comparisons cannot isolate physical width alone. The default
+controller keeps a single recovery wave. For steady traffic, start by
+comparing a learned, fixed table with the 32-expert asynchronous path
+at the [same total memory limit](memory.md).
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-recovery34.csv \
+    --reference adaptive --candidate burst --requests
+python -S -m experiments.compare_starts recovery34 agentx-openswe-agentx \
+    --reference frozen --requests --include-warmup
+```

@@ -71,7 +71,9 @@ def test_timeline_keeps_pending_distinct_from_publications(replicas):
     assert a["first_publication_s"] is b["last_publication_s"] is None
     assert b["decisions"] == 0 and a["control_ms"] == 2
     assert c["decisions"] == c["waiting"] == c["copies"] == c["waves"] == c["timed_waves"] == 1
-    assert c["changed_from_loaded"] == 1 and c["restored"] == 0
+    assert c["changed_from_loaded"] == c["displaced"] == 1 and c["restored"] == 0
+    assert c["first_restoration_s"] is None
+    assert d["displaced"] == 0 and d["first_restoration_s"] == 1
     assert c["first_publication_s"] == c["last_publication_s"] == 0
     assert c["transfer_ms"] == 0.8 and c["commit_ms"] == 0.3
     assert d["copies"] == d["restored"] == d["first_publication_s"] == 1
@@ -114,11 +116,33 @@ def test_second_recovery_wave_counts_on_publication():
         summarize(initial, events, phases)
 
 
+def test_refinement_can_precede_a_return_to_the_loaded_slot():
+    initial, events = trace()
+    # First replace one non-original weight with another, then restore.
+    events[5]["changes"][0][4] = 45
+    events.append(
+        {
+            **events[5],
+            "generation": 2,
+            "step": 17,
+            "clock": 13,
+            "changes": [[0, 0, 32, 45, initial[0][32]]],
+        }
+    )
+    events.append({**events[6], "generation": 3, "step": 18, "clock": 14})
+    row = summarize(initial, events, {**PHASES, "return": (10, 15)})["return"]
+    assert row["copies"] == 2
+    assert row["displaced"] == row["changed_from_loaded"] == 0
+    assert row["restored"] == 1
+    assert row["first_publication_s"] == 1 and row["first_restoration_s"] == 4
+
+
 def test_round_trip_moves_do_not_disappear():
     initial, events = trace()
     whole = summarize(initial, events, {"all": (2, 20)})["all"]
     assert whole["waves"] == whole["copies"] == 2
-    assert whole["changed_from_loaded"] == 0 and whole["restored"] == 1
+    assert whole["changed_from_loaded"] == 0 and whole["restored"] == whole["displaced"] == 1
+    assert whole["first_restoration_s"] == 9
     assert whole["first_publication_s"] == 4 and whole["last_publication_s"] == 9
     pending = summarize(initial, events[:-1], PHASES)["return"]
     assert pending["copies"] == pending["restored"] == 0

@@ -271,9 +271,14 @@ The phase contains its start time and excludes its end time.
   each wave and its `copies` in the phase of **publication**. A decision
   at the end of a pass can stay pending until a subsequent forward.
 * `restored` counts writes that return a physical slot to its initial
-  expert. `changed_from_loaded` counts positions still different at the
-  end of the pass. A round trip can contribute two copies and leave no
-  changed positions. `recovery_followups` counts published second waves
+  expert. `displaced` counts writes that evict the initial expert from
+  its original slot. Replacing one alternative with another contributes
+  to neither count. `changed_from_loaded` is the number of positions
+  still different at the end of the pass. It grows by `displaced` and
+  falls by `restored`. `first_restoration_s` measures the time until
+  the first published write back to an initial slot. An ordinary
+  refinement can precede it.
+* `recovery_followups` counts published second waves
   paired with a recovery decision two forward steps earlier. The two
   waves may land in different client phases.
 * `first_publication_s` and `last_publication_s` measure elapsed time

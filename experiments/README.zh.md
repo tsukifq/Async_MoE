@@ -211,6 +211,15 @@ python -S -m experiments.compare_starts limitmix agentx-openswe-agentx --referen
 
 [单槽、peer 暂存](h20-switch-recovery33.csv)两次回切都追加了两批，每批 16 个位置。最后一批发布时间从 30.05 和 25.52 秒提前到 19.97 和 21.36 秒。第一对分别恢复 128 和 112 份，第二对都恢复 112 份。回切阶段请求吞吐相对常规恢复变化为 +0.75%、−1.06%，合并 **−0.15%**。全程合并高 0.34%，但时间节省来自追加恢复尚未触发的 OpenSWE 阶段。和冻结同一张表相比，常规恢复与两批恢复全程分别低 0.78% 和 0.44%。
 
+[双槽、NCCL 暂存](h20-switch-recovery34.csv)在两个顺序下各触发 3 次、2 次追加恢复，均恢复 160 个位置。回切阶段相对常规恢复的请求吞吐分别提升 1.23%、1.13%，合并 **+1.18%**，平均节省 1.52 秒。全程合并高 0.54%，两次方向相反。与预热后固定双槽相比，全程只有 **+0.03%**，计入预热后 −0.13%，全程 P95 高 1.60%。当前保留单批恢复为默认值。
+
+常规恢复第二次回切也写入 160 份权重，但第一批是基于历史统计的普通调整，9 个位置偏离初始值，另外 7 个本来就与初始值不同。第一次写入在回切后 4.06 秒，第一次实际恢复在 7.05 秒。最终仍有 323 + 9 − 144 = 188 个位置与初始表不同。[逐阶段报告](service.md#check-which-phases-moved-weights)已把换入、偏离、恢复和仍不同的位置数分开。
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-recovery34.csv \
+    --reference adaptive --candidate burst --requests
+```
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。

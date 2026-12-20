@@ -34,11 +34,17 @@ def _phase(initial, before, after, start, decisions, publications, timings):
     times = [pub["clock"] - start for pub, _ in publications]
     measurements = [timings[p["generation"]] for p, _ in publications if p["generation"] in timings]
     width = replica_width(initial)
-    restored = sum(
-        new == initial[layer][rank * width + slot]
-        for _, decision in publications
-        for layer, rank, slot, _, new in decision["changes"]
-    )
+    restored = displaced = 0
+    first_restore = None
+    for pub, decision in publications:
+        for layer, rank, slot, old, new in decision["changes"]:
+            original = initial[layer][rank * width + slot]
+            if new == original:
+                restored += 1
+                if first_restore is None:
+                    first_restore = pub["clock"] - start
+            elif old == original:
+                displaced += 1
     return {
         "decisions": len(decisions),
         "waiting": sum(bool(x.get("waiting")) for x in decisions),
@@ -47,6 +53,8 @@ def _phase(initial, before, after, start, decisions, publications, timings):
         "recovery_followups": sum(d["recovery_followup"] for _, d in publications),
         "copies": after.copies - before.copies,
         "restored": restored,
+        "displaced": displaced,
+        "first_restoration_s": first_restore,
         "changed_from_loaded": overlap["replicas"] - overlap["same_slot"],
         "pending_before": before.pending,
         "pending_after": after.pending,
