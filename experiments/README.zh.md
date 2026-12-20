@@ -167,6 +167,15 @@ python -S -m experiments.compare_memory --limit-mib 68608 --reference direct \
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
 ```
 
+[固定 KV 的单槽切换](switch.md#one-replica-per-gpu-with-equal-kv-capacity)给三种策略都保留每卡 3,125,504 个 KV token。首段结束时，344 个副本位置和初始表完全一致，且没有待发布迁移。下表比较两次独立启动合并后的请求吞吐，基线都是固定单槽。
+
+| 在线传输方式 | 首段 AgentX | 切到 OpenSWE | 回到 AgentX | 全程 | 全程 P95 | 最高采样显存 |
+|---|---:|---:|---:|---:|---:|---:|
+| peer 暂存 | +0.13% | −0.40% | −1.78% | −0.59% | −0.39% | 72,240 MiB |
+| NCCL | +0.34% | +0.51% | −1.67% | −0.01% | +2.30% | 72,918 MiB |
+
+固定版最高为 72,124 MiB。peer 版比 NCCL 少 678 MiB，包含通信工作区等变化。换权在 OpenSWE 段发布 210 至 215 份，回切后恢复 112 至 128 个位置，最后一批在回切后约 26 至 30 秒发布。两种传输在回切阶段平均多花约 2 秒，全程都没有稳定正收益。用 `python -S -m experiments.compare_switch --csv experiments/h20-switch-one.csv --requests` 复算 peer 版，加 `--candidate collective` 查看 NCCL。
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。

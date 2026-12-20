@@ -1,7 +1,6 @@
 """Check matched switch measurements against independently scored service totals."""
 
 import csv
-from collections import defaultdict
 
 import pytest
 
@@ -15,31 +14,62 @@ def rows():
 
 
 def test_first_two_pairs_match_the_whole_services():
-    data = rows()
-    parts = defaultdict(list)
-    for row in data:
-        if row["start"] in ("a", "b"):
-            parts[row["start"], row["variant"]].append(row)
-    whole = read_block("switch", "agentx-openswe-agentx")
-    assert len(parts) == len(whole) == 12
-    for start in whole:
-        pieces = parts[start["start"], start["variant"]]
-        assert tuple(r["phase"] for r in pieces) == PHASES
-        assert all(p["reference"] == start["reference"] == "direct" for p in pieces)
-        for key in ("requests", "prompt", "fresh", "changed", "equal_cache", "changed_equal_cache"):
-            assert sum(int(r[key]) for r in pieces) == int(start[key])
-        assert sum(float(r["seconds"]) for r in pieces) == pytest.approx(
-            float(start["seconds"]), abs=0.000003
-        )
-        assert sum(int(p["phase_replacements"] or 0) for p in pieces) == int(
-            start["score_replacements"] or 0
-        )
+    data = load_phases("switch", MEASUREMENTS.name)
+    assert len(data) == 36 and all(row["reference"] == "direct" for row in data)
     trials = matched_phases(data)
     rate, changes, saved = compare(trials, "ab", PHASES)
     assert round(rate, 2) == 0.59
     assert [round(x, 2) for x in changes] == [0.60, 0.59]
     assert round(saved, 2) == 3.43
     assert round(compare(trials, "ab", PHASES[1:])[0], 2) == 0.64
+
+
+def load_phases(experiment, filename):
+    """Check that each published start is the sum of its three phases."""
+    with MEASUREMENTS.with_name(filename).open(newline="") as f:
+        phases = list(csv.DictReader(f))
+    services = read_block(experiment, "agentx-openswe-agentx")
+    assert len(phases) == len(services) * 3
+    for service in services:
+        selected = [
+            row
+            for row in phases
+            if (row["variant"], row["start"]) == (service["variant"], service["start"])
+        ]
+        assert tuple(row["phase"] for row in selected) == PHASES
+        assert all(row["reference"] == service["reference"] for row in selected)
+        for key in ("requests", "prompt", "fresh", "changed", "equal_cache", "changed_equal_cache"):
+            assert sum(int(row[key]) for row in selected) == int(service[key])
+        assert sum(float(row["seconds"]) for row in selected) == pytest.approx(
+            float(service["seconds"]), rel=0, abs=0.000003
+        )
+        assert sum(int(row["phase_replacements"] or 0) for row in selected) == int(
+            service["score_replacements"] or 0
+        )
+    return phases
+
+
+def test_one_replica_transports_at_fixed_kv():
+    data = load_phases("singlemix", "h20-switch-one.csv")
+    assert len(data) == 18
+    for candidate, full, switch, recovery in [
+        ("adaptive", -0.59, -0.40, -1.78),
+        ("collective", -0.01, 0.51, -1.67),
+    ]:
+        names = ("frozen", candidate)
+        pairs = matched_phases(data, names)
+        for phases, expected in [(PHASES, full), (("switch",), switch), (("return",), recovery)]:
+            rate, _, _ = compare(pairs, "ab", phases, names, requests=True)
+            assert round(rate, 2) == expected
+        for row in data:
+            if row["variant"] != candidate:
+                continue
+            assert row["warm_replacements"] == "0"
+            if row["phase"] == "before":
+                assert row["changed_from_loaded"] == row["phase_replacements"] == "0"
+            else:
+                assert 0 < int(row["phase_replacements"])
+                assert 0 < int(row["changed_from_loaded"]) <= 344
 
 
 def test_transport_comparison_selects_explicit_arms_and_order():

@@ -130,3 +130,60 @@ python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference frozen
 python -S -m experiments.compare_starts switch agentx-openswe-agentx --include-warmup
 ```
+
+## One replica per GPU with equal KV capacity
+
+Use the same three phases and 3,125,504 KV tokens per rank, this time
+with 32 primaries and one additional expert on each of the eight GPUs.
+All 344 replicas came from one independent AgentX warmup. Every service
+kept that table through the end of the first scored phase. No publication
+was pending at the switch. The first order was frozen, peer, collective.
+The second order reversed it. We discarded one additional peer start
+that froze GC twice, then reran it with the same settings.
+
+The two online policies have the same controller. `adaptive` uses
+[one peer-visible inbox](../docs/adaptive.md#optional-peer-staging).
+`collective` uses variable-length NCCL all-to-all. Each column compares
+completed requests per second to the fixed single-replica service.
+The final column gives the **largest sampled device usage** over both
+starts, including warmup. This peak and the average scored peak in
+the two-replica table above have different sampling intervals.
+
+| Online transport | Before | OpenSWE | Return | Full [A, B] | Full P95 | Peak MiB/GPU |
+|---|---:|---:|---:|---:|---:|---:|
+| Peer | +0.13% | −0.40% | −1.78% | −0.59% [−0.45, −0.72] | −0.39% | 72,240 |
+| NCCL | +0.34% | +0.51% | −1.67% | −0.01% [−0.12, +0.10] | +2.30% | 72,918 |
+
+The fixed reference reached 72,124 MiB per GPU. Peer staging saved
+678 MiB in observed peak usage over NCCL. That includes other
+communication and runtime allocations. The explicit staging difference
+alone is 96.02 MiB. The fixed run averaged 586.36 seconds over the three
+phases. The peer and NCCL runs took an extra 3.46 and 0.06 seconds per
+start, respectively. Counting warmup changes their rate deltas to
+−0.53% and −0.38%. The switch offered no net request-rate gain from
+keeping the single-slot controller active at this KV allocation.
+
+| Transport | OpenSWE copies [A, B] | Positions changed | Copies restored on return | Positions still changed |
+|---|---:|---:|---:|---:|
+| Peer | 210, 215 | 194, 194 | 112, 128 | 82, 66 |
+| NCCL | 213, 210 | 196, 192 | 128, 112 | 68, 80 |
+
+On return, the first publication took 5.7 to 7.7 seconds from the start
+of the phase. The last came after 25.9 to 30.0 seconds. The controller
+restored 16 weights per publication. The return phase took about two
+seconds longer in both policies. Its pooled P95 fell by 6.22% with peer
+and 8.57% with NCCL. Shorter P95 and a longer overall replay can occur
+together when later requests depend on earlier completions. The two
+transports can also publish different moves in a closed-loop service.
+
+Recompute the phase rates from [phase totals](h20-switch-one.csv)
+or use [whole starts](h20.csv) to include warmup. Omit `--requests`
+for fresh token rates. The corresponding full-service changes are
+−0.62% for peer and −0.02% for NCCL.
+
+```bash
+python -S -m experiments.compare_switch --csv experiments/h20-switch-one.csv --requests
+python -S -m experiments.compare_switch --csv experiments/h20-switch-one.csv \
+    --candidate collective --requests
+python -S -m experiments.compare_starts singlemix agentx-openswe-agentx --requests --include-warmup
+```
