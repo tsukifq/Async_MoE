@@ -176,6 +176,16 @@ and 8.57% with NCCL. Shorter P95 and a longer overall replay can occur
 together when later requests depend on earlier completions. The two
 transports can also publish different moves in a closed-loop service.
 
+The [phase report](service.md#check-which-phases-moved-weights) matched
+all four placement histories. In the return phase the peer starts
+recorded 3.18 and 3.60 ms of rank-zero CUDA transfer time in total,
+with 1.50 and 1.78 ms of commit time. The NCCL pairs recorded 5.79
+and 4.97 ms of transfer, 1.69 and 1.41 ms of commit. All 30 return
+waves were timed. The tens of seconds until the last publication
+include forwards between decisions. Rank-zero CUDA event durations
+do not capture the full cost of running with a different placement,
+waiting for outstanding FFNs or changing how clients form batches.
+
 Recompute the phase rates from [phase totals](h20-switch-one.csv)
 or use [whole starts](h20.csv) to include warmup. Omit `--requests`
 for fresh token rates. The corresponding full-service changes are

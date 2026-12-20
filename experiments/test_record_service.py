@@ -188,6 +188,46 @@ def test_memory_limit_relaxes_only_the_kv_size(tmp_path, service, monkeypatch):
             summarize({"a": [first], arm: [other]})
 
 
+def test_optional_placement_summary_keeps_protocol_and_intervals(tmp_path, service, monkeypatch):
+    from async_moe.ep8 import replica_layout
+
+    settings, _ = service
+    baseline = record(config(tmp_path, "baseline"))
+    args = config(tmp_path, "adaptive")
+    args.placement_log_dir = tmp_path
+    with pytest.raises(ValueError, match="replica service"):
+        record(args)
+    assert not args.output.exists()
+    settings["ep_num_redundant_experts"] = 8
+    (tmp_path / "initial.json").write_text(json.dumps(replica_layout(replicas=1)))
+    rows = [
+        {"kind": "loaded", "clock": 1, "generation": 0, "step": 0, "policy": {"both": False}},
+        {
+            "kind": "decision",
+            "clock": 5.5,
+            "generation": 0,
+            "step": 5,
+            "changes": [[0, 0, 32, 32, 41]],
+            "control_ms": 0.5,
+        },
+        {"kind": "published", "clock": 7.25, "generation": 1, "step": 6, "n": 1},
+    ]
+    (tmp_path / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    ticks = iter((2, 3, 5, 6, 7, 8, 10, 11))
+    monkeypatch.setattr(
+        "experiments.record_service.time", SimpleNamespace(time=lambda: next(ticks))
+    )
+    saved = record(args)
+    assert saved.protocol == baseline.protocol
+    header = json.loads(args.output.read_text().splitlines()[0])
+    report = header["placement"]
+    assert list(report) == ["warmup-1", "warmup-2", "1", "2"]
+    assert report["warmup-2"]["pending_after"] == report["1"]["copies"] == 1
+    assert report["1"]["first_publication_s"] == 0.25
+    assert report["2"]["changed_from_loaded"] == 1 and report["2"]["copies"] == 0
+    assert "changes" not in report["warmup-2"] and str(tmp_path) not in args.output.read_text()
+
+
 def test_default_protocol_keeps_capacity_in_key(tmp_path, service):
     settings, _ = service
     settings["max_total_tokens"] = 131072

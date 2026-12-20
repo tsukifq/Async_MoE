@@ -242,6 +242,51 @@ fresh tokens each. The client matched the prompt lengths and ranks
 across arms and kept the eight passes separate. These runs validate
 the recording protocol and are excluded from the trace results.
 
+### Check which phases moved weights
+
+For a fresh [adaptive service](../docs/adaptive.md), pass the same new
+`--placement-log-dir build/profile1` to the launcher and the client.
+Run the client on the server host with no other clients. Use identical
+session settings for all arms. Only an adaptive service produces this log.
+
+```bash
+python -m experiments.record_service --port 30000 \
+  --protocol flash-fp8-ep8-h20 --variant adaptive --run adaptive-2 \
+  --case mixed --then uniform single mixed --warmup 2 --passes 2 \
+  --placement-log-dir build/profile1 --flush-cache --freeze-gc \
+  --output build/adaptive-2.jsonl
+```
+
+The client reports placement separately for each warmup and scored
+pass, both on stdout and under `placement` in the recording header.
+It reads the log after the last request. The pairing key and throughput
+calculation stay the same. An external client can call
+[`analyze(directory, phases)`](placement_report.py) after draining.
+Supply an ordered mapping from phase labels to pairs of Unix timestamps
+taken just before submitting work and after all requests in each phase
+finish. Include warmup and use the same host clock as the controller.
+The phase contains its start time and excludes its end time.
+
+* `decisions` includes checks with too few tokens (`waiting`). Count
+  each wave and its `copies` in the phase of **publication**. A decision
+  at the end of a pass can stay pending until a subsequent forward.
+* `restored` counts writes that return a physical slot to its initial
+  expert. `changed_from_loaded` counts positions still different at the
+  end of the pass. A round trip can contribute two copies and leave no
+  changed positions.
+* `first_publication_s` and `last_publication_s` measure elapsed time
+  within the phase. `control_ms` sums rank-zero host announcement times.
+  CUDA transfer and commit durations sum the **timed** waves on rank
+  zero. Those events may be logged in a later phase. Check
+  `timed_waves` against `waves` before interpreting these sums.
+  CUDA events exclude waits on prior work that precede their start
+  events. These sums cannot isolate the change in request latency.
+
+The reader validates the layout width and publication history, and
+rejects incomplete lines, backwards clocks and decisions or publications
+outside the recorded phases. Keep the log with the matching service.
+Published records alone cannot establish a successful GPU run.
+
 ## Use a trace from your own client
 
 The [comparison tool](compare_service.py) expects one JSON Lines file per

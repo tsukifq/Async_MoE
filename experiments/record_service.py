@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from benchmarks import agent_sessions as client
 from experiments.compare_service import digest, pool, read_run
 from experiments.gpu_memory import monitor
+from experiments.placement_report import analyze
 
 CASES = {work.name: (i, work) for i, work in enumerate(client.SUITE)}
 # The transport, replica count and dispatch policy may differ across arms.
@@ -90,6 +92,10 @@ def record(args):
 
     samples = []
     warmup = []
+    placements = getattr(args, "placement_log_dir", None)
+    intervals = {}
+    if placements is not None and info.get("ep_num_redundant_experts") not in (8, 16):
+        raise ValueError("Placement measurements require an EP8 replica service")
     with (
         monitor(header, getattr(args, "memory_limit_mib", None)),
         ThreadPoolExecutor(max_workers=max(map(len, scored.values()))) as executor,
@@ -104,18 +110,26 @@ def record(args):
                 client.request(args.port, "/flush_cache?timeout=30")
             if step == 0 and args.freeze_gc:
                 client.request(args.port, "/freeze_gc")
+            start = time.time()
             groups = list(executor.map(session, enumerate(data)))
+            end = time.time()
             fresh = sum(row["prompt"] - row["cached"] for group in groups for row in group)
             if step < 0:
+                intervals[f"warmup-{args.warmup + step + 1}"] = (start, end)
                 warmup.append(fresh)
                 continue
             if fresh <= 0:
                 raise ValueError("No fresh tokens in a scored pass. Check prefix-cache resets")
             label = str(step + 1) if len(order) == 1 else f"{step + 1}-{name}"
+            intervals[label] = (start, end)
             for group in groups:
                 samples.extend({"pass": label, **row} for row in group)
     header["protocol"] = digest(settings)
     header["warmup_fresh"] = warmup
+    if placements is not None:
+        header["placement"] = analyze(
+            placements, intervals, replicas_per_layer=info["ep_num_redundant_experts"]
+        )
     if len(samples) != args.passes * sum(len(s) for name in order for s in scored[name]):
         raise ValueError("Incomplete service run")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -155,9 +169,18 @@ def main():
         help="Clear this server's prefix cache before each pass, including warmup",
     )
     parser.add_argument("--freeze-gc", action="store_true", help="Freeze server GC after warmup")
+    parser.add_argument(
+        "--placement-log-dir",
+        type=Path,
+        help="summarize a fresh adaptive service's local placement log after all phases",
+    )
     parser.add_argument("--output", type=Path, required=True)
-    result = record(parser.parse_args())
-    print(json.dumps(pool([result]), indent=2, allow_nan=False))
+    args = parser.parse_args()
+    result = pool([record(args)])
+    if args.placement_log_dir is not None:
+        with args.output.open() as stream:
+            result["placement"] = json.loads(stream.readline())["placement"]
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

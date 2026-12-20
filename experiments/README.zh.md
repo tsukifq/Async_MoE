@@ -182,6 +182,8 @@ python -S -m experiments.compare_starts switch agentx-openswe-agentx --reference
 
 固定版最高为 72,124 MiB。peer 版比 NCCL 少 678 MiB，包含通信工作区等变化。换权在 OpenSWE 段发布 210 至 215 份，回切后恢复 112 至 128 个位置，最后一批在回切后约 26 至 30 秒发布。两种传输在回切阶段平均多花约 2 秒，全程都没有稳定正收益。用 `python -S -m experiments.compare_switch --csv experiments/h20-switch-one.csv --requests` 复算 peer 版，加 `--candidate collective` 查看 NCCL。
 
+可在同一台机器上给自适应服务和 `experiments.record_service` 指定同一个新目录 `--placement-log-dir build/profile1`。[分阶段统计](service.md#check-which-phases-moved-weights)按实际发布时刻计数，同时列出待发布数量、恢复原位的写入次数和阶段结束时仍与初始表不同的位置。上面 4 次在线启动回切阶段的 30 批更新都拿到了计时，rank 0 每次启动的 CUDA 传输时间合计 3.18–5.79 ms，提交时间合计 1.41–1.78 ms。这些计时不覆盖等待旧 FFN 完成的全部开销，也不能用来推算请求延迟。
+
 ### 调整第二轮 FFN 的启动时机
 
 [32 次独立服务](gate.md#h20-service-comparison-on-the-neutral-table)统一加载中性 34 槽布局，保留估时，关闭换权。对照组做同样的容量检查，第二轮仍等齐八路。首轮轮询上限为 96 µs 或 3,072 个可发出的行。

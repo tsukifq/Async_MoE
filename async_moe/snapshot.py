@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,16 +71,11 @@ def _move(layout, changes, both):
     return candidate
 
 
-def recover(initial, events: Iterable[dict], *, through_generation: int | None = None) -> Snapshot:
-    """Return the last published layout, or the layout at a requested generation.
+def iter_snapshots(initial, events: Iterable[dict]) -> Iterator[tuple[dict, Snapshot]]:
+    """Yield each validated event and the published state immediately after it.
 
-    An uncommitted trailing decision is reported and excluded. A requested
-    generation must exist. Events after that generation are not consumed.
+    Treat layouts as read-only. Events between publications share the same table.
     """
-    if through_generation is not None and (
-        type(through_generation) is not int or through_generation < 0
-    ):
-        raise ValueError("Generation must be a nonnegative integer")
     validate_layout(initial, 8)
     layout = [list(row) for row in initial]
     gen = copies = pending = 0
@@ -118,14 +113,32 @@ def recover(initial, events: Iterable[dict], *, through_generation: int | None =
         elif kind != "durations":
             raise ValueError("Unexpected placement event")
         last = step
-        if gen == through_generation:
+        yield event, Snapshot(layout, gen, copies, pending)
+
+
+def recover(initial, events: Iterable[dict], *, through_generation: int | None = None) -> Snapshot:
+    """Return the last published layout, or the layout at a requested generation.
+
+    An uncommitted trailing decision is reported and excluded. A requested
+    generation must exist. Events after that generation are not consumed.
+    """
+    if through_generation is not None and (
+        type(through_generation) is not int or through_generation < 0
+    ):
+        raise ValueError("Generation must be a nonnegative integer")
+    result = None
+    for _, result in iter_snapshots(initial, events):
+        if result.generation == through_generation:
             break
-    if last == -1 or (through_generation is not None and through_generation != gen):
+    if result is None or (
+        through_generation is not None and through_generation != result.generation
+    ):
         raise ValueError("Requested placement unavailable")
-    return Snapshot(layout, gen, copies, pending)
+    return result
 
 
-def _events(stream):
+def read_events(stream):
+    """Read complete JSON Lines from the controller's placement journal."""
     for line in stream:
         if not line.endswith("\n"):
             raise ValueError("Incomplete log line. Retry when logging is idle")
@@ -146,7 +159,7 @@ def main(argv=None):
         with (args.directory / "plan.jsonl").open() as stream:
             result = recover(
                 initial["physical_to_logical_map"],
-                _events(stream),
+                read_events(stream),
                 through_generation=args.through_generation,
             )
         overlap = None
