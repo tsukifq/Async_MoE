@@ -140,6 +140,8 @@ starts. Treat reused services as one measurement.
 | OpenSWE | 32 | 262,144 | 16,542 | 16,541 | −0.003% [−0.36, +0.35] | −1.08% |
 | AgentX | 33 | 2,560,000 | 28,811 | 28,852 | +0.13% [−0.18, +0.44] | −0.78% |
 | OpenSWE | 33 | 262,144 | 16,613 | 16,576 | −0.22% [−0.55, +0.10] | +0.30% |
+| AgentX | 34 | 2,404,352 | 28,819 | 28,895 | +0.28% [+0.40, +0.16] | −0.91% |
+| OpenSWE | 34 | 262,144 | 16,547 | 16,561 | +0.08% [+0.34, −0.17] | +0.05% |
 
 Without replicas, both workloads had one faster and one slower start.
 All 2,624 paired OpenSWE requests chose the same greedy tokens. For
@@ -155,10 +157,17 @@ increased 0.14%. The [earlier changes on a neutral table](gate.md#h20-service-co
 had a different control that already ran the new submitter. Their
 separate gains should not be added to each other.
 
+The 34-expert AgentX pair is the only one where both scored starts
+ran faster. Including warmup, the rate fell 0.75% (−0.86%, −0.65%).
+The OpenSWE pair again changed direction. Across all six comparisons,
+the largest absolute pooled change in scored request rate was 0.28%.
+The default schedule is unchanged.
+
 ```bash
 python -S -m experiments.compare_starts overlap32 openswe
 python -S -m experiments.compare_starts overlap33 agentx-heldout --requests
 python -S -m experiments.compare_starts overlap33 openswe --requests --include-warmup
+python -S -m experiments.compare_starts overlap34 agentx-heldout --requests --include-warmup
 ```
 
 ## CPU checks

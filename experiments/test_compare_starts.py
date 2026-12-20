@@ -130,6 +130,8 @@ def test_matched_placement_cohort(workload, learned, online):
         ("openswe", "overlap32", 0.00, 0.00, -0.06),
         ("agentx-heldout", "overlap33", 0.14, 0.13, 0.37),
         ("openswe", "overlap33", -0.22, -0.22, -0.06),
+        ("agentx-heldout", "overlap34", 0.26, 0.28, -0.75),
+        ("openswe", "overlap34", 0.08, 0.08, 0.19),
     ],
 )
 def test_combined_schedule_against_stock(workload, experiment, rate, requests, warmup):
