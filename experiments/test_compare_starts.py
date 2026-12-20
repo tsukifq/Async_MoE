@@ -126,6 +126,8 @@ def test_matched_placement_cohort(workload, learned, online):
 @pytest.mark.parametrize(
     "workload,experiment,rate,requests,warmup",
     [
+        ("agentx-heldout", "overlap32", 0.17, 0.12, 0.18),
+        ("openswe", "overlap32", 0.00, 0.00, -0.06),
         ("agentx-heldout", "overlap33", 0.14, 0.13, 0.37),
         ("openswe", "overlap33", -0.22, -0.22, -0.06),
     ],

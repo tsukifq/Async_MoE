@@ -136,8 +136,15 @@ starts. Treat reused services as one measurement.
 
 | Workload | Local experts | KV tokens/rank | Stock fresh/s | Both fresh/s | Requests/s change [A, B] | P95 change |
 |---|---:|---:|---:|---:|---:|---:|
+| AgentX | 32 | 2,723,840 | 27,765 | 27,813 | +0.12% [−0.60, +0.84] | −2.54% |
+| OpenSWE | 32 | 262,144 | 16,542 | 16,541 | −0.003% [−0.36, +0.35] | −1.08% |
 | AgentX | 33 | 2,560,000 | 28,811 | 28,852 | +0.13% [−0.18, +0.44] | −0.78% |
 | OpenSWE | 33 | 262,144 | 16,613 | 16,576 | −0.22% [−0.55, +0.10] | +0.30% |
+
+Without replicas, both workloads had one faster and one slower start.
+All 2,624 paired OpenSWE requests chose the same greedy tokens. For
+AgentX, the two services differed on 226 of 1,536 positions. The
+two stock restarts themselves differed on 124 of 768 positions.
 
 The single-replica pairs went in opposite directions for each workload.
 Including client warmup changes the request-rate deltas to +0.37%
@@ -149,6 +156,7 @@ had a different control that already ran the new submitter. Their
 separate gains should not be added to each other.
 
 ```bash
+python -S -m experiments.compare_starts overlap32 openswe
 python -S -m experiments.compare_starts overlap33 agentx-heldout --requests
 python -S -m experiments.compare_starts overlap33 openswe --requests --include-warmup
 ```
