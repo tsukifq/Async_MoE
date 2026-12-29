@@ -14,6 +14,7 @@ import time
 from contextlib import contextmanager
 from http.client import HTTPException
 from pathlib import Path
+from uuid import UUID
 
 from async_moe.ep8 import validate_layout
 from async_moe.profiles import PROFILES, resolve_profile, visible_devices
@@ -72,6 +73,7 @@ def client_command(args, workload):
         "-m",
         "benchmarks.agent_sessions",
         "--per-request",
+        "--freeze-gc",
         "--port",
         str(args.port),
         "--seed",
@@ -179,6 +181,14 @@ print(json.dumps(dict(sglang=sglang.__file__, deep_ep=deep_ep.__file__, extensio
 """
 
 
+def _gpu_uuid(value):
+    # PyTorch may return a bare UUID. nvidia-smi --id expects GPU-<uuid>.
+    try:
+        return "GPU-" + str(UUID(str(value).removeprefix("GPU-")))
+    except ValueError:
+        return ""
+
+
 def gpu_inventory():
     """Record the actual rank order (including otherwise invisible slow cards)."""
     import torch
@@ -192,7 +202,7 @@ def gpu_inventory():
                 "name": prop.name,
                 "sms": prop.multi_processor_count,
                 "bytes": prop.total_memory,
-                "uuid": str(getattr(prop, "uuid", "")),
+                "uuid": _gpu_uuid(getattr(prop, "uuid", None)),
             }
         )
     return result
@@ -205,7 +215,7 @@ def sample_clocks(root, inventory):
     if not uuids or not all(uuids):
         yield
         return
-    with (root / "gpu.csv").open("x") as output:
+    with (root / "gpu.csv").open("x") as output, (root / "gpu.log").open("x") as errors:
         try:
             monitor = subprocess.Popen(
                 [
@@ -216,9 +226,10 @@ def sample_clocks(root, inventory):
                     "--loop=1",
                 ],
                 stdout=output,
-                stderr=subprocess.STDOUT,
+                stderr=errors,
             )
         except FileNotFoundError:
+            print("nvidia-smi not found, GPU telemetry unavailable", file=sys.stderr)
             yield
             return
         try:
@@ -231,6 +242,8 @@ def sample_clocks(root, inventory):
                 except subprocess.TimeoutExpired:
                     monitor.kill()
                     monitor.wait()
+            else:
+                print(f"GPU sampling stopped early. Check {root / 'gpu.log'}", file=sys.stderr)
 
 
 class Campaign:
@@ -258,6 +271,7 @@ class Campaign:
             "workload": vars(self.workload).copy(),
             "seed": args.seed,
             "warmup": args.warmup,
+            "freeze_gc": True,
             "context": args.context,
             "kv_tokens": args.kv_tokens,
             "max_requests": args.max_requests,

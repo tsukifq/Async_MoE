@@ -223,6 +223,7 @@ def test_real_controller_client_roundtrip_without_gpus(tmp_path, monkeypatch):
     benchmark_e2e.execute(args)
     report = json.loads((output / "report.json").read_text())
     assert report["fresh_work_matched"]
+    assert report["metadata"]["freeze_gc"] and "--freeze-gc" in report["client"]
     assert report["pairs"][0]["public"]["requests"] == 32
     assert report["pairs"][0]["candidate"]["fresh_tokens_s"] > 0
     with pytest.raises(ValueError, match="ep_size"):
@@ -344,3 +345,20 @@ def test_peer_access_required_in_both_directions(monkeypatch):
         visible_devices()
     cuda.can_device_access_peer = lambda src, dst: True
     assert visible_devices() == [H100] * 4
+
+
+def test_sampling_uses_nvidia_smi_ids_only_for_assigned_gpus(monkeypatch, tmp_path):
+    uid = "12345678-1234-5678-90ab-1234567890ab"
+    assert serving._gpu_uuid(uid) == serving._gpu_uuid("GPU-" + uid) == "GPU-" + uid
+    assert serving._gpu_uuid(None) == serving._gpu_uuid("0") == ""
+    calls = []
+
+    def probe(cmd, **kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(poll=lambda: 1)
+
+    monkeypatch.setattr(serving.subprocess, "Popen", probe)
+    with serving.sample_clocks(tmp_path, [{"uuid": ""}]):
+        assert not calls
+    with serving.sample_clocks(tmp_path, [{"uuid": serving._gpu_uuid(uid)}]):
+        assert len(calls) == 1 and calls[0][1] == "--id=GPU-" + uid

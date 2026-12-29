@@ -134,7 +134,9 @@ The inputs are deterministic synthetic IDs. They do not reproduce AgentX
 or a production mix. The same prompts are used in search and confirmation.
 Independent restarts measure repeatability on this workload.
 
-One full warmup pass by default uses disjoint prefix keys. Scored wall
+One full warmup pass by default uses disjoint prefix keys. After warmup
+the client calls `/freeze_gc` and requires HTTP 200 before timing either
+mode. The earlier startup call can race the SGLang listener. Scored wall
 time covers closed-loop client requests, including queuing, excluding
 startup and warmup. Every request asks for one greedy output token.
 For fixed requests the main metric is requests/s. More cache misses can
@@ -150,7 +152,7 @@ Use more pairs and larger workloads before interpreting tail latency.
 records rank order and device properties. Where device UUIDs and
 `nvidia-smi` are available, `gpu.csv` samples SM clocks, utilization, power
 and memory during client warmup and scoring. Check for slow ranks and
-contention. One-second samples can miss short events. Results and logs
+contention. Check `gpu.log` for telemetry errors. One-second samples can miss short events. Results and logs
 can contain machine paths and identifiers. Review them before publishing.
 
 ## Use your own configuration
