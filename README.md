@@ -1,6 +1,6 @@
 # Async MoE
 
-[中文](README.zh.md) · [Build](docs/build.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [Measurements](docs/validation.md) · [Contributing](CONTRIBUTING.md)
+[中文](README.zh.md) · [Build](docs/build.md) · [Tuning](docs/tuning.md) · [H20 and H100](docs/hopper.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [Measurements](docs/validation.md) · [Contributing](CONTRIBUTING.md)
 
 Async MoE is a research runtime for **prefill in multi-turn agent inference**.
 During one model step, a worker with a short suffix may finish attention while
@@ -10,15 +10,16 @@ while other sources are still in flight.
 
 The integrated path combines a **DeepEP 2.6 direct** extension with an FP8
 executor for **SGLang 0.5.23**. It targets DeepSeek V4 Flash FP8 on a single
-node with eight H20 GPUs. The [standalone API](docs/api.md) lets you supply
-your own FFN.
+node with four or eight H20 or H100 GPUs. The [standalone API](docs/api.md)
+lets you supply your own FFN.
 
 | Mode | Execution | Expert placement per GPU and layer |
 |---|---|---|
-| `async` | Pool arrivals by expert and return each source when ready | 32 primaries |
-| `rawopt` | Async execution with block-level replica selection | 32 primaries + 2 replicas, fixed by default |
+| `async` | Pool arrivals by expert and return each source when ready | 64 primaries on EP4, 32 on EP8 |
+| `rawopt` | Async execution with block-level replica selection | EP8 only, 32 primaries + 2 replicas, fixed by default |
 
-Start with `async`. For `rawopt`, you can enable [attention time estimates](docs/design.md#optional-expert-replicas)
+Start with `async`. The launcher [detects the GPU family and rank count](docs/hopper.md)
+and applies the corresponding FFN settings. For `rawopt`, you can enable [H20 attention time estimates](docs/design.md#optional-expert-replicas)
 and [online replica updates](docs/adaptive.md) independently. Both preserve
 logical expert choices. Different physical groupings can change rounding and
 greedy outputs.
@@ -43,8 +44,8 @@ or traces. It simulates row ownership and launch decisions. GPU timing requires 
 | Goal | Entry | Scope |
 |---|---|---|
 | Understand or test grouping | [CPU planner](async_moe/schedule.py) | Any positive source and expert counts, configurable tile size |
-| Run the integrated FFN without a checkpoint | [EP8 check](tests/integration/ep8_ffn.py) | Real FP8 grouped GEMMs, SwiGLU, return and reduction on 8 H20s |
-| Run the model | [SGLang adapter](integrations/sglang/launch.py) | DeepSeek V4 Flash FP8, SGLang 0.5.23, single-node EP8, attention DP8 |
+| Run the integrated FFN without a checkpoint | [EP4/EP8 check](tests/integration/ep8_ffn.py) | Real FP8 grouped GEMMs, SwiGLU, return and reduction on Hopper |
+| Run the model | [SGLang adapter](integrations/sglang/launch.py) | DeepSeek V4 Flash FP8, SGLang 0.5.23, single-node EP4 or EP8 with matching attention DP |
 | Bring your own FFN | [Python API](docs/api.md) | BF16 or FP8 transport, single NVLink domain, EP2/4/8 on tested Hopper devices |
 | Compare workloads | [Agent sessions](benchmarks/agent_sessions.py) | Local closed-loop prefill, independent warmup, configurable prefix and chunk lengths |
 
@@ -56,18 +57,21 @@ planner and API. GPU execution also needs the native dependencies.
 ## Try the full execution path
 
 Follow the [build instructions](docs/build.md) to prepare `build/runtime` and the
-extension. Then, on eight idle H20 GPUs, run
+extension. Use four or eight idle H20s or H100s in one NVLink domain.
+The [profile guide](docs/hopper.md) lists device checks, memory
+requirements and validation status.
 
 ```bash
 python -m integrations.sglang.launch async --runtime build/runtime --check
+
+# Optional, EP8 only
 python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
 To serve a local checkpoint, replace `--check` with `--model /path/to/checkpoint`.
-Choose `async` for the 32 primary experts per GPU or `rawopt` for the
-32+2 layout. Both modes run asynchronous prefill. The server
-binds to loopback. In a second terminal, run
+Use `async` on either topology or `rawopt` for the EP8 32+2 layout. Both modes run
+asynchronous prefill. The server binds to loopback. In a second terminal, run
 
 ```bash
 python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
@@ -87,7 +91,28 @@ After warmup, drain requests and [export the learned map](docs/adaptive.md#reuse
 Pass that map as `--layout` on the next launch. Omit `--adaptive-slots`
 to keep the weights in place while continuing to route between replicas.
 
-## Reference measurements
+## Tune and compare
+
+The [SM90 profiles](async_moe/configs/sm90) hold separate parameters for
+each GPU family, EP size and mode. Inspect the search on a CPU. For real
+runs follow the [two-runtime setup](docs/tuning.md#prepare-two-runtimes-once)
+and set `MODEL` to your local checkpoint.
+
+```bash
+python -m benchmarks.autotune --profile h100-ep8 --dry-run
+python -m benchmarks.autotune --model "$MODEL" --workload long --output results/search
+ASYNC_MOE_CONFIG_DIR="$PWD/results/search" python -m benchmarks.benchmark_e2e \
+  --model "$MODEL" --workload long --pairs 3 --output results/compare
+```
+
+The tuner restarts each candidate and retests the finalists for each arm
+independently. The paired benchmark alternates service order and reports
+requests/s, fresh tokens/s, wall time, latency and per-request cache matches
+in `results/compare/report.json`. The default long workload is synthetic.
+For explicit overrides, fixed replicas and the opt-in EP8 second-wait and
+empty-slot experiments see [the tuning guide](docs/tuning.md).
+
+## Reference measurements on eight H20s
 
 These **fresh prefill tokens/s** changes use a separately measured
 [upstream DeepEP 2.6 direct baseline](docs/validation.md#agent-replays).

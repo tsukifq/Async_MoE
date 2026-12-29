@@ -130,15 +130,15 @@ class SlotScratchConfig:
 
 
 def required_slot_scratch(source_tokens, policy, *, num_experts=32, topk=6):
-    """Capacity for all EP8/E32/top6 routes, including BM64 expert tails.
+    """Capacity for all top-6 routes, including BM64 expert tails.
 
     fixed2 must fit two entire sources in one slot. Waterfill must fit one
     newly arrived source plus at most63 pending tail rows per expert. The
-    old per-expert capacity unit reserves32*64 physical rows at a time.
+    old per-expert capacity unit reserves num_experts * 64 rows at a time.
     """
     if (type(source_tokens) is not int or not 1 <= source_tokens <= 4096
             or policy not in ('fixed2','waterfill')):
-        raise ValueError('finite-slot capacity supports EP8/E32/top6, source capacity1..4096')
+        raise ValueError('finite-slot capacity requires source capacity 1..4096')
     total = source_tokens * topk * (2 if policy == 'fixed2' else 1)
     if policy == 'fixed2':
         # ceil(n_e/64)*64 <= n_e+63. The sum is a multiple64.

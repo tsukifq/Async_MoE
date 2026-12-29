@@ -1,4 +1,4 @@
-"""Model-free H20 test for the integrated EP8 path. Use launch.py --check.
+"""Model-free Hopper test for the integrated EP4 and EP8 paths. Use launch.py --check.
 
 The projection weights are sparse, but the two grouped FP8 GEMMs, SwiGLU,
 row scheduler, transport and optional online replica choices are real.
@@ -45,7 +45,7 @@ def weights(local_ids):
     )
 
 
-def inputs(n, rank, step, hot):
+def inputs(n, rank, step, hot, ranks):
     t = torch.arange(n, device="cuda")[:, None]
     k = torch.arange(6, device="cuda")[None, :]
     groups = torch.arange(32, device="cuda")[None, :]
@@ -55,11 +55,12 @@ def inputs(n, rank, step, hot):
     values = 1 + ((code >> (groups % 16)) & 1)
     scales = (1 + ((t + groups + step) & 1)).float()
     x = values.repeat_interleave(128, dim=1).to(FP8)
-    if step in (0, 3):
+    primaries = 256 // ranks
+    if step in (0, 3) or step >= 6:
         # One overloaded group including a logical expert with a replica.
-        ids = ((hot + k) % 32 + hot // 32 * 32).expand(n, -1).contiguous()
+        ids = ((hot + k) % primaries + hot // primaries * primaries).expand(n, -1).contiguous()
     else:
-        ids = ((t + rank + k // 3) % 8) * 32 + (t + step + k) % 32
+        ids = ((t + rank + k // 3) % ranks) * primaries + (t + step + k) % primaries
     gates = (1 + ((t + k + rank) & 1)).float() / 16
     # SiLU(10) rounds to 10 in BF16. FP8 quantization of a constant group
     # preserves that value upon W2 dequantization and BF16 rounding.
@@ -79,34 +80,56 @@ def run(ep, rank, layout):
         forward_context,
     )
 
+    ranks = dist.get_world_size()
     router = None
     physical = list(range(256))
     if layout is not None:
         from sglang.srt.layers.moe.ep8_replica_route import RouteTable
 
-        validate_layout(layout, 8)
+        validate_layout(layout, ranks)
         router = RouteTable(SimpleNamespace(physical_to_logical_map_cpu=torch.tensor(layout)), rank)
         physical = layout[LAYER]
-    width = len(physical) // 8
+    width = len(physical) // ranks
     inverse = torch.tensor(physical, device="cuda")
     hot = physical[32] if router else 0
     w13, s13, w2, s2 = weights(physical[rank * width : (rank + 1) * width])
     params = (w13, s13, w2, s2)
     cases = [
-        tuple(65 + i for i in range(8)),
-        (0,) * 7 + (193,),
-        (2301, 0, 0, 517, 0, 0, 0, 1107),
-        (4096,) * 8,  # all top-6 rows target one owner before replica selection
-        (CAPACITY,) + (0,) * 7,
-        (0, 128, 73, 0, 0, 0, 0, 0),
+        tuple(65 + i for i in range(ranks)),
+        (0,) * (ranks - 1) + (193,),
+        (2301, 0, 0, 517, 0, 0, 0, 1107) if ranks == 8 else (2301, 0, 517, 1107),
+        (4096,) * ranks,  # all top-6 rows target one owner before replica selection
+        (CAPACITY,) + (0,) * (ranks - 1),
+        (0, 128, 73) + (0,) * (ranks - 3),
     ]
+    from sglang.srt.layers.moe.deepep_row_submit import LaunchBundle
+
+    second = os.getenv("ASYNC_MOE_SECOND_WAIT") == "1"
+    if second:
+        # Send six routes to one logical owner, then exercise both the k+2
+        # and seventh-notice bounds and an ineligible short queue.
+        for n, size in ((2, 4096), (6, 4096), (8, 2048)):
+            cases.append((0,) * (8 - n) + (size,) * n)
+        cases.append(
+            (768,) * 7 + (3072,) if width == 32 else (512, 768, 896, 896, 896, 896, 1024, 3072)
+        )
+    submitted = []
+    original = LaunchBundle.submit
+
+    def observe(bundle, first, init, reset, generation, completion, budget=None):
+        submitted.append((first, budget))
+        return original(bundle, first, init, reset, generation, completion, budget)
+
     results = []
     lanes = ep.lanes
     lifecycle = deepep_v2_async.epochs(ep)
     lifecycle.enter("row", ep.group)
-    parallel = SimpleNamespace(attn_dp_size=8, attn_dp_rank=rank)
+    parallel = SimpleNamespace(attn_dp_size=ranks, attn_dp_rank=rank)
     # No server process: supply just the same topology and scoped DP counts.
-    with patch.object(runtime_context, "get_parallel", return_value=parallel):
+    with (
+        patch.object(runtime_context, "get_parallel", return_value=parallel),
+        patch.object(LaunchBundle, "submit", observe),
+    ):
         for step, counts in enumerate(cases):
             n = counts[rank]
             ctx = ForwardContext(
@@ -121,8 +144,8 @@ def run(ep, rank, layout):
                 pairs = tuple(q * (q + 1) // 2 + 512 * q for q in counts)
                 ctx = replace(ctx, moe_time_meta=(counts, pairs, squares))
             with forward_context(ctx):
-                x, logical, gates, expected = inputs(n, rank, step, hot)
-                main = logical // 32 * width + logical % 32
+                x, logical, gates, expected = inputs(n, rank, step, hot, ranks)
+                main = logical // 32 * width + logical % 32 if router else logical
                 ids = router.route(main, LAYER) if router else main
                 slot = rows.direct_slot_target(lanes, n, params, 10.0, fold_route_weights=True)
                 handle, event = lanes.dispatch_prefill(
@@ -180,7 +203,9 @@ def run(ep, rank, layout):
             totals.tolist(),
         )
     )
-    report.update(local_experts=width, steps=len(cases))
+    if second and submitted[-4:] != [(7, (3, 1)), (3, (7, 1, 5)), (2, (5, 1, 4)), (4, (3, 1, 7))]:
+        raise RuntimeError(f"Unexpected bounded waits in the actual queue: {submitted}")
+    report.update(ranks=ranks, local_experts=width, steps=len(cases), second_wait=second)
     return report
 
 
@@ -194,8 +219,9 @@ def main():
     rank = int(os.environ["LOCAL_RANK"])
     torch.cuda.set_device(rank)
     dist.init_process_group("nccl", device_id=torch.device("cuda", rank))
-    if dist.get_world_size() != 8:
-        raise ValueError("The integrated test needs eight ranks")
+    ranks = dist.get_world_size()
+    if ranks not in (4, 8) or (ranks != 8 and args.layout):
+        raise ValueError("Use EP4 or EP8 for async, EP8 for rawopt")
     layout = json.loads(args.layout.read_text())["physical_to_logical_map"] if args.layout else None
     from sglang.srt.layers.moe.token_dispatcher import deepep_v2
 
@@ -218,7 +244,11 @@ def main():
     dist.destroy_process_group()
     if rank == 0:
         print(json.dumps(report), flush=True)
-    if report["bf16_mismatches"] or report["logical_mismatches"] or report["direct_slots"] != 16:
+    if (
+        report["bf16_mismatches"]
+        or report["logical_mismatches"]
+        or report["direct_slots"] != 2 * ranks
+    ):
         raise RuntimeError(str(report))
     if layout and report["moves"] == 0:
         raise RuntimeError("No physical replica was exercised")

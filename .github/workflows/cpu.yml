@@ -38,4 +38,4 @@ jobs:
           GLOO_SOCKET_IFNAME=lo OMP_NUM_THREADS=1 python tests/integration/check_adaptive_transfer.py
       - name: Check installed wheel outside the source tree
         working-directory: ${{ runner.temp }}
-        run: python -c "import async_moe, async_moe.ep8, async_moe.schedule"
+        run: python -c "import async_moe, async_moe.ep8, async_moe.geometry, async_moe.profiles, async_moe.schedule"

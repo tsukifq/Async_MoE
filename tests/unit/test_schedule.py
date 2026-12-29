@@ -54,7 +54,7 @@ def test_random_schedules_preserve_coverage_and_order():
     rng = random.Random(142)
     for _ in range(240):
         sources = rng.randint(1, 8)
-        experts = rng.choice([1, 2, 5, 32, 34])
+        experts = rng.choice([1, 2, 5, 32, 34, 64])
         tile = rng.choice([1, 4, 16, 64])
         capacity = tile * rng.randint(1, 2 * experts)
         plan = SlotPlanner(sources, experts, capacity, tile)
@@ -84,8 +84,8 @@ def test_random_schedules_preserve_coverage_and_order():
         assert plan.done and seen == consumed
 
 
-@pytest.mark.parametrize("experts,rows", [(32, 26624), (34, 28288)])
-def test_graph_budget_worst_case_and_fallback(experts, rows):
+@pytest.mark.parametrize("ranks,experts,rows", [(8, 32, 26624), (8, 34, 28288), (4, 64, 28672)])
+def test_graph_budget_worst_case_and_fallback(ranks, experts, rows):
     def budget(counts, local=0, capacity=rows):
         return slot_budget(
             counts,
@@ -98,18 +98,18 @@ def test_graph_budget_worst_case_and_fallback(experts, rows):
             num_experts=experts,
         )
 
-    assert budget([0] * 8) is None
-    assert budget([1] * 8) is None  # local mismatch
+    assert budget([0] * ranks) is None
+    assert budget([1] * ranks) is None  # local mismatch
     assert budget(None) is None
-    assert budget([0] * 7 + [1]) == (2, 1)
-    assert budget([4096] * 8, 4096) is None
+    assert budget([0] * (ranks - 1) + [1]) == (2, 1)
+    assert budget([4096] * ranks, 4096) is None
     with pytest.raises(ValueError):
-        budget([0] * 7 + [2048], capacity=64)
-    for total in range(1, 8 * 4096 + 1):
-        counts = [min(4096, max(0, total - i * 4096)) for i in range(8)]
+        budget([0] * (ranks - 1) + [2048], capacity=64)
+    for total in range(1, ranks * 4096 + 1):
+        counts = [min(4096, max(0, total - i * 4096)) for i in range(ranks)]
         chosen = budget(counts, counts[0])
         tail = (6 * total + 63 * experts + rows - 1) // rows
-        if tail + 1 < 8:
+        if tail + 1 < ranks:
             assert chosen == (tail + 1, 1)
         else:
             assert chosen is None

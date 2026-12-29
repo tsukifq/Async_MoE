@@ -1,5 +1,4 @@
 {
-  "kernels/ops/layernorm/mhc.py": "28897208a7b13f9e245678e1203890d5efe121ebb2da7a05ec5fc3e262be506b",
   "kernels/ops/moe/__init__.py": "c342784c628732fdbf83980f5029c5c4cf290d7e5c92507e86be6269f9a12dcd",
   "kernels/ops/moe/ep_moe_kernels.py": "12b40eca67e7d8857adddc2c44470c5d1d37314a4ead9b0a17fe2eba27913ae2",
   "srt/entrypoints/engine.py": "d441ebdd8d2c2c6f44d8a3ad1390bfd9563766dc2c70f620f763597a838093f4",
@@ -10,5 +9,5 @@
   "srt/layers/moe/moe_runner/deep_gemm.py": "c5ba3ea979711c51c5b6c776807671d76de7eba6ad5110f63fe18b7c0334310a",
   "srt/layers/moe/token_dispatcher/deepep_v2.py": "7331c2f94c40851430abe129de9b5a3744756e6b419c29f8038b5b8c03ac0cae",
   "srt/model_executor/forward_context.py": "e612cb6399e58a1c01d7ce72e5309148edbb4b0d28eccc053489c6cc5c6b3852",
-  "srt/model_executor/model_runner.py": "2ef478a3c5093c476e606c46d182184722350dd87e3e84284ef421eb4cf624f0"
+  "srt/model_executor/model_runner.py": "984549a3994a78aa6d0c0962bb96da80d031036e9f3731de3c3d753861bc069e"
 }

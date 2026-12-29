@@ -1,4 +1,4 @@
-"""Pure host decisions shared by the H20 EP8 adapter and CPU tests."""
+"""EP8 replica placement for H20 and H100."""
 
 from __future__ import annotations
 
@@ -6,73 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
-
-def slot_budget(
-    counts,
-    *,
-    rank,
-    local_tokens,
-    capacity,
-    topk,
-    batch_capacity,
-    eager,
-    tail_limit=7,
-    num_experts=32,
-):
-    """Return (graphs, early graphs), or None to keep the full eight graphs."""
-    if (
-        not isinstance(counts, (tuple, list))
-        or len(counts) != 8
-        or rank not in range(8)
-        or any(type(n) is not int or n < 0 or n > capacity for n in counts)
-        or counts[rank] != local_tokens
-        or topk != 6
-        or batch_capacity % 64
-        or batch_capacity < 64
-        or not 0 <= eager < 8
-        or not 1 <= tail_limit <= 8
-    ):
-        return None
-    total = sum(counts)
-    if total == 0:
-        return None
-    # Even if all six routes land on this GPU, at most 63 extra rows are
-    # required per expert. After all sources have arrived, every overflowing
-    # waterfill takes exactly batch_capacity / 64 tiles. Preceding early
-    # slots can only reduce total demand, so reserving the full bound is safe.
-    if num_experts not in (32, 34) or batch_capacity < capacity * topk + num_experts * 63:
-        raise ValueError("Unsafe EP8 slot geometry")
-    upper = total * topk + num_experts * 63
-    tail = (upper + batch_capacity - 1) // batch_capacity
-    if tail > tail_limit or tail + eager >= 8:
-        return None
-    return tail + eager, eager
-
-
-def first_live_gate(counts, target):
-    """Choose how many arrivals to wait for before the first early slot."""
-    if (
-        not isinstance(counts, (list, tuple))
-        or len(counts) != 8
-        or any(type(n) is not int or n < 0 for n in counts)
-        or type(target) is not int
-        or target < 1
-    ):
-        raise ValueError("Expected eight nonnegative token counts and a positive target")
-    if not any(counts):
-        return 8
-    # A notice from an idle rank can satisfy the transport wait without
-    # making any expert rows available. The (idle + 1)-th notice cannot.
-    if target == 1:
-        return counts.count(0) + 1
-    # A count-only bound: even the k shortest inputs must meet the target.
-    # Reserve one late source, including when the full batch is small.
-    total = 0
-    for k, size in enumerate(sorted(counts), 1):
-        total += size
-        if total >= target or k == 7:
-            return k
-    raise AssertionError("Expected eight DP input counts")
+# Preserve the original public imports for EP8 callers.
+from async_moe.geometry import first_live_gate as first_live_gate, slot_budget as slot_budget
 
 
 def validate_layout(layout, world):

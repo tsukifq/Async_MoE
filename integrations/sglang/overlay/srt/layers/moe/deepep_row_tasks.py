@@ -18,14 +18,15 @@ import torch
 import triton
 import triton.language as tl
 
+from async_moe.geometry import GEOMETRIES
 from .deepep_row_task_reference import RowTaskConfig
 from .deepep_streaming_kernels import _remap_rank_merged_rows_kernel
 
 
 @contextmanager
-def _ep8_block_scope(ep8):
-    """Limit column tiles during graph capture on the pinned H20 image."""
-    width = int(os.getenv("EP_STREAMING_BLOCK_N", "0")) if ep8 else 0
+def _ffn_block_scope(integrated):
+    """Limit column tiles during graph capture on the pinned Hopper stack."""
+    width = int(os.getenv("EP_STREAMING_BLOCK_N", "0")) if integrated else 0
     if width == 0:
         yield
         return
@@ -398,8 +399,8 @@ class RowTaskWorkspace:
         w13, s13, w2, s2 = weights
         # The planner and activation kernel place each expert at a BM64 boundary.
         # Both grouped GEMMs must use that layout while recording the slot graph.
-        ep8 = self.num_experts in (32, 34) and self.num_sources == 8
-        with _ep8_block_scope(ep8), contiguous_layout_alignment_scope(64):
+        integrated = (self.num_sources, self.num_experts) in GEOMETRIES
+        with _ffn_block_scope(integrated), contiguous_layout_alignment_scope(64):
             if deep_gemm.get_mk_alignment_for_contiguous_layout() != 64:
                 raise RuntimeError("Async FFN slots require BM64 grouped GEMM alignment")
             deep_gemm.m_grouped_fp8_gemm_nt_contiguous(

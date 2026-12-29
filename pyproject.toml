@@ -24,6 +24,9 @@ torch = ["torch>=2.5"]
 [tool.setuptools]
 packages = ["async_moe"]
 
+[tool.setuptools.package-data]
+async_moe = ["configs/sm90/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
 pythonpath = ["."]

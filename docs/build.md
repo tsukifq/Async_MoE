@@ -41,7 +41,7 @@ NCCL package and point the helper at the toolkit.
 python -m pip install --no-deps 'nvidia-nccl-cu13==2.32.3'
 export CUDA_HOME=/usr/local/cuda-13.4
 # Set EP_NCCL_ROOT_DIR if the headers and lib/ are outside the Python package.
-source tools/h20.sh
+source tools/hopper.sh
 python -m pip install --no-build-isolation --no-deps .
 nvcc --version
 python -c 'import torch; print(torch.__version__, torch.cuda.nccl.version())'
@@ -79,21 +79,29 @@ The extended wheel reports `deep_ep.__version__` as 2.6.0. Confirm that
 `tools/doctor.py` reports `prefill_lanes_version` equal to `1`.
 For standalone callbacks continue to [the API guide](api.md).
 
+For an isolated upstream DeepEP 2.6 direct benchmark build, follow the
+[public reference setup](tuning.md#prepare-two-runtimes-once) after preparing
+the async runtime below. Rebuild both trees after upgrading the submitter ABI.
+
 ## Prepare the SGLang integration
 
 Use a clean SGLang 0.5.23 environment with DeepGEMM and the model's attention
 dependencies installed. The build checks the files it modifies against the
-pinned upstream revision. Run once per fresh output directory.
+pinned upstream revision. One build includes the EP4 and EP8 submitters.
+See the [profile guide](hopper.md) for hardware selection and memory limits.
+Run once per fresh output directory.
 
 ```bash
 python tools/prepare.py sglang build/runtime
 python tools/doctor.py async --runtime build/runtime
 python -m integrations.sglang.launch async --runtime build/runtime --check
+
+# Optional, EP8 only
 python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
-The check uses eight GPUs, real grouped GEMMs and synthetic projected weights.
+The check uses four or eight GPUs, real grouped GEMMs and synthetic projected weights.
 It runs without a checkpoint. The first call can spend several minutes
 compiling kernels. Run only on idle devices.
 
@@ -111,7 +119,7 @@ compiling kernels. Run only on idle devices.
 
 Start one service at a time with a local DeepSeek V4 Flash FP8 checkpoint.
 Both modes use the same prepared runtime and extended DeepEP wheel.
-For the 32-primary layout, run
+For 64 primaries on EP4 or 32 on EP8, run
 
 ```bash
 export MODEL=/path/to/DeepSeek-V4-Flash-FP8
@@ -119,17 +127,17 @@ python tools/doctor.py async --runtime build/runtime
 python -m integrations.sglang.launch async --runtime build/runtime --model "$MODEL"
 ```
 
-For the 32+2 layout, stop the first service and run
+For the EP8 32+2 layout, stop the first service and run
 
 ```bash
 python tools/doctor.py rawopt --runtime build/runtime
 python -m integrations.sglang.launch rawopt --runtime build/runtime --model "$MODEL" --layout build/replicas.json
 ```
 
-Add `--dry-run` to inspect a command. The adapter uses TP8, EP8, attention
-DP8 and DeepEP direct. SGLang splits the global chunk of 32,768 into 4,096
-tokens per rank. The default context is 16,384 and the KV token budget is
-131,072. Adjust the context and KV budget together if needed. The server
+Add `--profile h100-ep4 --dry-run` to inspect an offline command. The
+adapter matches TP, EP and attention DP to the visible GPU count. SGLang
+splits the global chunk into 4,096 tokens per rank. EP8 defaults to 16,384
+context tokens and 131,072 KV tokens. EP4 defaults to 163,840 for both. Adjust the context and KV budget together if needed. The server
 listens at `127.0.0.1:30080`. Once it is ready, run in a second shell
 
 ```bash

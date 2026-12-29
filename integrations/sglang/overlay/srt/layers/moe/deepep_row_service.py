@@ -6,7 +6,7 @@ import os
 import torch
 from cuda.bindings import driver as cuda
 
-from async_moe.ep8 import first_live_gate, slot_budget
+from async_moe.geometry import GEOMETRIES, first_live_gate, second_gate, slot_budget
 from .deepep_row_epoch_pool import RowEpochPool
 from .deepep_row_task_reference import RowTaskConfig
 
@@ -59,15 +59,16 @@ class ServicePool:
         self.fold_route_weights = fold_route_weights
         self.first_target = int(os.getenv("EP_STREAMING_FIRST_TOKENS", "0"))
         if self.first_target not in (0, 1, 3072):
-            raise ValueError("Invalid first EP8 planner target")
+            raise ValueError("Invalid first FFN planner target")
+        self.second_wait = os.getenv("ASYNC_MOE_SECOND_WAIT") == "1"
         self.first_default = int(os.getenv("ROW_FIRST_GATE_SOURCES", "1"))
         self.eager_slots = int(os.getenv("EP_STREAMING_BOUND_EARLY", "-1"))
-        self.tail_limit = int(os.getenv("EP_STREAMING_BOUND_TAIL_LIMIT", "7"))
-        self.bound_slots = (mapped and self.num_sources == 8 and self.num_experts in (32, 34)
+        self.tail_limit = int(os.getenv("EP_STREAMING_BOUND_TAIL_LIMIT", str(self.num_sources - 1)))
+        self.bound_slots = (mapped and (self.num_sources, self.num_experts) in GEOMETRIES
                             and self.eager_slots >= 0 and os.getenv("ASYNCEP_FFN_COALESCE_SYNC") == "1")
         # The optional native multiplier is omitted only for weight-before-W2.
         prefolded_return = (
-            mapped and fold_route_weights and self.num_sources == 8 and self.num_experts in (32, 34)
+            mapped and fold_route_weights and (self.num_sources, self.num_experts) in GEOMETRIES
             and os.getenv("EP_STREAMING_PREFOLDED_RETURN") == "1"
         )
         identity = torch.ones_like(dispatch.route_weights) if fold_route_weights and not prefolded_return else None
@@ -157,7 +158,7 @@ class ServicePool:
             if not self.audit_pending and dispatch.single_slot is None and forward_context.has_forward_context():
                 parallel = runtime_context.get_parallel()
                 rank = dispatch.buffer.scaleup_rank_idx
-                if parallel.attn_dp_size == 8 and parallel.attn_dp_rank == rank:
+                if parallel.attn_dp_size == self.num_sources and parallel.attn_dp_rank == rank:
                     lease.row.slot_budget = slot_budget(
                         forward_context.get_forward_context().moe_single_slot_counts,
                         rank=rank, local_tokens=dispatch.source_topk_idx.size(0),
@@ -166,9 +167,14 @@ class ServicePool:
                         tail_limit=self.tail_limit, num_experts=self.num_experts)
                     if self.first_target and lease.row.slot_budget is not None and self.eager_slots == 1:
                         counts = forward_context.get_forward_context().moe_single_slot_counts
-                        if counts.count(0) <= 6:
+                        if counts.count(0) <= self.num_sources - 2:
                             lease.row.first_gate = max(
                                 self.first_default, first_live_gate(counts, self.first_target))
+                            if (self.second_wait and self.num_sources == 8 and self.first_target == 3072
+                                    and dispatch.buffer.num_max_tokens_per_rank == 4096):
+                                lease.row.slot_budget = second_gate(
+                                    tuple(counts), lease.row.first_gate, lease.row.slot_budget,
+                                    self.num_experts, lease.row.config.batch_capacity)
         # Pool.submit uses the same exact clamp value as the graph signature.
         source_stream = torch.cuda.current_stream(dispatch.x.device)
         # Retain the source reducer fence across bank transitions.
@@ -232,9 +238,9 @@ def direct_slot_target(buffer, local_tokens, weights, limit, *, fold_route_weigh
 def launch(dispatch,w13,w2,s13,s2,block_shape,*,swiglu_limit,is_fp4_expert=False,fold_route_weights=False):
     geometry = (dispatch.x.size(0), dispatch.expert_psum.size(1))
     if (is_fp4_expert or tuple(block_shape)!=(128,128) or swiglu_limit is None or
-        geometry not in ((8, 32), (8, 34)) or dispatch.x.size(2)!=4096 or
+        geometry not in GEOMETRIES or dispatch.x.size(2)!=4096 or
         dispatch.sf is None or dispatch.sf.dtype!=torch.float32 or w2.size(2)!=2048):
-        raise ValueError('row-token serving prototype requires EP8 with 32 or 34 local experts with H4096/I2048/FP32 activation scales')
+        raise ValueError('Expected EP4/64 or EP8/32(+2) with H4096/I2048 and FP32 activation scales')
     if os.getenv('CUDA_DEVICE_MAX_CONNECTIONS')!='32' or os.getenv('EP_EXPERIMENTAL_STREAMING_TOKEN_COMBINE')!='1':
         raise ValueError('enable private native token API and CUDA32 at process startup: '
             f'CUDA_DEVICE_MAX_CONNECTIONS={os.getenv("CUDA_DEVICE_MAX_CONNECTIONS")}, '

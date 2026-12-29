@@ -9,7 +9,7 @@ without a model checkpoint.
 
 | Change | First check | Follow-up on suitable hardware |
 |---|---|---|
-| Scheduling or launch bounds | CPU tests with empty, skewed, aligned and overflowing experts | EP8 synthetic FFN with both layouts |
+| Scheduling or launch bounds | CPU tests with empty, skewed, aligned and overflowing experts | EP4 synthetic FFN and both EP8 layouts |
 | Python buffer or native transport | Input, lifetime and backend checks | EP2 protocol, EP4/8 transport and the BF16 example |
 | Integrated FFN or return path | Shape and layout checks | FP8 analytic reference, then matched full-model runs |
 | Replica policy | Logical mapping, masked routes and primary-only control | Compare first-token choices, speed, cache accounting and memory |
@@ -53,3 +53,12 @@ same settings. Keep calibration data separate from evaluation.
 Share minimal synthetic reproducers. Keep prompts, private traces, model
 files, credentials, absolute machine paths, runtime caches and raw server
 logs out of commits. Describe intended scope and limitations in the change.
+
+## Contribute a tuning table
+
+Use [the same-topology protocol](docs/tuning.md) and include the target GPU
+variant, SM count, rank count, software versions, mode, layout, workload and
+paired results. Recheck correctness on the same build and separate screening
+from confirmation. Keep local paths, UUIDs, prompt IDs and logs out of the
+PR. Add validated parameters under `async_moe/configs/sm90/` with a CPU
+selection test. Describe the tested hardware and scope of the result.

@@ -48,8 +48,8 @@ def prompts(session, prefixes, chunks, turns, seed, *, namespace=0):
     return [data[:n] for n in prompts]
 
 
-def request(port, path, body=None):
-    conn = HTTPConnection("127.0.0.1", port, timeout=900)
+def request(port, path, body=None, *, timeout=900):
+    conn = HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         payload = None if body is None else json.dumps(body)
         conn.request(
@@ -101,6 +101,8 @@ def summarize(samples, wall):
         "fresh_tokens_s": (total - cached) / wall,
         "p50_s": latencies[math.ceil(0.50 * len(samples)) - 1],
         "p95_s": latencies[math.ceil(0.95 * len(samples)) - 1],
+        "p99_s": latencies[math.ceil(0.99 * len(samples)) - 1],
+        "requests_s": len(samples) / wall,
     }
 
 
@@ -216,6 +218,9 @@ def main():
             "chunked_prefill_size",
             "ep_num_redundant_experts",
             "context_length",
+            "max_total_tokens",
+            "max_running_requests",
+            "swa_full_tokens_ratio",
             "disable_radix_cache",
         )
     }

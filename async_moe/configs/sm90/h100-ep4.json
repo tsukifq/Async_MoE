@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "profile": "h100-ep4",
+  "modes": {
+    "public": {
+      "comm_sms": 0,
+      "prefill_expand": 1,
+      "pdl": 1
+    },
+    "async": {
+      "comm_sms": 0,
+      "prefill_expand": 1,
+      "pdl": 1,
+      "gemm_sms": 132,
+      "first_wait_us": 64,
+      "first_rows": 2048,
+      "first_tokens": 3072,
+      "return_ctas": 256,
+      "reduce_blocks": 156
+    }
+  }
+}

@@ -12,7 +12,7 @@
                  model=self.model, metadata=get_global_expert_location_metadata(),
                  rank=get_parallel().moe_ep_rank, group=get_parallel().moe_ep_group,
              )
-@@ -1901,6 +1902,8 @@
+@@ -1906,6 +1907,8 @@
                  no_copy_to_cpu=no_copy_to_cpu,
              )
  
@@ -42,7 +42,7 @@
 +        return AdaptiveController(table, model, metadata, rank, group)
 --- a/srt/layers/moe/ep8_replica_route.py
 +++ b/srt/layers/moe/ep8_replica_route.py
-@@ -64,13 +64,16 @@
+@@ -65,13 +65,16 @@
  @triton.jit(do_not_specialize=["n", "pressure"])
  def _place(ids, alternatives, result, n, pressure, rank: tl.constexpr,
             METHOD: tl.constexpr, GAIN: tl.constexpr, GAP: tl.constexpr, BLOCK: tl.constexpr,
@@ -60,7 +60,7 @@
      other = tl.load(alternatives + a, a >= 0, other=-1)
      dest = tl.maximum(other, 0) // 34
      # EPLB chooses a physical copy independently for each logical top-k slot.
-@@ -126,7 +129,10 @@
+@@ -127,7 +130,10 @@
              for e, alt in enumerate(values):
                  if alt:
                      alternatives[l][(e // 32) * 34 + e % 32] = alt - 1
@@ -72,7 +72,7 @@
          self.method = {"primary": -1, "block": 0, "volume": 1, "idle": 2, "local": 3}[POLICY]
          self.previous = None
          self.codes = None
-@@ -152,5 +158,5 @@
+@@ -154,5 +160,5 @@
          output = torch.empty_like(ids)
          _place[(triton.cdiv(n, 128),)](
              ids, self.alts[layer], output, n, code,
@@ -81,7 +81,7 @@
          return output
 --- a/srt/layers/moe/token_dispatcher/deepep_v2_async.py
 +++ b/srt/layers/moe/token_dispatcher/deepep_v2_async.py
-@@ -109,7 +109,9 @@
+@@ -111,7 +111,9 @@
      state.enter("row", impl.group)
      if REPLICA_MODE == "rawopt":
          from sglang.srt.runtime_context import get_resources

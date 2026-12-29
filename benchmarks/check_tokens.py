@@ -12,9 +12,9 @@ from .agent_sessions import request
 LENGTHS = (320, 513, 777, 989, 1500, 2031, 3289, 4143, 8211)
 
 
-def probe(port, index):
+def probe(port, index, ranks):
     count = LENGTHS[index]
-    rank = index % 8
+    rank = index % ranks
     payload = {
         "input_ids": [101 + (17 * j + index) % 332 for j in range(count)],
         "routed_dp_rank": rank,
@@ -43,9 +43,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=30080)
     args = parser.parse_args()
-    samples = [probe(args.port, 0)]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        samples.extend(pool.map(lambda i: probe(args.port, i), range(1, len(LENGTHS))))
+    ranks = request(args.port, "/server_info").get("attn_dp_size")
+    if ranks not in (4, 8):
+        parser.error("Expected an EP4 or EP8 server with matching attention DP")
+    samples = [probe(args.port, 0, ranks)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=ranks) as pool:
+        samples.extend(pool.map(lambda i: probe(args.port, i, ranks), range(1, len(LENGTHS))))
     print(json.dumps(samples, allow_nan=False))
 
 

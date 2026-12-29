@@ -10,3 +10,4 @@ recursive-include integrations *.py *.cpp *.cuh *.h *.patch *.json
 global-exclude *.pyc *.so
 include .gitignore .gitattributes
 recursive-include .github *.yml
+recursive-include async_moe/configs *.json

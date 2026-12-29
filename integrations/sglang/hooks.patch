@@ -1,23 +1,3 @@
---- a/kernels/ops/layernorm/mhc.py
-+++ b/kernels/ops/layernorm/mhc.py
-@@ -818,9 +818,14 @@
-     grid_size = (num_tokens + block_m - 1) // block_m
-     num_block_k = (hc_hidden_size + block_k - 1) // block_k
- 
--    n_sms = torch.cuda.get_device_properties(0).multi_processor_count
--
--    return max(1, min(n_sms // max(grid_size, 1), num_block_k // 4))
-+    device = torch.cuda.get_device_properties(torch.cuda.current_device())
-+    splits = max(1, min(device.multi_processor_count // max(grid_size, 1), num_block_k // 4))
-+    if (device.major, device.minor) == (9, 0):
-+        # For Hopper mHC prenorm, give each split the same number of K tiles.
-+        # Prewarm and the standalone and fused paths all use this selector.
-+        while num_block_k % splits:
-+            splits -= 1
-+    return splits
- 
- 
- def get_mhc_pre_token_count_representatives(
 --- a/kernels/ops/moe/__init__.py
 +++ b/kernels/ops/moe/__init__.py
 @@ -17,6 +17,15 @@
@@ -436,9 +416,9 @@
 +            self._async_compatible = async_ffn.compatible(self._impl, layer)
 +            if self._async_compatible and layer.layer_id == 0:
 +                import logging
-+                logging.getLogger(__name__).info("EP8 async FFN selected rank=%s local_experts=%s", self._impl.group.rank(), self._impl.num_local_experts)
++                logging.getLogger(__name__).info("EP%d async FFN selected rank=%s local_experts=%s", self._impl.group.size(), self._impl.group.rank(), self._impl.num_local_experts)
 +        if not self._async_compatible:
-+            raise RuntimeError("Async MoE requires a compatible EP8 prefill FFN")
++            raise RuntimeError("Async MoE requires a compatible EP4 or EP8 prefill FFN")
 +        return async_ffn.forward(self._impl, layer, hidden_states, topk_output)
 +
      def prebuild(self) -> None:
@@ -489,7 +469,7 @@
          prepare_moe_topk(model=self.model, model_config=self.model_config)
  
          self.maybe_init_dwdp()
-@@ -2004,6 +2012,9 @@
+@@ -2009,6 +2017,9 @@
  
              # Replay cuda graph if applicable
              if can_run_graph:
@@ -499,7 +479,7 @@
                  ret = self.decode_cuda_graph_runner.execute(
                      forward_batch,
                      pp_proxy_tensors=pp_proxy_tensors,
-@@ -2043,6 +2054,9 @@
+@@ -2048,6 +2059,9 @@
                      self.prefill_cuda_graph_runner, forward_batch
                  )
              ):
@@ -509,7 +489,7 @@
                  # Prefill cuda graph (piecewise).
                  kwargs = self._extend_forward_kwargs(forward_batch, pp_proxy_tensors)
                  category = (
-@@ -2060,9 +2074,13 @@
+@@ -2065,9 +2079,13 @@
                  can_run_graph = True
              else:
                  # Eager: decode / extend / idle dispatched inside the runner.

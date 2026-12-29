@@ -104,7 +104,7 @@ def test_upstream_mismatch_leaves_input_and_destination_alone(tmp_path):
 
 
 def test_patch_targets_match_pinned_inputs():
-    for folder in (prepare.ROOT / "native", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
+    for folder in (prepare.ROOT / "native", prepare.SGLANG / "common", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
         patch = (folder / "hooks.patch").read_text().splitlines()
         old = [s.split(" a/", 1)[1] for s in patch if s.startswith("--- a/")]
         new = [s.split(" b/", 1)[1] for s in patch if s.startswith("+++ b/")]
@@ -190,7 +190,7 @@ def test_token_probe_keeps_each_difference_visible():
 
 
 def test_hook_whitespace_is_a_unified_diff_context_marker():
-    for directory in (prepare.ROOT / "native", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
+    for directory in (prepare.ROOT / "native", prepare.SGLANG / "common", prepare.SGLANG, prepare.SGLANG / "timing", prepare.SGLANG / "adaptive"):
         patch = (directory / "hooks.patch").read_text()
         assert all(line == " " or line == line.rstrip() for line in patch.splitlines())
 

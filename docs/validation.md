@@ -26,6 +26,8 @@ torchrun --master-addr=127.0.0.1 --nproc-per-node=2 tests/integration/agent_pref
 torchrun --master-addr=127.0.0.1 --nproc-per-node=4 benchmarks/agent_prefill.py --source-tokens --fp8 --hidden 3072 --experts 128 --capacity 128 --topk 8 --alignment 64 --repeats 3
 torchrun --master-addr=127.0.0.1 --nproc-per-node=8 benchmarks/agent_prefill.py --source-tokens --fp8 --hidden 4096 --experts 256 --replicas-per-rank 2 --capacity 256 --topk 6 --repeats 3
 python -m integrations.sglang.launch async --runtime build/runtime --check
+
+# EP8 only
 python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
@@ -35,7 +37,7 @@ validated layout when appropriate. The EP4 and EP8 standalone benchmarks
 exercise the async transport on every batch, including zero-token ranks.
 They use a per-token reference and check each source's callback row bound.
 
-The [EP8 test](../tests/integration/ep8_ffn.py) creates and releases the
+The [EP4/EP8 test](../tests/integration/ep8_ffn.py) creates and releases the
 buffer through the prepared SGLang dispatcher. It exercises the integrated
 executor with real FP8 grouped GEMMs, gated activation, return and reduction.
 Structured projection weights encode logical expert identity. Values are
@@ -43,6 +45,12 @@ chosen for exactly representable BF16 outputs. Six inputs include empty
 sources, a single nonempty source and a case in which all routes concentrate
 on one primary owner. This checks ordering, reuse and mapping on controlled
 inputs. Arbitrary model weights can round differently.
+
+## Automatic comparisons
+
+See [the end-to-end benchmark](tuning.md) for a reproducible synthetic
+comparison with the independent upstream control. The following client
+commands also work for manual diagnostics.
 
 ## Measure closed-loop sessions
 

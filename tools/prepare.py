@@ -114,6 +114,11 @@ def sglang_tree(source: Path | None) -> Path:
 
 
 def build_submit(package: Path) -> None:
+    for ranks in (4, 8):
+        build_submitter(package, ranks)
+
+
+def build_submitter(package: Path, ranks: int) -> None:
     moe = package / "srt/layers/moe"
     cuda = Path(os.environ.get("CUDA_HOME", "/usr/local/cuda"))
     subprocess.run(
@@ -124,12 +129,13 @@ def build_submit(package: Path) -> None:
             "-fPIC",
             "-shared",
             f"-I{cuda}/include",
-            "row_budget_ep8.cpp",
+            f"-DASYNC_MOE_RANKS={ranks}",
+            "row_budget.cpp",
             f"-L{cuda}/lib64/stubs",
             "-lcuda",
             "-Wl,-z,defs",
             "-o",
-            "librow_budget_ep8.so",
+            f"librow_budget_ep{ranks}.so",
         ],
         cwd=moe,
         check=True,
@@ -156,16 +162,32 @@ def prepare(args: argparse.Namespace) -> None:
                 pkg,
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".venv"),
             )
-            apply_hooks(SGLANG, pkg)
+            apply_hooks(SGLANG / "common", pkg)
+            if getattr(args, "public", False):
+                if args.time_aware or getattr(args, "adaptive_slots", False):
+                    raise ValueError("The public benchmark uses only common model hooks")
+                name = "srt/layers/moe/token_dispatcher/deepep_v2.py"
+                dispatcher = pkg / name
+                verify(dispatcher, json.loads((SGLANG / "upstream.json").read_text())[name])
+                # 0.5.23 still imports the old class name. Keep dispatch and combine intact.
+                dispatcher.write_text(
+                    dispatcher.read_text().replace(
+                        "from deep_ep import ElasticBuffer",
+                        "from deep_ep import EPBuffer as ElasticBuffer",
+                    )
+                )
+            else:
+                apply_hooks(SGLANG, pkg)
             if args.time_aware:
                 apply_hooks(SGLANG / "timing", pkg)
             if getattr(args, "adaptive_slots", False):
                 apply_hooks(SGLANG / "adaptive", pkg)
-            if not args.sources_only:
+            if not args.sources_only and not getattr(args, "public", False):
                 build_submit(pkg)
         else:
             upstream(tree, args.archives)
-            apply_hooks(ROOT / "native", tree)
+            if not getattr(args, "public", False):
+                apply_hooks(ROOT / "native", tree)
         tree.rename(dest)
     print(f"Prepared {args.component} in {dest}")
 
@@ -180,7 +202,7 @@ def main() -> None:
         type=Path,
         help="offline folder with upstream.tar.gz and deepjit.tar.gz",
     )
-    sgl = sub.add_parser("sglang", help="SGLang 0.5.23 with EP8 hooks and the graph submitter")
+    sgl = sub.add_parser("sglang", help="SGLang 0.5.23 with EP4/EP8 hooks and the graph submitter")
     sgl.add_argument("dest", type=Path)
     sgl.add_argument(
         "--source",
@@ -188,7 +210,9 @@ def main() -> None:
         help="original sglang package directory (default: installed)",
     )
     sgl.add_argument(
-        "--adaptive-slots", action="store_true", help="include the experimental EP8 placement controller"
+        "--adaptive-slots",
+        action="store_true",
+        help="include the experimental EP8 placement controller",
     )
     sgl.add_argument("--time-aware", action="store_true", help="add the optional DP timing fields")
     sgl.add_argument(
@@ -196,6 +220,12 @@ def main() -> None:
         action="store_true",
         help="skip compiling the CUDA graph submitter",
     )
+    for component in (native, sgl):
+        component.add_argument(
+            "--public",
+            action="store_true",
+            help="Build the isolated DeepEP 2.6 direct benchmark reference",
+        )
     try:
         prepare(parser.parse_args())
     except (

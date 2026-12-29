@@ -7,6 +7,7 @@ import triton.language as tl
 
 from .v2_replica_layout import validate_layout
 
+USE_H20_TIMING = os.getenv("ASYNC_MOE_PROFILE", "h20-ep8") == "h20-ep8"
 POLICY = os.getenv("EP_STREAMING_R2_POLICY", "volume")
 if POLICY not in ("primary", "block", "volume", "idle", "local"):
     raise ValueError(f"Unsupported R2 policy {POLICY}")
@@ -143,7 +144,8 @@ class RouteTable:
         counts = ctx.moe_single_slot_counts
         if counts is None or len(counts) != 8 or counts[self.rank] != n:
             return ids
-        meta = getattr(ctx, "moe_time_meta", None)
+        # The fitted timing coefficients only describe H20.
+        meta = getattr(ctx, "moe_time_meta", None) if USE_H20_TIMING else None
         key = (counts, meta)
         if self.previous != key:
             self.codes, self.pred = _words(counts, meta, self.rank)

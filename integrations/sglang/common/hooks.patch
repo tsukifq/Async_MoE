@@ -1,0 +1,56 @@
+--- a/kernels/ops/layernorm/mhc.py
++++ b/kernels/ops/layernorm/mhc.py
+@@ -818,9 +818,14 @@
+     grid_size = (num_tokens + block_m - 1) // block_m
+     num_block_k = (hc_hidden_size + block_k - 1) // block_k
+ 
+-    n_sms = torch.cuda.get_device_properties(0).multi_processor_count
+-
+-    return max(1, min(n_sms // max(grid_size, 1), num_block_k // 4))
++    device = torch.cuda.get_device_properties(torch.cuda.current_device())
++    splits = max(1, min(device.multi_processor_count // max(grid_size, 1), num_block_k // 4))
++    if (device.major, device.minor) == (9, 0):
++        # For Hopper mHC prenorm, give each split the same number of K tiles.
++        # Prewarm and the standalone and fused paths all use this selector.
++        while num_block_k % splits:
++            splits -= 1
++    return splits
+ 
+ 
+ def get_mhc_pre_token_count_representatives(
+--- a/srt/layers/logits_processor.py
++++ b/srt/layers/logits_processor.py
+@@ -15,6 +15,7 @@
+ 
+ import dataclasses
+ import logging
++import os
+ from contextlib import contextmanager
+ from enum import IntEnum
+ from typing import Any, Dict, List, Optional, Tuple, Union
+@@ -518,7 +519,10 @@
+             max_tokens=triton_symm_mem_ag.recommended_max_tokens(
+                 include_prefill=False, floor=128
+             ),
+-            enabled=self.do_tensor_parallel_all_gather and not self.use_attn_tp_group,
++            # Use the NCCL fallback on H100 EP4. Symmetric memory failed
++            # to initialize on this topology in the original model port.
++            enabled=(self.do_tensor_parallel_all_gather and not self.use_attn_tp_group
++                     and os.getenv("ASYNC_MOE_MAPPED_EMBEDDING") != "1"),
+             skip_entry_sync=True,
+         )
+ 
+--- a/srt/model_executor/model_runner.py
++++ b/srt/model_executor/model_runner.py
+@@ -1361,6 +1361,11 @@
+ 
+         self.dtype = self.model_config.dtype
+ 
++        from os import getenv
++        if getenv("ASYNC_MOE_MAPPED_EMBEDDING") == "1":
++            from .async_moe_embedding import map_input_table
++            map_input_table(self.model, logger)
++
+         after_avail_memory = get_available_gpu_memory(self.device, self.gpu_id)
+         self.weight_load_mem_usage = before_avail_memory - after_avail_memory
+         self.weight_load_time = time.perf_counter() - tic_total

@@ -54,11 +54,11 @@ The smaller [Python API](api.md) exposes the per-source transport separately.
    reads published counts on the GPU. The [CPU reference](../async_moe/schedule.py)
    models this allocation rule given a sequence of arrivals. It omits polling,
    CUDA graph submission and execution times.
-3. **Control launch overhead.** In the [reference profile](../integrations/sglang/ep8.json)
+3. **Control launch overhead.** In the [shared settings](../integrations/sglang/defaults.json)
    two FFN streams share a bounded set of reusable workspaces. The first
-   planner can briefly wait for 3,072 usable rows, up to 96 microseconds
-   after its initial snapshot. When reliable counts are available, the
-   [host bounds](../async_moe/ep8.py) reserve up to six rows per input
+   planner can wait for 3,072 usable rows for up to 96 microseconds on H20,
+   or 2,048 rows for up to 64 microseconds on H100. When reliable counts are available, the
+   [host bounds](../async_moe/geometry.py) reserve up to six rows per input
    token plus at most 63 padding rows per local expert. Round up by the
    slot capacity and reserve one early slot. Where this does not safely
    shorten the schedule the full graph sequence remains available.
@@ -81,7 +81,7 @@ The smaller [Python API](api.md) exposes the per-source transport separately.
 
 ## Optional expert replicas
 
-`async` has no extra expert weights. `rawopt` uses 256 logical experts and
+`async` has no extra expert weights. On EP8, `rawopt` uses 256 logical experts and
 272 physical slots. Each of the eight ranks holds its 32 contiguous primaries
 and two additional experts from remote owners. The [layout builder](../async_moe/ep8.py)
 rotates the choices across 43 layers, or uses a separate calibration histogram.
@@ -114,8 +114,8 @@ learned layout and compare fresh runs with the same starting map.
 ## Porting
 
 The CPU model and per-source callbacks can be exercised independently.
-The integrated executor currently assumes one EP8 NVLink domain, TP8,
-attention DP8 with matching rank order, FP8 activations with 128-channel
+The integrated executor uses [EP4 or EP8](hopper.md) in a single NVLink domain,
+with matching TP and attention DP rank order, FP8 activations with 128-channel
 scales, hidden width 4,096, intermediate width 2,048, top-6 and at most
 4,096 tokens per rank. Check geometry, lifetime fences and worst-case
 skew before enabling another profile. Changes in GEMM grouping or BF16

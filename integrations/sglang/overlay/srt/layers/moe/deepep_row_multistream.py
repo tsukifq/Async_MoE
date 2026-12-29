@@ -37,19 +37,22 @@ class RowMultiSlotsWorkspace(RowSlotsWorkspace):
         super().__init__(config, shared_scratch=shared_contexts.contexts[0].scratch, **kwargs)
         self.context_assignment = slot_contexts(self.slot_config.policy, self.stream_count, self.num_sources)
         self.concurrent_ffn = shared_contexts.concurrent_ffn
-        if self.concurrent_ffn and (self.stream_count not in (2,4) or self.num_sources != 8
+        if self.concurrent_ffn and (self.stream_count not in (2,4) or self.num_sources not in (4, 8)
                                     or self.slot_config.policy != "waterfill"):
-            raise ValueError("concurrent EP8 FFN requires independent waterfill contexts")
+            raise ValueError("concurrent FFN requires independent waterfill contexts")
         self.shared_contexts = shared_contexts
         self.contexts = shared_contexts.contexts[:self.stream_count]
         self.stable_slot_output = shared_contexts.slot_output
         self.stable_row_map = None
         self.route_to_token = None
+        if self.empty_node_update and (
+                not self.concurrent_ffn or self.num_sources != 8 or self.num_experts not in (32, 34)
+                or self.slot_scatter_mode != "mapped" or self.stable_slot_output is None
+                or self.slot_config.slots != 8 or config.batch_capacity != self.num_experts * 832):
+            raise ValueError("Empty-slot updates require the mapped EP8 graph")
         if self.stable_slot_output is not None:
             if self.stable_slot_output.size(0) != self.slot_config.slots or self.expert_remap:
                 raise ValueError("mapped return requires a waterfill graph with its retire node")
-            if self.empty_node_update and self.num_experts != 32:
-                raise ValueError("mapped empty-slot updates require EP8 without redundant experts")
             self.stable_slot_stride = config.batch_capacity
             self.stable_row_map = torch.empty((self.num_sources, self.lane_capacity),
                                                dtype=torch.int32, device=self.device)
@@ -172,6 +175,8 @@ class RowMultiSlotsWorkspace(RowSlotsWorkspace):
         self.shared_contexts.drain_for_cold()
         self._prepare_control_storage(token_owner)
         self.token_owner = token_owner
+        if self.empty_node_update and self.prefold_weights is None:
+            raise ValueError("Expected the route scale kernel before W2")
         if self.empty_node_update:
             from sglang.srt.layers.moe.async_ffn_kernels.row_slot_nodes import row_slot_nodes_module
             node_module = row_slot_nodes_module()
@@ -245,7 +250,7 @@ class RowMultiSlotsWorkspace(RowSlotsWorkspace):
                 self.stream.synchronize()
             self.slot_graphs = tuple(graphs)
             if self.concurrent_ffn:
-                from .deepep_row_submit_ep8 import LaunchBundle
+                from .deepep_row_submit import LaunchBundle
                 self._launch_bundles[self.slot_graphs] = LaunchBundle(
                     [self.contexts[i] for i in self.context_assignment], self.slot_graphs,
                     self.context_done, self.arrivals, self.plan_seq)
