@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "async-moe"
-version = "0.2.0.dev0"
+version = "0.2.0rc1"
 description = "Asynchronous MoE prefill for uneven expert-parallel workloads"
 readme = "README.md"
 license = "MIT"
