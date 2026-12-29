@@ -39,3 +39,32 @@ jobs:
       - name: Check installed wheel outside the source tree
         working-directory: ${{ runner.temp }}
         run: python -c "import async_moe, async_moe.ep8, async_moe.geometry, async_moe.profiles, async_moe.schedule"
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the source archive and wheel
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Verify source coverage, licenses and offline benchmark plans
+        run: |
+          bash -n tools/prepare_pair.sh
+          python tools/check_dist.py dist
+      - name: Load all installed profiles outside the checkout
+        run: |
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          python -I - <<'PY'
+          from async_moe.profiles import PROFILES, resolve_profile
+          for name in PROFILES:
+              for mode in ("public", "async", "rawopt"):
+                  if mode != "rawopt" or name.endswith("ep8"):
+                      assert resolve_profile(name, mode=mode).name == name
+          PY

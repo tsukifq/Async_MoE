@@ -1,0 +1,27 @@
+name: Reproduction or performance report
+description: Report a build or runtime failure, regression or tuning result.
+body:
+  - type: markdown
+    attributes:
+      value: Please remove machine paths, GPU UUIDs, access tokens, prompts and checkpoint data. Use synthetic inputs where possible.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include commit, GPU model and count, interconnect, driver, CUDA, NCCL, PyTorch, SGLang and DeepEP builds.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: Give a minimal command, selected profile and mode, layout and overrides. Include the first relevant error if any.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed behavior
+      description: For performance, include paired restarts, cache matches, requests/s, fresh tokens/s, P95 and peak memory for each arm.
+    validations:
+      required: true
