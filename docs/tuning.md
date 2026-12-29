@@ -21,6 +21,38 @@ python -m benchmarks.benchmark_e2e --profile h100-ep8 --pairs 3 --dry-run
 
 ## Prepare two runtimes once
 
+### Quick setup
+
+Start in a fresh source tree with the [GPU dependencies](build.md#gpu-reference-environment)
+and Bash. The following builds both DeepEP variants and SGLang trees
+without installing either DeepEP into site-packages. For offline operation,
+append `--archives /path/to/archives` to the first command. The last two
+lines activate this checkout in each new shell.
+
+```bash
+bash tools/prepare_pair.sh
+source tools/hopper.sh
+export PYTHONPATH="$PWD:$PWD/build/extension${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+The script also creates the rotating EP8 layout in `build/replicas.json`.
+Skip layout creation in the other recipes if using this file. For a first
+end-to-end run, set `MODEL` to a local checkpoint and reserve the whole
+GPU group. Run each command from this source root.
+
+```bash
+python tools/doctor.py async --runtime build/runtime
+python -m integrations.sglang.launch async --runtime build/runtime --check
+python -m benchmarks.benchmark_e2e --model "$MODEL" --workload long --pairs 1 --output results/smoke
+```
+
+This exercises one public and one async start with the default parameters
+in a clean environment. Unset `ASYNC_MOE_CONFIG_DIR` first if you have a
+site configuration. Use [independent pairs](#tune-then-run-independent-pairs)
+after tuning to measure a speedup.
+
+### Manual setup
+
 Follow [the build guide](build.md) for the frontend, extended DeepEP wheel,
 SGLang dependencies and `build/runtime`. Rebuild older runtimes after an
 upgrade. The graph submitter uses the `submit_bounded_v2` ABI.
@@ -161,7 +193,7 @@ launcher also supports [online replacement](adaptive.md). The H20 timing
 coefficients remain disabled on H100.
 
 ```bash
-python -m async_moe.ep8 build/replicas.json
+test -f build/replicas.json || python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime \
   --layout build/replicas.json --check
 python -m benchmarks.autotune --model "$MODEL" --modes public async rawopt \
@@ -174,8 +206,9 @@ python -m benchmarks.benchmark_e2e --model "$MODEL" --candidate rawopt \
 Two scheduling changes from the [H20 development branch](https://github.com/tsukifq/Async_MoE/blob/c8f2025cdafbc8b788046652c2e5c061a74b1c07/experiments/gate.md#h20-service-comparison-on-the-neutral-table)
 are opt-in on EP8. The earlier DeepEP 2.6 direct, eight-H20 experiment
 measured them separately with fixed 32+2 placement. Its gains were small
-and workload dependent. The combined path and its H100 performance need
-independent verification. Both packaged switches default to zero.
+and workload dependent. On [eight H100s](measurements/#why-both-ep8-scheduling-switches-default-to-zero)
+the skip-empty path reduced requests/s by more than 16% in both modes.
+Both packaged switches default to zero.
 
 * `second_wait=1` tries the first notice threshold plus two, then seven.
   It only advances the second graph when the remaining graphs can absorb

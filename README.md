@@ -1,6 +1,6 @@
 # Async MoE
 
-[中文](README.zh.md) · [Build](docs/build.md) · [Tuning](docs/tuning.md) · [H20 and H100](docs/hopper.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [Measurements](docs/validation.md) · [Contributing](CONTRIBUTING.md)
+[中文](README.zh.md) · [Build](docs/build.md) · [Tuning](docs/tuning.md) · [H20 and H100](docs/hopper.md) · [Execution model](docs/design.md) · [Replica placement](docs/adaptive.md) · [H100 results](docs/measurements/) · [H20 results](docs/validation.md) · [Contributing](CONTRIBUTING.md)
 
 Async MoE is a research runtime for **prefill in multi-turn agent inference**.
 During one model step, a worker with a short suffix may finish attention while
@@ -15,6 +15,7 @@ lets you supply your own FFN.
 
 | Mode | Execution | Expert placement per GPU and layer |
 |---|---|---|
+| `public` | Upstream DeepEP 2.6 direct control in the benchmark | Same topology and primary experts as `async` |
 | `async` | Pool arrivals by expert and return each source when ready | 64 primaries on EP4, 32 on EP8 |
 | `rawopt` | Async execution with block-level replica selection | EP8 only, 32 primaries + 2 replicas, fixed by default |
 
@@ -24,12 +25,16 @@ and [online replica updates](docs/adaptive.md) independently. Both preserve
 logical expert choices. Different physical groupings can change rounding and
 greedy outputs.
 
+**Research candidate 0.2.0rc1.** Check the [validation matrix](docs/hopper.md#evidence-and-limitations)
+before choosing hardware. H20 results are historical. The [release notes](docs/release.md)
+cover upgrades, rollback and packaging.
+
 ## See the schedule on a CPU
 
 With Python 3.10 or later, run
 
 ```bash
-git clone --depth 1 https://github.com/tsukifq/Async_MoE.git
+git clone --depth 1 --branch codex/hopper-release https://github.com/tsukifq/Async_MoE.git
 cd Async_MoE
 python -S -m examples.plan_prefill
 ```
@@ -65,7 +70,7 @@ requirements and validation status.
 python -m integrations.sglang.launch async --runtime build/runtime --check
 
 # Optional, EP8 only
-python -m async_moe.ep8 build/replicas.json
+test -f build/replicas.json || python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
@@ -112,7 +117,25 @@ in `results/compare/report.json`. The default long workload is synthetic.
 For explicit overrides, fixed replicas and the opt-in EP8 second-wait and
 empty-slot experiments see [the tuning guide](docs/tuning.md).
 
-## Reference measurements on eight H20s
+## Historical measurements on eight H100s
+
+On AgentX S-M6, the [DeepEP 2.6 direct comparison](docs/measurements/)
+used six independent starts per mode and separate tuning for each.
+These are **requests/s** and client P95 including queueing. The replay
+requires external inputs. The public `long` benchmark generates different
+requests.
+
+| Mode | Requests/s | vs. public | P95 | Sampled peak per GPU |
+|---|---:|---:|---:|---:|
+| public | 6.429 | — | 15.862 s | 67.02 GiB |
+| async | 8.170 | +27.08% | 11.887 s | 69.69 GiB |
+| rawopt, fixed 32+2 | 8.187 | +27.35% | 11.819 s | 71.83 GiB |
+
+Fixed replicas added 0.22% over `async` and cost 2.14 GiB per GPU. A
+[separate workload shift](docs/measurements/#replica-placement-and-workload-shifts)
+showed that a learned layout can help on AgentX and hurt on OpenSWE.
+
+## Historical measurements on eight H20s
 
 These **fresh prefill tokens/s** changes use a separately measured
 [upstream DeepEP 2.6 direct baseline](docs/validation.md#agent-replays).

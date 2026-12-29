@@ -6,6 +6,24 @@ A worker performing MoE for early arrivals can use part of that gap. The
 opportunity shrinks when all workers reach the layer together. The runtime
 does not change the attention algorithm or the model's logical top-k.
 
+## Data flow
+
+```mermaid
+flowchart LR
+    A["Attention on each rank"] --> R["Logical top-k"]
+    R -->|async| D["DeepEP direct dispatch"]
+    R -->|rawopt, EP8| P["Choose a physical copy"]
+    P --> D
+    D --> S["Per-source readiness"]
+    S --> G["Group rows by expert"]
+    G --> F["Bounded FP8 FFN slots"]
+    F --> B["Return finished sources"]
+    B --> C["Reduce on source rank"]
+```
+
+The [public control](tuning.md) uses upstream DeepEP dispatch and combine
+on the same topology. The diagram shows the two asynchronous paths.
+
 ## One layer
 
 The example below follows one receiving GPU. A, B and C are source ranks.

@@ -1,5 +1,7 @@
 # Validation and measurement
 
+See also the [H100 EP8 results](measurements/) and the [candidate coverage matrix](hopper.md#evidence-and-limitations).
+
 The three checks below answer different questions. Exact synthetic arithmetic
 tests row handling. A small greedy probe can reveal changes in model outputs.
 Matched, warmed service runs measure application throughput. None of these

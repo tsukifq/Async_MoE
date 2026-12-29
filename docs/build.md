@@ -21,7 +21,7 @@ Keep the source tree for the examples, integration, native code and benchmarks.
 
 ## GPU reference environment
 
-The development build used Linux x86-64, one NVLink domain of NVIDIA H20s,
+The original H20 development build used Linux x86-64, one NVLink domain,
 Python 3.12, torch 2.14.1+cu130, CUDA Toolkit 13.4.92, NCCL 2.32.3 with device
 headers, SGLang 0.5.23 and FlashInfer 0.7.2. The SGLang image used was
 `lmsysorg/sglang:v0.5.23` **with a separate CUDA 13.4 toolkit and NCCL install**.
@@ -52,6 +52,10 @@ CUDA compatibility package, configure it in the environment before sourcing
 the helper. Only the link step may use the stub library. For an isolated
 container without a routable hostname, set `NCCL_SOCKET_IFNAME=lo` and
 `GLOO_SOCKET_IFNAME=lo`, and use a numeric loopback rendezvous address.
+
+For a paired benchmark, the [one-command build](tuning.md#quick-setup)
+replaces the manual DeepEP and SGLang preparation steps below.
+It keeps each extension in its own local directory.
 
 ## Prepare DeepEP
 

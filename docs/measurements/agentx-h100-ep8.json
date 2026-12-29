@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "profile": "h100-ep8",
+  "modes": {
+    "public": {
+      "comm_sms": 96,
+      "prefill_expand": 1,
+      "pdl": 0
+    },
+    "async": {
+      "comm_sms": 0,
+      "prefill_expand": 1,
+      "pdl": 1,
+      "gemm_sms": 132,
+      "first_wait_us": 0,
+      "first_rows": 0,
+      "first_tokens": 3072,
+      "second_wait": 0,
+      "skip_empty": 0,
+      "return_ctas": 256,
+      "reduce_blocks": 156
+    },
+    "rawopt": {
+      "comm_sms": 16,
+      "prefill_expand": 1,
+      "pdl": 1,
+      "gemm_sms": 132,
+      "first_wait_us": 64,
+      "first_rows": 2048,
+      "first_tokens": 3072,
+      "second_wait": 0,
+      "skip_empty": 0,
+      "return_ctas": 256,
+      "reduce_blocks": 156
+    }
+  },
+  "metadata": {
+    "backend": "direct",
+    "deepep": "2.6.0",
+    "context": 1048576,
+    "kv_tokens": 3125504,
+    "max_requests": 256,
+    "workload": "AgentX S-M6 384 (M0 warmup, S1/S2 score)"
+  }
+}

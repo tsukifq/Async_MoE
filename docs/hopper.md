@@ -42,7 +42,7 @@ check does not load a checkpoint or test the embedding and logits paths.
 On EP8 only, test the second layout with a fresh output filename.
 
 ```bash
-python -m async_moe.ep8 build/replicas.json
+test -f build/replicas.json || python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --layout build/replicas.json --check
 ```
 
@@ -123,9 +123,16 @@ hooks, limits and weighting position.
 
 ## Evidence and limitations
 
-The [published H20 EP8 measurements](validation.md#reference-validation-on-h20)
-describe earlier runs. The H100 scheduling and memory choices were ported
-from a separate experimental tree. H20 EP4 uses the H20 EP8 scheduling
-defaults. The unified profiles have CPU tests and native build checks.
-Run the integrated check and matched model replays on each target before
-drawing performance or accuracy conclusions. No new GPU speedup is claimed here.
+All profiles target single-node DeepEP 2.6 direct, SGLang 0.5.23 and
+DeepSeek V4 Flash FP8. CPU selection and offline plan checks cover all
+four. A packaged profile only supplies starting values.
+
+| Hardware | Earlier runs | 0.2.0rc1 hardware coverage |
+|---|---|---|
+| 8 × H100 80 GB HBM3 | [AgentX with this runtime source](measurements/) | See [release checks](release.md#checks) |
+| 4 × H100 | Separate memory-constrained integration | No four-GPU rerun |
+| 8 × H20 | [Synthetic and agent runs](validation.md#agent-replays) | No H20 rerun |
+| 4 × H20 | Settings inherited from H20 EP8 | No hardware claim |
+
+Check memory use, latency and routing on the target cluster. A successful
+build or single-layer check cannot establish application-level quality.

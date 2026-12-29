@@ -1,6 +1,6 @@
 # Async MoE
 
-[English](README.md) · [构建](docs/build.md) · [自动调优与对照测试](docs/tuning.md) · [执行设计](docs/design.md) · [动态专家放置](docs/adaptive.md) · [验证记录](docs/validation.md) · [参与开发](CONTRIBUTING.md)
+[English](README.md) · [构建](docs/build.md) · [自动调优与对照测试](docs/tuning.md) · [执行设计](docs/design.md) · [动态专家放置](docs/adaptive.md) · [H100 实测](docs/measurements/) · [H20 实测](docs/validation.md) · [参与开发](CONTRIBUTING.md)
 
 Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有些卡只需处理短增量，有些卡还在读取很长的 KV 前缀。接收卡按专家合并先到的行，提前启动 FFN。某个来源在本卡的工作完成后，即可独立回传。
 
@@ -8,17 +8,20 @@ Async MoE 面向多轮 Agent 推理的 **Prefill 阶段**。同一轮中，有�
 
 | 模式 | 执行方式 | 每卡每层的专家布局 |
 |---|---|---|
+| `public` | 基准脚本中的上游 DeepEP 2.6 direct 对照 | 与 `async` 的拓扑和主专家数一致 |
 | `async` | 按专家聚合先到的行，按来源提前回传 | 四卡每卡 64 个主专家，八卡每卡 32 个 |
 | `rawopt` | 异步执行，分块选择物理副本 | 仅八卡，每卡 32 个主专家和 2 个副本，默认固定布局 |
 
 建议先测 `async`。使用 `rawopt` 时可分别开启[注意力耗时估计](docs/design.md#optional-expert-replicas)和[动态换槽](docs/adaptive.md)。逻辑专家选择保持不变，物理分组变化可能影响浮点归约顺序和贪心输出。
+
+**研究候选版 0.2.0rc1** 的[验证范围](docs/hopper.md#evidence-and-limitations)按卡型和卡数列出。H20 保留历史成绩，本次未在 H20 上复测。安装包内容、升级与回退方式见[发布说明](docs/release.md)。
 
 ## 先在 CPU 上理解调度
 
 用 Git 获取源码，运行演示只需要 Python 3.10 或更新版本。
 
 ```bash
-git clone --depth 1 https://github.com/tsukifq/Async_MoE.git
+git clone --depth 1 --branch codex/hopper-release https://github.com/tsukifq/Async_MoE.git
 cd Async_MoE
 python -S -m examples.plan_prefill
 ```
@@ -55,13 +58,13 @@ python -S -m examples.plan_prefill
 
 预算随可见设备的 SM 数量封顶。首批有效输入门限默认均为 3,072 token。可通过 `--gemm-sms`、`--first-wait-us`、`--first-rows` 和 `--first-tokens` 调整。H100 四卡默认使用锁页主存保存输入嵌入表，单卡需要约 0.95 GiB 的额外锁页内存。启动时会核验整张表。H100 不使用 H20 的注意力时间拟合系数。
 
-H100 参数来自独立实验版本，H20 四卡沿用八卡调度参数。下方的历史成绩仅适用于当时的 H20 八卡版本。统一代码已完成 CPU 测试与构建检查，各配置仍需在目标硬件上进行整模验证。
+H20 四卡沿用八卡调度参数。内置配置是调优起点，历史回放成绩对应当时各自的参数、拓扑和负载。
 
 ```bash
 python -m integrations.sglang.launch async --runtime build/runtime --check
 
 # 以下两条命令仅用于八卡冗余专家
-python -m async_moe.ep8 build/replicas.json
+test -f build/replicas.json || python -m async_moe.ep8 build/replicas.json
 python -m integrations.sglang.launch rawopt --runtime build/runtime --check --layout build/replicas.json
 ```
 
@@ -77,13 +80,12 @@ python benchmarks/agent_sessions.py --suite --warmup 2 --freeze-gc
 
 [四套 JSON](async_moe/configs/sm90) 按 GPU 型号和 EP 规模区分参数。启动时优先使用显式命令行参数，接着是 `--config` 指定的文件或 `ASYNC_MOE_CONFIG_DIR` 下的同名文件，最后使用内置配置。支持单机同型号整卡，运行前用 `nvidia-smi topo -m` 核对 NVLink 连接。
 
-先按[构建说明](docs/build.md)准备异步版和 `build/runtime`，再构建隔离的公版。公版使用上游 DeepEP 2.6.0，两边共用相同的模型处理、拓扑和显存策略。
+按[构建说明](docs/build.md#gpu-reference-environment)准备好依赖，在干净源码树里用下面的命令一次构建两个隔离的运行目录。公版使用上游 DeepEP 2.6.0，两边共用相同的模型处理、拓扑和显存策略。脚本会生成默认的 `build/replicas.json`，无需重复生成。已有异步环境可[单独构建公版](docs/tuning.md#manual-setup)。
 
 ```bash
+bash tools/prepare_pair.sh
 source tools/hopper.sh
-python tools/prepare.py native build/public-src --public
-python tools/prepare.py sglang build/public --public
-python -m pip install --no-deps --no-build-isolation --target build/public ./build/public-src
+export PYTHONPATH="$PWD:$PWD/build/extension${PYTHONPATH:+:$PYTHONPATH}"
 
 # 只预览计划，无需 GPU
 python -m benchmarks.autotune --profile h100-ep8 --dry-run
@@ -104,7 +106,19 @@ EP8 可以选择 `--modes public async rawopt --layout build/replicas.json`。�
 
 按[动态放置说明](docs/adaptive.md)构建适配器。启动 `rawopt` 时加 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`，允许控制器根据历史访问量分批调整两个冗余槽。预热完成且请求排空后，[导出布局](docs/adaptive.md#reuse-a-learned-placement)。下次启动将 `--layout` 指向导出的文件，省略 `--adaptive-slots` 即可固定权重位置并保留在线分流。
 
-## 参考结果
+## H100 八卡历史结果
+
+DeepEP 2.6 direct、SGLang 0.5.23、DeepSeek V4 Flash FP8，单机八张 H100 80 GB。AgentX S-M6 长预填充回放分别调优，每种模式独立启动六次，每次两轮计时。P95 含排队时间。
+
+| 模式 | 请求/s | 相对公版 | P95 | 每卡采样峰值中位数 |
+|---|---:|---:|---:|---:|
+| public | 6.429 | — | 15.862 s | 67.02 GiB |
+| async | 8.170 | +27.08% | 11.887 s | 69.69 GiB |
+| rawopt，固定 32+2 | 8.187 | +27.35% | 11.819 s | 71.83 GiB |
+
+固定双副本相对纯异步只多 0.22%，每卡增加约 2.14 GiB。另一组八卡 H100、DeepEP 2.6 direct 开发版实验中，冻结预热学到的双副本布局使新增 token 吞吐在 AgentX 上提高 2.78%，切换到 OpenSWE 后降低 1.50%。建议先用 `async`。可用[脱敏窗口和参数](docs/measurements/)复算吞吐，原始回放输入未随包分发。
+
+## H20 八卡历史结果
 
 以下为八卡 H20 整模预填充的**新增 token 吞吐**相对[单独测量的上游 DeepEP 2.6 direct 基线](docs/validation.md#agent-replays)的变化。各组分别合并两次独立启动，扣除实际缓存命中，不计预热请求。
 
