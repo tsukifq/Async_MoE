@@ -13,9 +13,9 @@ training, other model shapes or decode acceleration.
 - A [paired build](tuning.md#quick-setup) isolates upstream `public`
   from the extended runtime. The tuner searches each mode independently.
   The benchmark alternates fresh services and records cache differences.
-- The [H100 EP8 window totals](measurements/) include the custom parameters
-  and a CPU summary script. [H20 EP8 runs](validation.md#agent-replays) have
-  a different protocol. Both sets used external replay inputs.
+- [H100 EP8 measurements](measurements/) include the generated workload,
+  historical AgentX window totals and a CPU summary script. The historical
+  AgentX and [H20 EP8 runs](validation.md#agent-replays) need external inputs.
 - The preview commands, build, checks and reference results are indexed in
   [English](../README.md) and [Chinese](../README.zh.md).
 
@@ -36,13 +36,15 @@ python -m benchmarks.autotune --profile h100-ep8 --modes public async rawopt --d
 
 ## Checks
 
-- Unit tests on Python 3.12 with torch, CPU adaptive checks and an
+- All 105 unit tests on Python 3.12 with torch, CPU adaptive checks and an
   eight-process Gloo transfer check passed with GPUs hidden.
 - Both native variants built from the pinned archives with the CUDA 13.4
   toolkit. All 30 representative planner specializations compiled offline.
 - Source archive contents, wheel license files, installed profiles and
   offline search and comparison plans were checked separately.
-- H100 EP8 hardware replay status is tracked in the draft PR. H100 EP4
+- Eight H100s completed the existing FFN checks and [six synthetic pairs](measurements/#synthetic-long-prefill).
+  With packaged defaults, requests/s improved 24.30% for `async` and
+  24.19% for `rawopt` over their respective public controls. H100 EP4
   and both H20 profiles have no new hardware run for this candidate.
 
 ## Upgrade and rollback

@@ -129,7 +129,7 @@ four. A packaged profile only supplies starting values.
 
 | Hardware | Earlier runs | 0.2.0rc1 hardware coverage |
 |---|---|---|
-| 8 × H100 80 GB HBM3 | [AgentX with this runtime source](measurements/) | See [release checks](release.md#checks) |
+| 8 × H100 80 GB HBM3 | [AgentX with this runtime source](measurements/) | FFN checks and [three synthetic pairs per candidate](measurements/#synthetic-long-prefill) |
 | 4 × H100 | Separate memory-constrained integration | No four-GPU rerun |
 | 8 × H20 | [Synthetic and agent runs](validation.md#agent-replays) | No H20 rerun |
 | 4 × H20 | Settings inherited from H20 EP8 | No hardware claim |

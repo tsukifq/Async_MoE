@@ -1,12 +1,58 @@
 # Measurements on eight H100s
 
-These are **historical research replays** with separate input data. To run
-a comparison using generated token IDs and your own model, follow the
-[synthetic benchmark](../tuning.md). To examine the H20 EP8 runs, see
-[the H20 protocol](../validation.md#agent-replays). The metrics, placement
-policies and request streams differ across those experiments.
+The first comparison uses the public workload generator. The historical
+AgentX and [H20 EP8](../validation.md#agent-replays) replays used separate
+input data. Run `python -S docs/measurements/summarize.py` from the source
+root to recompute both H100 throughput tables without a GPU.
 
-## AgentX S-M6
+## Synthetic long prefill
+
+The [candidate runtime](https://github.com/tsukifq/Async_MoE/tree/451ae0d9a9c217f44e77014f146326b01902e75c)
+used eight H100 80 GB HBM3 GPUs on one node, DeepEP 2.6.0 direct, SGLang
+0.5.23 and DeepSeek V4 Flash FP8. The setup used Python 3.12, torch 2.14.1,
+CUDA Toolkit 13.4, NCCL 2.32.3 and FlashInfer 0.7.2. The three modes
+used their [packaged settings](../../async_moe/configs/sm90/h100-ep8.json)
+without further tuning. TP, EP and attention DP were all 8. Each rank
+used a 4,096-token chunk, 98,304 context, 131,072 KV tokens and a limit
+of 64 running requests.
+
+| Candidate | Public → candidate requests/s | Change | Wall time (s) | P95 (s) | P95 change | Peak GiB/GPU |
+|---|---:|---:|---:|---:|---:|---:|
+| async | 3.500 → 4.349 | +24.30% | 9.14 → 7.36 | 7.553 → 5.909 | −22.17% | 46.28 → 48.43 |
+| rawopt, fixed 32+2 | 3.491 → 4.382 | +24.19% | 9.17 → 7.30 | 7.438 → 5.822 | −22.10% | 46.28 → 50.57 |
+
+Each row uses **its own three public restarts**. Each pair had two fresh
+services, alternating which started first. Absolute values are medians
+over three starts per side. Percentage changes are geometric means of
+paired ratios, calculated before rounding. The two rows cannot resolve
+a small difference between the candidates. Start with `async` to save
+about 2.14 GiB per GPU relative to fixed replicas.
+
+Each start included one disjoint warmup pass and a successful client
+GC freeze before scoring. There were 32 measured requests across eight
+sessions with seed 14. Each start processed 1,492,992 input tokens,
+1,038,336 cached and 454,656 fresh. Per-request cache counts matched
+in all six pairs. P95 includes queueing and is sensitive to individual
+requests in this small sample. The [12 service records](long-h100-ep8.csv)
+include memory and clock summaries. Memory is the median of per-GPU
+sampled peaks during the client run, including warmup. Each GPU's
+median SM clock was 1,980 MHz. One-second sampling can miss short events.
+Preliminary runs with missing or overlapping telemetry are excluded.
+
+### Run the public comparison
+
+Follow [quick setup](../tuning.md#quick-setup), activate the build and
+set `MODEL` to your local checkpoint. Use fresh output directories.
+
+```bash
+unset ASYNC_MOE_CONFIG_DIR
+python -m benchmarks.benchmark_e2e --model "$MODEL" --workload long --pairs 3 \
+  --candidate async --output results/long-async
+python -m benchmarks.benchmark_e2e --model "$MODEL" --workload long --pairs 3 \
+  --candidate rawopt --layout build/replicas.json --output results/long-rawopt
+```
+
+## Historical AgentX S-M6
 
 Single node, eight H100 80 GB HBM3 GPUs, DeepSeek V4 Flash FP8 (43 layers),
 SGLang 0.5.23, DeepEP 2.6.0 direct, TP8 / EP8 / attention DP8, FP8 dispatch

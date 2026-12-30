@@ -106,6 +106,17 @@ EP8 可以选择 `--modes public async rawopt --layout build/replicas.json`。�
 
 按[动态放置说明](docs/adaptive.md)构建适配器。启动 `rawopt` 时加 `--adaptive-slots 2 --adaptive-budget --placement-log-dir build/profile1`，允许控制器根据历史访问量分批调整两个冗余槽。预热完成且请求排空后，[导出布局](docs/adaptive.md#reuse-a-learned-placement)。下次启动将 `--layout` 指向导出的文件，省略 `--adaptive-slots` 即可固定权重位置并保留在线分流。
 
+## H100 八卡公开合成负载
+
+候选版使用 DeepEP 2.6 direct 的内置配置，未额外调参。对 `long` 合成长预填充负载，每个模式与各自的公版交错重启三对，共 12 次独立启动。六对的逐请求缓存命中数均一致。
+
+| 模式 | 请求吞吐变化 | P95 变化 | 每卡采样峰值中位数 |
+|---|---:|---:|---:|
+| async | +24.30% | −22.17% | 48.43 GiB |
+| rawopt，固定 32+2 | +24.19% | −22.10% | 50.57 GiB |
+
+两组对照各有独立的公版基线。每次只计时 32 个请求，无法据此判断两种异步模式间的微小差异。建议先用更省显存的 `async`。参见[运行命令与逐次结果](docs/measurements/#synthetic-long-prefill)，也可以在 CPU 上执行 `python -S docs/measurements/summarize.py` 复算。
+
 ## H100 八卡历史结果
 
 DeepEP 2.6 direct、SGLang 0.5.23、DeepSeek V4 Flash FP8，单机八张 H100 80 GB。AgentX S-M6 长预填充回放分别调优，每种模式独立启动六次，每次两轮计时。P95 含排队时间。

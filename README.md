@@ -117,6 +117,15 @@ in `results/compare/report.json`. The default long workload is synthetic.
 For explicit overrides, fixed replicas and the opt-in EP8 second-wait and
 empty-slot experiments see [the tuning guide](docs/tuning.md).
 
+## Run the public benchmark on eight H100s
+
+With the built-in DeepEP 2.6 direct settings, `async` improved requests/s
+by **24.30%** and reduced client P95 by **22.17%** on the generated
+`long` workload. Fixed `rawopt` improved throughput by 24.19% and reduced
+P95 by 22.10%. Each candidate used its own three alternating service
+pairs against `public`. Per-request cache counts matched in all six pairs.
+See the [commands, individual runs and limitations](docs/measurements/#synthetic-long-prefill).
+
 ## Historical measurements on eight H100s
 
 On AgentX S-M6, the [DeepEP 2.6 direct comparison](docs/measurements/)

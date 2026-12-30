@@ -1,4 +1,4 @@
-"""Recompute historical H100 EP8 throughput from the released window totals."""
+"""Recompute H100 EP8 measurements from the published aggregate records."""
 
 import csv
 from pathlib import Path
@@ -14,7 +14,27 @@ def rates(rows):
     )
 
 
+def synthetic():
+    with Path(__file__).with_name("long-h100-ep8.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    print("Synthetic long prefill, three pairs per candidate")
+    for candidate in ("async", "rawopt"):
+        group = [r for r in rows if r["candidate"] == candidate]
+        runs = {(r["pair"], r["mode"]): r for r in group}
+        keys = {(str(i), mode) for i in (1, 2, 3) for mode in ("public", candidate)}
+        if len(group) != 6 or set(runs) != keys:
+            raise ValueError(f"Incomplete pairs for {candidate}")
+        print(candidate)
+        for metric in ("requests_s", "fresh_tokens_s", "wall_s", "p95_s", "median_peak_gib"):
+            left = [float(runs[str(i), "public"][metric]) for i in (1, 2, 3)]
+            right = [float(runs[str(i), candidate][metric]) for i in (1, 2, 3)]
+            ratio = geometric_mean(b / a for a, b in zip(left, right))
+            print(f"  {metric:16} {median(left):10.3f} → {median(right):10.3f} {ratio-1:+.2%}")
+
+
 def main():
+    synthetic()
+    print("\nHistorical AgentX S-M6, six starts per mode")
     with Path(__file__).with_name("agentx-h100-ep8.csv").open() as f:
         rows = list(csv.DictReader(f))
     expected = {(str(b), f"score-{n}") for b in range(1, 7) for n in (1, 2)}
