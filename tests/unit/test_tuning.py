@@ -4,8 +4,10 @@ import argparse
 import json
 import os
 import random
+import signal
 import socket
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -351,14 +353,41 @@ def test_sampling_uses_nvidia_smi_ids_only_for_assigned_gpus(monkeypatch, tmp_pa
     uid = "12345678-1234-5678-90ab-1234567890ab"
     assert serving._gpu_uuid(uid) == serving._gpu_uuid("GPU-" + uid) == "GPU-" + uid
     assert serving._gpu_uuid(None) == serving._gpu_uuid("0") == ""
-    calls = []
+    calls, signals = [], []
 
     def probe(cmd, **kwargs):
+        assert kwargs["start_new_session"]
         calls.append(cmd)
-        return SimpleNamespace(poll=lambda: 1)
+        return SimpleNamespace(pid=123, poll=lambda: 1, wait=lambda timeout: 1)
 
     monkeypatch.setattr(serving.subprocess, "Popen", probe)
+    monkeypatch.setattr(os, "killpg", lambda *args: signals.append(args))
     with serving.sample_clocks(tmp_path, [{"uuid": ""}]):
         assert not calls
     with serving.sample_clocks(tmp_path, [{"uuid": serving._gpu_uuid(uid)}]):
         assert len(calls) == 1 and calls[0][1] == "--id=GPU-" + uid
+    assert signals == [(123, signal.SIGTERM)]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX sampling process groups")
+def test_sampling_stops_wrapped_nvidia_smi(tmp_path, monkeypatch):
+    wrapper = tmp_path / "nvidia-smi"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        "(trap 'echo stopped; exit 0' TERM; echo started; sleep 3) &\n"
+        "wait\n"
+    )
+    wrapper.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    log = tmp_path / "gpu.csv"
+
+    def observed(text):
+        for _ in range(100):
+            if text in log.read_text():
+                return True
+            time.sleep(0.01)
+        return False
+
+    with serving.sample_clocks(tmp_path, [{"uuid": "GPU-example"}]):
+        assert observed("started")
+    assert observed("stopped")

@@ -227,6 +227,7 @@ def sample_clocks(root, inventory):
                 ],
                 stdout=output,
                 stderr=errors,
+                start_new_session=True,
             )
         except FileNotFoundError:
             print("nvidia-smi not found, GPU telemetry unavailable", file=sys.stderr)
@@ -235,15 +236,22 @@ def sample_clocks(root, inventory):
         try:
             yield
         finally:
-            if monitor.poll() is None:
-                monitor.terminate()
-                try:
-                    monitor.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    monitor.kill()
-                    monitor.wait()
-            else:
+            # Some cluster wrappers spawn nvidia-smi rather than exec'ing it.
+            # Signal only our private group so no sample leaks into the next start.
+            if monitor.poll() is not None:
                 print(f"GPU sampling stopped early. Check {root / 'gpu.log'}", file=sys.stderr)
+            try:
+                os.killpg(monitor.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                monitor.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(monitor.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                monitor.wait(timeout=5)
 
 
 class Campaign:
